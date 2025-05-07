@@ -195,14 +195,14 @@ export default function CalendarView() {
                 ))}
                 
                 {isRest && isCurrentMonth && (
-                  <div className="mt-1 bg-green-100 text-green-800 text-xs p-1 rounded flex items-center">
-                    <span className="w-2 h-2 rounded-full bg-green-500 mr-1"></span>
+                  <div className="mt-1 bg-blue-100 text-blue-800 text-xs p-1 rounded flex items-center">
+                    <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>
                     <span>Rest Day</span>
                     {availability?.status === "available" && <span className="ml-1">(Available)</span>}
                   </div>
                 )}
                 
-                {shift && shift.isProtected && (
+                {dayShifts.some(s => s.isProtected) && (
                   <div className="mt-1 bg-yellow-100 text-yellow-800 text-xs p-1 rounded flex items-center">
                     <CircleAlert className="h-3 w-3 text-yellow-500 mr-1" />
                     <span>Protected</span>

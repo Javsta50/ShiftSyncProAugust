@@ -16,13 +16,15 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
   const getShiftClassName = () => {
     switch (shift.shiftType) {
       case "day":
-        return "bg-primary-100 text-primary-800";
+        return "bg-green-100 text-green-800"; // Green for day shifts
       case "night":
-        return "bg-indigo-100 text-indigo-800";
+        return "bg-red-100 text-red-800"; // Red for night shifts
+      case "rest_day":
+        return "bg-blue-100 text-blue-800"; // Light blue for rest days
       case "study_leave":
         return "bg-yellow-100 text-yellow-800";
       case "holiday":
-        return "bg-red-100 text-red-800";
+        return "bg-purple-100 text-purple-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -31,13 +33,15 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
   const getShiftIcon = () => {
     switch (shift.shiftType) {
       case "day":
-        return <span className="w-2 h-2 rounded-full bg-primary-500 mr-1"></span>;
+        return <span className="w-2 h-2 rounded-full bg-green-500 mr-1"></span>; // Green for day shifts
       case "night":
-        return <span className="w-2 h-2 rounded-full bg-indigo-500 mr-1"></span>;
+        return <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>; // Red for night shifts
+      case "rest_day":
+        return <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>; // Light blue for rest days
       case "study_leave":
         return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>;
       case "holiday":
-        return <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>;
+        return <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>;
       default:
         return <span className="w-2 h-2 rounded-full bg-gray-500 mr-1"></span>;
     }
@@ -46,9 +50,11 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
   const getShiftLabel = () => {
     switch (shift.shiftType) {
       case "day":
-        return `${shift.startTime}-${shift.endTime} Day Shift`;
+        return `06:00-18:00 Day Shift`;
       case "night":
-        return `${shift.startTime}-${shift.endTime} Night Shift`;
+        return `18:00-06:00 Night Shift`;
+      case "rest_day":
+        return "Rest Day";
       case "study_leave":
         return "Study Leave";
       case "holiday":

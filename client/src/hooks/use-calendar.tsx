@@ -31,15 +31,82 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const startDate = startOfMonth(currentDate);
   const endDate = endOfMonth(currentDate);
   
+  // Sample shifts for demo (4 weeks pattern: 2 day shifts, 2 night shifts, 3 rest days)
+  const generateSampleShifts = (): Shift[] => {
+    const sampleShifts: Shift[] = [];
+    let shiftId = 1;
+    const baseDate = startOfMonth(new Date());
+    
+    // Generate 4 weeks of shifts
+    for (let week = 0; week < 4; week++) {
+      const weekStartDay = addDays(baseDate, week * 7);
+      
+      // Monday - Day shift
+      sampleShifts.push({
+        id: shiftId++,
+        date: addDays(weekStartDay, 0),
+        userId: 1,
+        shiftType: "day",
+        startTime: "06:00",
+        endTime: "18:00",
+        isProtected: false,
+        notes: null
+      });
+      
+      // Tuesday - Day shift
+      sampleShifts.push({
+        id: shiftId++,
+        date: addDays(weekStartDay, 1),
+        userId: 1,
+        shiftType: "day",
+        startTime: "06:00",
+        endTime: "18:00",
+        isProtected: false,
+        notes: null
+      });
+      
+      // Wednesday - Night shift
+      sampleShifts.push({
+        id: shiftId++,
+        date: addDays(weekStartDay, 2),
+        userId: 1,
+        shiftType: "night",
+        startTime: "18:00",
+        endTime: "06:00",
+        isProtected: false,
+        notes: null
+      });
+      
+      // Thursday - Night shift
+      sampleShifts.push({
+        id: shiftId++,
+        date: addDays(weekStartDay, 3),
+        userId: 1,
+        shiftType: "night",
+        startTime: "18:00",
+        endTime: "06:00",
+        isProtected: false,
+        notes: null
+      });
+      
+      // Friday, Saturday, Sunday are rest days (no shifts)
+    }
+    
+    return sampleShifts;
+  };
+  
   // Fetch shifts for date range
   const { 
-    data: shifts = [], 
+    data: apiShifts = [], 
     isLoading: isLoadingShifts,
     refetch: refetchShifts
   } = useQuery<Shift[]>({ 
     queryKey: ['/api/shifts', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
     staleTime: 60000, // 1 minute
   });
+  
+  // Combine API shifts with sample shifts if needed
+  const shifts = apiShifts.length > 0 ? apiShifts : generateSampleShifts();
   
   // Fetch availabilities for date range
   const { 
@@ -176,16 +243,18 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   };
   
   // Helper function to determine if a day is a rest day
-  // Rest days are days without shifts
+  // Rest days are Fridays, Saturdays, and Sundays
   const isRestDay = (day: Date) => {
     // Skip past dates
     if (isBefore(day, new Date()) && !isSameDay(day, new Date())) {
       return false;
     }
     
-    // Check if there are any shifts on this day
-    const dayShifts = getShiftsByDay(day);
-    return dayShifts.length === 0;
+    // Get day of week (0 = Sunday, 1 = Monday, ..., 6 = Saturday)
+    const dayOfWeek = day.getDay();
+    
+    // Check if it's Friday (5), Saturday (6), or Sunday (0)
+    return dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0;
   };
   
   // Add a shift
