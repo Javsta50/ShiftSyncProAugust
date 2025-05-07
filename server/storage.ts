@@ -5,6 +5,9 @@ import {
   swapRequests, type SwapRequest, type InsertSwapRequest,
   messages, type Message, type InsertMessage
 } from "@shared/schema";
+import { DatabaseStorage } from "./database-storage";
+import session from "express-session";
+import memorystore from "memorystore";
 
 export interface IStorage {
   // User methods
@@ -42,6 +45,9 @@ export interface IStorage {
   
   // Special methods
   findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]>;
+  
+  // Session store for authentication
+  sessionStore: any;
 }
 
 export class MemStorage implements IStorage {
@@ -56,6 +62,8 @@ export class MemStorage implements IStorage {
   private availabilityIdCounter: number;
   private swapRequestIdCounter: number;
   private messageIdCounter: number;
+  
+  public sessionStore: any;
 
   constructor() {
     this.users = new Map();
@@ -69,6 +77,12 @@ export class MemStorage implements IStorage {
     this.availabilityIdCounter = 1;
     this.swapRequestIdCounter = 1;
     this.messageIdCounter = 1;
+    
+    // Create in-memory session store
+    const MemoryStore = memorystore(session);
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000 // prune expired entries every 24h
+    });
   }
 
   // User methods
@@ -264,4 +278,7 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Use Database storage in production, MemStorage in development
+export const storage = process.env.NODE_ENV === 'production' 
+  ? new DatabaseStorage() 
+  : new MemStorage();

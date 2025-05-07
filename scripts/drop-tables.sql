@@ -1,0 +1,13 @@
+-- Script to drop existing enum types and tables
+DROP TABLE IF EXISTS users CASCADE;
+DROP TABLE IF EXISTS shifts CASCADE;
+DROP TABLE IF EXISTS availability CASCADE;
+DROP TABLE IF EXISTS swap_requests CASCADE;
+DROP TABLE IF EXISTS messages CASCADE;
+DROP TABLE IF EXISTS session CASCADE;
+
+-- Drop enum types
+DROP TYPE IF EXISTS user_role CASCADE;
+DROP TYPE IF EXISTS shift_type CASCADE;
+DROP TYPE IF EXISTS swap_status CASCADE;
+DROP TYPE IF EXISTS availability CASCADE;
