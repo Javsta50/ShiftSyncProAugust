@@ -1,0 +1,138 @@
+import { CalendarProvider } from "@/hooks/use-calendar";
+import { SwapProvider } from "@/hooks/use-swaps";
+import CalendarView from "@/components/calendar/calendar-view";
+import { useAuth } from "@/hooks/use-auth";
+import { useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Info, FileUp } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import PDFUploader from "@/components/ui/pdf-uploader";
+
+export default function Calendar() {
+  return (
+    <CalendarProvider>
+      <SwapProvider>
+        <CalendarPage />
+      </SwapProvider>
+    </CalendarProvider>
+  );
+}
+
+function CalendarPage() {
+  const { user } = useAuth();
+  const [showImportDialog, setShowImportDialog] = useState(false);
+
+  return (
+    <>
+      <Helmet>
+        <title>ShiftSync - Schedule</title>
+        <meta name="description" content="View and manage your paramedic shifts calendar. Request swaps, mark availability, and import your schedule from PDF." />
+      </Helmet>
+
+      <div className="container mx-auto px-4 py-6">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Your Schedule</h1>
+            <p className="text-gray-600">Manage your shifts and availability</p>
+          </div>
+          
+          <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+            <DialogTrigger asChild>
+              <Button className="flex items-center">
+                <FileUp className="mr-2 h-4 w-4" />
+                Import Schedule
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Import Schedule from PDF</DialogTitle>
+                <DialogDescription>
+                  Upload your PDF schedule and we'll automatically add your shifts to the calendar.
+                </DialogDescription>
+              </DialogHeader>
+              <PDFUploader onSuccess={() => setShowImportDialog(false)} />
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="mb-6">
+          <Card className="bg-primary-50 border-primary-200">
+            <CardContent className="p-4">
+              <div className="flex items-start space-x-2">
+                <Info className="h-5 w-5 text-primary-600 mt-0.5" />
+                <div>
+                  <p className="text-sm text-primary-700">
+                    <span className="font-medium">Tip:</span> Rest days are automatically identified and can be marked as available for swaps.
+                    Protected days like holidays and study leave cannot be swapped.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Tabs defaultValue="calendar" className="mb-6">
+          <TabsList>
+            <TabsTrigger value="calendar">Calendar</TabsTrigger>
+            <TabsTrigger value="availability">Availability</TabsTrigger>
+            <TabsTrigger value="protected-dates">Protected Dates</TabsTrigger>
+          </TabsList>
+          <TabsContent value="calendar" className="mt-4">
+            <CalendarView />
+          </TabsContent>
+          <TabsContent value="availability" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Availability Settings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 mb-4">
+                  Set which rest days you're willing to work for shift swaps.
+                </p>
+                <div className="bg-white p-6 rounded-lg border text-center">
+                  <p className="text-gray-500">Switch to the Calendar view and click on rest days to toggle availability.</p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="protected-dates" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Protected Dates</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 mb-4">
+                  Protected dates cannot be used for shift swaps.
+                </p>
+                <div className="overflow-hidden rounded-lg border">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {/* Example protected dates - this would be populated from the API */}
+                      <tr>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">May 17, 2024</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Study Leave</span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Annual training course</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}

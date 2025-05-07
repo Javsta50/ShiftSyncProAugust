@@ -1,0 +1,235 @@
+import { useState, useEffect } from "react";
+import { useRoute, Link } from "wouter";
+import { CalendarProvider } from "@/hooks/use-calendar";
+import { SwapProvider } from "@/hooks/use-swaps";
+import { useSwaps } from "@/hooks/use-swaps";
+import { useAuth } from "@/hooks/use-auth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
+import Chat from "@/components/messages/chat";
+import { Helmet } from "react-helmet-async";
+import { ChevronLeft, MessageSquare, Calendar, User, Clock } from "lucide-react";
+
+export default function Messages() {
+  return (
+    <CalendarProvider>
+      <SwapProvider>
+        <MessagesContent />
+      </SwapProvider>
+    </CalendarProvider>
+  );
+}
+
+function MessagesContent() {
+  const [match, params] = useRoute("/messages/:id");
+  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading } = useSwaps();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (match && params?.id) {
+      const swapId = parseInt(params.id);
+      const swap = swapRequests.find(s => s.id === swapId);
+      if (swap) {
+        setSelectedSwapRequest(swap);
+      }
+    } else {
+      setSelectedSwapRequest(null);
+    }
+  }, [match, params, swapRequests, setSelectedSwapRequest]);
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
+      case "accepted":
+        return <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">Accepted</Badge>;
+      case "completed":
+        return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Completed</Badge>;
+      case "declined":
+        return <Badge variant="outline" className="bg-red-100 text-red-800 border-red-300">Declined</Badge>;
+      case "cancelled":
+        return <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-300">Cancelled</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>
+          {selectedSwapRequest 
+            ? `ShiftSync - Swap Request #${selectedSwapRequest.id}` 
+            : "ShiftSync - Messages"}
+        </title>
+        <meta name="description" content="Communicate with other paramedics about shift swaps. Arrange swap details and confirm arrangements." />
+      </Helmet>
+
+      <div className="container mx-auto px-4 py-6">
+        {selectedSwapRequest ? (
+          <div>
+            <div className="mb-6">
+              <Link href="/messages">
+                <Button variant="ghost" className="p-0 h-auto mb-2">
+                  <ChevronLeft className="h-4 w-4 mr-1" /> Back to all messages
+                </Button>
+              </Link>
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Swap Request #{selectedSwapRequest.id}
+                </h1>
+                {getStatusBadge(selectedSwapRequest.status)}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <Card className="h-[calc(80vh-180px)] flex flex-col">
+                  <CardHeader className="pb-3">
+                    <CardTitle>Chat</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-grow overflow-hidden">
+                    <Chat swapRequest={selectedSwapRequest} />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div>
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle>Swap Details</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Status</h3>
+                      <p className="mt-1">{getStatusBadge(selectedSwapRequest.status)}</p>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Requester</h3>
+                      <p className="mt-1 flex items-center">
+                        <User className="h-4 w-4 mr-1 text-gray-400" />
+                        {selectedSwapRequest.requesterId === user?.id 
+                          ? `You (${user.firstName} ${user.lastName})` 
+                          : "Another paramedic"}
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Responder</h3>
+                      <p className="mt-1 flex items-center">
+                        <User className="h-4 w-4 mr-1 text-gray-400" />
+                        {selectedSwapRequest.responderId 
+                          ? (selectedSwapRequest.responderId === user?.id 
+                            ? `You (${user.firstName} ${user.lastName})` 
+                            : "Another paramedic") 
+                          : "Not yet assigned"}
+                      </p>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Created</h3>
+                      <p className="mt-1 flex items-center">
+                        <Calendar className="h-4 w-4 mr-1 text-gray-400" />
+                        {selectedSwapRequest.createdAt 
+                          ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') 
+                          : "Unknown"}
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Last Updated</h3>
+                      <p className="mt-1 flex items-center">
+                        <Clock className="h-4 w-4 mr-1 text-gray-400" />
+                        {selectedSwapRequest.updatedAt 
+                          ? format(new Date(selectedSwapRequest.updatedAt), 'MMM d, yyyy') 
+                          : "Unknown"}
+                      </p>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">GRS Status</h3>
+                      <div className="mt-2 space-y-2">
+                        <div className="flex items-center text-sm">
+                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.grsSubmitted ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                          <span>Submitted to GRS</span>
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.grsApproved ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                          <span>Approved by management</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {selectedSwapRequest.status === "accepted" && !selectedSwapRequest.grsSubmitted && (
+                      <Button className="w-full mt-4">
+                        Mark as Submitted to GRS
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold text-gray-900">Messages</h1>
+              <p className="text-gray-600">Chat with colleagues about swap requests</p>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Conversations</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {swapRequests.length > 0 ? (
+                  <div className="space-y-2">
+                    {swapRequests.map(request => (
+                      <Link key={request.id} href={`/messages/${request.id}`}>
+                        <a className="flex justify-between items-center p-4 rounded-md border hover:bg-gray-50 cursor-pointer">
+                          <div className="flex items-center">
+                            <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center mr-3">
+                              <MessageSquare className="h-5 w-5 text-primary-600" />
+                            </div>
+                            <div>
+                              <div className="font-medium">Swap Request #{request.id}</div>
+                              <div className="text-sm text-gray-500">
+                                {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center">
+                            {getStatusBadge(request.status)}
+                          </div>
+                        </a>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <MessageSquare className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                    <h3 className="text-lg font-medium text-gray-900">No messages yet</h3>
+                    <p className="text-gray-500 mt-1">When you create swap requests, your conversations will appear here</p>
+                    <Link href="/swap-requests">
+                      <Button className="mt-4">Create Swap Request</Button>
+                    </Link>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

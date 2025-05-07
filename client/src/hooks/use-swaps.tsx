@@ -1,0 +1,207 @@
+import { createContext, useContext, useState, ReactNode } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { SwapRequest, InsertSwapRequest, Message, InsertMessage, User, Availability, Shift } from "@shared/schema";
+import { useAuth } from "@/hooks/use-auth";
+
+interface SwapMatch {
+  user: User;
+  availability: Availability;
+}
+
+interface SwapContextType {
+  swapRequests: SwapRequest[];
+  isLoading: boolean;
+  selectedSwapRequest: SwapRequest | null;
+  setSelectedSwapRequest: (swapRequest: SwapRequest | null) => void;
+  createSwapRequest: (data: Omit<InsertSwapRequest, 'requesterId'>) => Promise<void>;
+  updateSwapRequest: (id: number, data: Partial<InsertSwapRequest>) => Promise<void>;
+  findPotentialSwaps: (shiftId: number) => Promise<SwapMatch[]>;
+  messages: Message[];
+  isLoadingMessages: boolean;
+  sendMessage: (swapRequestId: number, content: string) => Promise<void>;
+  markMessageAsRead: (messageId: number) => Promise<void>;
+  refreshSwapRequests: () => Promise<void>;
+  refreshMessages: () => Promise<void>;
+}
+
+const SwapContext = createContext<SwapContextType | null>(null);
+
+export const SwapProvider = ({ children }: { children: ReactNode }) => {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const [selectedSwapRequest, setSelectedSwapRequest] = useState<SwapRequest | null>(null);
+  
+  // Fetch swap requests
+  const { 
+    data: swapRequests = [], 
+    isLoading,
+    refetch: refreshSwapRequests
+  } = useQuery<SwapRequest[]>({ 
+    queryKey: ['/api/swap-requests'],
+    staleTime: 60000, // 1 minute
+  });
+  
+  // Fetch messages for selected swap request
+  const { 
+    data: messages = [], 
+    isLoading: isLoadingMessages,
+    refetch: refreshMessages
+  } = useQuery<Message[]>({ 
+    queryKey: ['/api/messages', selectedSwapRequest?.id],
+    enabled: !!selectedSwapRequest,
+    staleTime: 10000, // 10 seconds
+  });
+  
+  // Create swap request mutation
+  const createSwapRequestMutation = useMutation({
+    mutationFn: async (data: Omit<InsertSwapRequest, 'requesterId'>) => {
+      const res = await apiRequest('POST', '/api/swap-requests', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      toast({
+        title: "Swap request created",
+        description: "Your swap request has been created successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to create swap request",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
+  
+  // Update swap request mutation
+  const updateSwapRequestMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<InsertSwapRequest> }) => {
+      const res = await apiRequest('PATCH', `/api/swap-requests/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      toast({
+        title: "Swap request updated",
+        description: "Your swap request has been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to update swap request",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
+  
+  // Find potential swaps mutation
+  const findPotentialSwapsMutation = useMutation({
+    mutationFn: async (shiftId: number) => {
+      const res = await apiRequest('GET', `/api/find-swaps/${shiftId}`, undefined);
+      return res.json() as Promise<SwapMatch[]>;
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to find potential swaps",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+      return [] as SwapMatch[];
+    }
+  });
+  
+  // Send message mutation
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ swapRequestId, content }: { swapRequestId: number, content: string }) => {
+      const messageData: Omit<InsertMessage, 'senderId'> = {
+        swapRequestId,
+        content,
+        isRead: false
+      };
+      
+      const res = await apiRequest('POST', '/api/messages', messageData);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
+      refreshMessages();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to send message",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
+  
+  // Mark message as read mutation
+  const markMessageAsReadMutation = useMutation({
+    mutationFn: async (messageId: number) => {
+      const res = await apiRequest('PATCH', `/api/messages/${messageId}/read`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
+    }
+  });
+  
+  // Create a new swap request
+  const createSwapRequest = async (data: Omit<InsertSwapRequest, 'requesterId'>) => {
+    await createSwapRequestMutation.mutateAsync(data);
+  };
+  
+  // Update an existing swap request
+  const updateSwapRequest = async (id: number, data: Partial<InsertSwapRequest>) => {
+    await updateSwapRequestMutation.mutateAsync({ id, data });
+  };
+  
+  // Find potential swaps for a shift
+  const findPotentialSwaps = async (shiftId: number): Promise<SwapMatch[]> => {
+    return await findPotentialSwapsMutation.mutateAsync(shiftId);
+  };
+  
+  // Send a message in a swap request
+  const sendMessage = async (swapRequestId: number, content: string) => {
+    await sendMessageMutation.mutateAsync({ swapRequestId, content });
+  };
+  
+  // Mark a message as read
+  const markMessageAsRead = async (messageId: number) => {
+    await markMessageAsReadMutation.mutateAsync(messageId);
+  };
+  
+  return (
+    <SwapContext.Provider
+      value={{
+        swapRequests,
+        isLoading,
+        selectedSwapRequest,
+        setSelectedSwapRequest,
+        createSwapRequest,
+        updateSwapRequest,
+        findPotentialSwaps,
+        messages,
+        isLoadingMessages,
+        sendMessage,
+        markMessageAsRead,
+        refreshSwapRequests,
+        refreshMessages
+      }}
+    >
+      {children}
+    </SwapContext.Provider>
+  );
+};
+
+export const useSwaps = (): SwapContextType => {
+  const context = useContext(SwapContext);
+  if (context === null) {
+    throw new Error("useSwaps must be used within a SwapProvider");
+  }
+  return context;
+};

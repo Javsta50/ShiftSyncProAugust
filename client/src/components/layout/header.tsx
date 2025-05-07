@@ -1,0 +1,106 @@
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Bell, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useState } from "react";
+
+export default function Header() {
+  const { user, logout } = useAuth();
+  const [location] = useLocation();
+  
+  const getInitials = () => {
+    if (!user) return "U";
+    return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`;
+  };
+  
+  return (
+    <header className="bg-primary-600 shadow-md fixed top-0 left-0 right-0 z-40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center">
+            <Link href="/dashboard">
+              <a className="flex items-center">
+                <div className="bg-white p-1 rounded-full mr-2">
+                  <RefreshCw className="h-5 w-5 text-primary-600" />
+                </div>
+                <h1 className="text-xl font-semibold text-white">ShiftSync</h1>
+              </a>
+            </Link>
+          </div>
+          
+          <nav className="hidden md:flex space-x-8">
+            <Link href="/calendar">
+              <a className={`flex items-center text-sm font-medium ${
+                location.startsWith('/calendar') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
+              }`}>
+                <Calendar className="h-4 w-4 mr-1" />
+                <span>Schedule</span>
+              </a>
+            </Link>
+            
+            <Link href="/swap-requests">
+              <a className={`flex items-center text-sm font-medium ${
+                location.startsWith('/swap-requests') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
+              }`}>
+                <RefreshCw className="h-4 w-4 mr-1" />
+                <span>Swap Requests</span>
+              </a>
+            </Link>
+            
+            <Link href="/messages">
+              <a className={`flex items-center text-sm font-medium ${
+                location.startsWith('/messages') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
+              }`}>
+                <MessageSquare className="h-4 w-4 mr-1" />
+                <span>Messages</span>
+              </a>
+            </Link>
+          </nav>
+          
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="icon" className="text-white">
+              <Bell className="h-5 w-5" />
+            </Button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full" size="icon">
+                  <Avatar className="h-8 w-8 bg-primary-700">
+                    <AvatarImage src="" alt={user?.firstName} />
+                    <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="cursor-pointer">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Profile</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="cursor-pointer">
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => logout()} className="cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Logout</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

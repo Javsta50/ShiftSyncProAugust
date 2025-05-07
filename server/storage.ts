@@ -1,0 +1,267 @@
+import { 
+  users, type User, type InsertUser, 
+  shifts, type Shift, type InsertShift,
+  availability, type Availability, type InsertAvailability,
+  swapRequests, type SwapRequest, type InsertSwapRequest,
+  messages, type Message, type InsertMessage
+} from "@shared/schema";
+
+export interface IStorage {
+  // User methods
+  getUser(id: number): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByParamedicId(paramedicId: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  
+  // Shift methods
+  getShift(id: number): Promise<Shift | undefined>;
+  getShiftsByUserId(userId: number): Promise<Shift[]>;
+  getShiftsByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Shift[]>;
+  createShift(shift: InsertShift): Promise<Shift>;
+  updateShift(id: number, shift: Partial<InsertShift>): Promise<Shift | undefined>;
+  deleteShift(id: number): Promise<boolean>;
+  
+  // Availability methods
+  getAvailability(id: number): Promise<Availability | undefined>;
+  getAvailabilityByUserId(userId: number): Promise<Availability[]>;
+  getAvailabilityByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Availability[]>;
+  createAvailability(availability: InsertAvailability): Promise<Availability>;
+  updateAvailability(id: number, availability: Partial<InsertAvailability>): Promise<Availability | undefined>;
+  
+  // Swap request methods
+  getSwapRequest(id: number): Promise<SwapRequest | undefined>;
+  getSwapRequestsByUserId(userId: number): Promise<SwapRequest[]>;
+  createSwapRequest(swapRequest: InsertSwapRequest): Promise<SwapRequest>;
+  updateSwapRequest(id: number, swapRequest: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined>;
+  
+  // Message methods
+  getMessage(id: number): Promise<Message | undefined>;
+  getMessagesBySwapRequestId(swapRequestId: number): Promise<Message[]>;
+  createMessage(message: InsertMessage): Promise<Message>;
+  markMessageAsRead(id: number): Promise<Message | undefined>;
+  
+  // Special methods
+  findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<number, User>;
+  private shifts: Map<number, Shift>;
+  private availabilities: Map<number, Availability>;
+  private swapRequests: Map<number, SwapRequest>;
+  private messages: Map<number, Message>;
+  
+  private userIdCounter: number;
+  private shiftIdCounter: number;
+  private availabilityIdCounter: number;
+  private swapRequestIdCounter: number;
+  private messageIdCounter: number;
+
+  constructor() {
+    this.users = new Map();
+    this.shifts = new Map();
+    this.availabilities = new Map();
+    this.swapRequests = new Map();
+    this.messages = new Map();
+    
+    this.userIdCounter = 1;
+    this.shiftIdCounter = 1;
+    this.availabilityIdCounter = 1;
+    this.swapRequestIdCounter = 1;
+    this.messageIdCounter = 1;
+  }
+
+  // User methods
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
+  }
+
+  async getUserByParamedicId(paramedicId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.paramedicId === paramedicId);
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const id = this.userIdCounter++;
+    const now = new Date();
+    const user: User = { ...insertUser, id, createdAt: now };
+    this.users.set(id, user);
+    return user;
+  }
+
+  // Shift methods
+  async getShift(id: number): Promise<Shift | undefined> {
+    return this.shifts.get(id);
+  }
+
+  async getShiftsByUserId(userId: number): Promise<Shift[]> {
+    return Array.from(this.shifts.values()).filter(shift => shift.userId === userId);
+  }
+
+  async getShiftsByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Shift[]> {
+    return Array.from(this.shifts.values()).filter(shift => {
+      const shiftDate = new Date(shift.date);
+      return shift.userId === userId && shiftDate >= startDate && shiftDate <= endDate;
+    });
+  }
+
+  async createShift(insertShift: InsertShift): Promise<Shift> {
+    const id = this.shiftIdCounter++;
+    const shift: Shift = { ...insertShift, id };
+    this.shifts.set(id, shift);
+    return shift;
+  }
+
+  async updateShift(id: number, shiftUpdate: Partial<InsertShift>): Promise<Shift | undefined> {
+    const shift = this.shifts.get(id);
+    if (!shift) return undefined;
+    
+    const updatedShift = { ...shift, ...shiftUpdate };
+    this.shifts.set(id, updatedShift);
+    return updatedShift;
+  }
+
+  async deleteShift(id: number): Promise<boolean> {
+    return this.shifts.delete(id);
+  }
+
+  // Availability methods
+  async getAvailability(id: number): Promise<Availability | undefined> {
+    return this.availabilities.get(id);
+  }
+
+  async getAvailabilityByUserId(userId: number): Promise<Availability[]> {
+    return Array.from(this.availabilities.values()).filter(availability => availability.userId === userId);
+  }
+
+  async getAvailabilityByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Availability[]> {
+    return Array.from(this.availabilities.values()).filter(availability => {
+      const availabilityDate = new Date(availability.date);
+      return availability.userId === userId && availabilityDate >= startDate && availabilityDate <= endDate;
+    });
+  }
+
+  async createAvailability(insertAvailability: InsertAvailability): Promise<Availability> {
+    const id = this.availabilityIdCounter++;
+    const availability: Availability = { ...insertAvailability, id };
+    this.availabilities.set(id, availability);
+    return availability;
+  }
+
+  async updateAvailability(id: number, availabilityUpdate: Partial<InsertAvailability>): Promise<Availability | undefined> {
+    const availability = this.availabilities.get(id);
+    if (!availability) return undefined;
+    
+    const updatedAvailability = { ...availability, ...availabilityUpdate };
+    this.availabilities.set(id, updatedAvailability);
+    return updatedAvailability;
+  }
+
+  // Swap request methods
+  async getSwapRequest(id: number): Promise<SwapRequest | undefined> {
+    return this.swapRequests.get(id);
+  }
+
+  async getSwapRequestsByUserId(userId: number): Promise<SwapRequest[]> {
+    return Array.from(this.swapRequests.values()).filter(
+      request => request.requesterId === userId || request.responderId === userId
+    );
+  }
+
+  async createSwapRequest(insertSwapRequest: InsertSwapRequest): Promise<SwapRequest> {
+    const id = this.swapRequestIdCounter++;
+    const now = new Date();
+    const swapRequest: SwapRequest = { 
+      ...insertSwapRequest, 
+      id, 
+      createdAt: now,
+      updatedAt: now
+    };
+    this.swapRequests.set(id, swapRequest);
+    return swapRequest;
+  }
+
+  async updateSwapRequest(id: number, swapRequestUpdate: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined> {
+    const swapRequest = this.swapRequests.get(id);
+    if (!swapRequest) return undefined;
+    
+    const now = new Date();
+    const updatedSwapRequest = { 
+      ...swapRequest, 
+      ...swapRequestUpdate,
+      updatedAt: now
+    };
+    this.swapRequests.set(id, updatedSwapRequest);
+    return updatedSwapRequest;
+  }
+
+  // Message methods
+  async getMessage(id: number): Promise<Message | undefined> {
+    return this.messages.get(id);
+  }
+
+  async getMessagesBySwapRequestId(swapRequestId: number): Promise<Message[]> {
+    return Array.from(this.messages.values())
+      .filter(message => message.swapRequestId === swapRequestId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const id = this.messageIdCounter++;
+    const now = new Date();
+    const message: Message = { ...insertMessage, id, createdAt: now };
+    this.messages.set(id, message);
+    return message;
+  }
+
+  async markMessageAsRead(id: number): Promise<Message | undefined> {
+    const message = this.messages.get(id);
+    if (!message) return undefined;
+    
+    const updatedMessage = { ...message, isRead: true };
+    this.messages.set(id, updatedMessage);
+    return updatedMessage;
+  }
+
+  // Special methods for finding potential swaps
+  async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]> {
+    const userShift = this.shifts.get(shiftId);
+    if (!userShift || userShift.userId !== userId) return [];
+    
+    const userRequesting = this.users.get(userId);
+    if (!userRequesting) return [];
+    
+    // Find users with the same clinical grade
+    const sameGradeUsers = Array.from(this.users.values())
+      .filter(user => user.id !== userId && user.clinicalGrade === userRequesting.clinicalGrade);
+    
+    const shiftDate = new Date(userShift.date);
+    const potentialMatches: { user: User, availability: Availability }[] = [];
+    
+    // Find availabilities that match the shift date
+    for (const user of sameGradeUsers) {
+      const userAvailabilities = Array.from(this.availabilities.values())
+        .filter(availability => {
+          const availDate = new Date(availability.date);
+          return (
+            availability.userId === user.id && 
+            availability.status === "available" &&
+            availDate.getFullYear() === shiftDate.getFullYear() &&
+            availDate.getMonth() === shiftDate.getMonth() &&
+            availDate.getDate() === shiftDate.getDate()
+          );
+        });
+      
+      for (const availability of userAvailabilities) {
+        potentialMatches.push({ user, availability });
+      }
+    }
+    
+    return potentialMatches;
+  }
+}
+
+export const storage = new MemStorage();
