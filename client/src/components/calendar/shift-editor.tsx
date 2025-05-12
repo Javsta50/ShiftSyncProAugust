@@ -78,12 +78,9 @@ export function ShiftEditor({
   // Initialize form state
   const [formState, setFormState] = useState({
     userId: shift?.userId,
-    date: date.toISOString(),
     shiftType: shift?.shiftType || 'day',
     startTime: shift?.startTime || getDefaultTimes('day').start,
     endTime: shift?.endTime || getDefaultTimes('day').end,
-    location: shift?.location || '',
-    notes: shift?.notes || '',
     isProtected: shift?.isProtected || false,
   });
   
@@ -107,10 +104,12 @@ export function ShiftEditor({
   
   const handleSubmit = async () => {
     try {
-      // Convert string date to Date object for API
+      // Use the date prop directly for the API call
       const formDataWithDateObject = {
         ...formState,
-        date: new Date(formState.date)
+        date: date, // Use the date prop directly which is already a Date object
+        location: "",  // Empty string for location since we removed the field
+        notes: ""      // Empty string for notes since we removed the field
       };
       
       await onSave(formDataWithDateObject);
@@ -124,8 +123,7 @@ export function ShiftEditor({
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
       
       // Also invalidate any specific date range queries that might be cached
-      const shiftDate = new Date(formState.date);
-      const monthKey = format(shiftDate, 'yyyy-MM-dd');
+      const monthKey = format(date, 'yyyy-MM-dd');
       queryClient.invalidateQueries({ queryKey: ['/api/shifts', monthKey] });
     } catch (error) {
       toast({
@@ -238,28 +236,8 @@ export function ShiftEditor({
                   </Select>
                 </div>
               </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="location">Location</Label>
-                <Input 
-                  id="location" 
-                  value={formState.location || ''} 
-                  onChange={(e) => setFormState({...formState, location: e.target.value})}
-                  placeholder="Enter location"
-                />
-              </div>
             </>
           )}
-          
-          <div className="grid gap-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea 
-              id="notes" 
-              value={formState.notes || ''} 
-              onChange={(e) => setFormState({...formState, notes: e.target.value})}
-              placeholder="Add any notes about this shift"
-            />
-          </div>
           
           <div className="flex items-center space-x-2">
             <Switch 
