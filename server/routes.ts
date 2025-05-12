@@ -136,13 +136,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(200).json({ message: "Logged out successfully" });
     });
   });
-
-  app.get("/api/auth/user", requireAuth, async (req, res) => {
+  
+  app.get("/api/auth/user", async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      // If not authenticated, return 401
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
       
+      // Get the user data
+      const user = await storage.getUser(req.session.userId);
       if (!user) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(401).json({ message: "User not found" });
       }
       
       // Return user data without password
