@@ -6,7 +6,7 @@ import {
   messages, type Message, type InsertMessage
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, between, or, sql } from "drizzle-orm";
+import { eq, and, between, or, sql, inArray, ne } from "drizzle-orm";
 import { IStorage } from "./storage";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -181,7 +181,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Special methods for finding potential swaps
-  async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]> {
+  async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability, shift?: Shift }[]> {
     // Get the shift
     const shift = await this.getShift(shiftId);
     if (!shift) {
@@ -197,8 +197,8 @@ export class DatabaseStorage implements IStorage {
     // Get the shift date
     const shiftDate = new Date(shift.date);
     
-    // Find users with the same clinical grade who have availability on this day
-    const potentialMatches = await db
+    // Get all available users who are actively seeking swaps
+    const allPotentialMatches = await db
       .select({
         user: users,
         availability: availability
@@ -207,13 +207,56 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(availability.userId, users.id))
       .where(
         and(
-          eq(users.clinicalGrade, user.clinicalGrade),
+          // User is actively seeking swaps
+          eq(users.activelySeekingSwaps, true),
+          // User has availability on requested day
           eq(availability.status, "available"),
           // Match the day (ignoring time)
-          sql`DATE(${availability.date}) = DATE(${sql.param(shiftDate)})`
+          sql`DATE(${availability.date}) = DATE(${sql.param(shiftDate)})`,
+          // Not the same user
+          sql`${users.id} <> ${userId}`
         )
       );
     
-    return potentialMatches;
+    // Now apply our matching rules
+    const results = [];
+    
+    for (const match of allPotentialMatches) {
+      // 1. Apply clinical grade matching rules
+      let isGradeCompatible = false;
+      
+      if (user.clinicalGrade === 'paramedic' && match.user.clinicalGrade === 'paramedic') {
+        isGradeCompatible = true; // Paramedics can only match with other paramedics
+      } else if (user.clinicalGrade === 'technician' && match.user.clinicalGrade === 'technician') {
+        isGradeCompatible = true; // Technicians can match with technicians
+      } else if (user.clinicalGrade === 'student_paramedic' && 
+                (match.user.clinicalGrade === 'technician' || match.user.clinicalGrade === 'student_paramedic')) {
+        isGradeCompatible = true; // Student paramedics can match with technicians or other student paramedics
+      }
+      
+      if (!isGradeCompatible) continue;
+      
+      // 2. Check if the user had a night shift the day before the requested swap day
+      const previousDay = new Date(shiftDate);
+      previousDay.setDate(previousDay.getDate() - 1);
+      
+      const nightShifts = await db
+        .select()
+        .from(shifts)
+        .where(
+          and(
+            eq(shifts.userId, match.user.id),
+            eq(shifts.shiftType, "night"),
+            sql`DATE(${shifts.date}) = DATE(${sql.param(previousDay)})`
+          )
+        );
+      
+      // If user was NOT on a night shift the day before, they're eligible
+      if (nightShifts.length === 0) {
+        results.push(match);
+      }
+    }
+    
+    return results;
   }
 }
