@@ -39,7 +39,7 @@ export const shifts = pgTable("shifts", {
 });
 
 // Availability table
-export const availability = pgTable("availability", {
+export const availability = pgTable("user_availability", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   date: timestamp("date").notNull(),
