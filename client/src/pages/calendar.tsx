@@ -7,9 +7,10 @@ import { Helmet } from "react-helmet-async";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Info, FileUp } from "lucide-react";
+import { Info, FileUp, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import PDFUploader from "@/components/ui/pdf-uploader";
+import { FileUpload } from "@/components/calendar/file-upload";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Calendar() {
   return (
@@ -24,12 +25,25 @@ export default function Calendar() {
 function CalendarPage() {
   const { user } = useAuth();
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importedShifts, setImportedShifts] = useState<any[]>([]);
+  const [importInfo, setImportInfo] = useState<{fileName: string, fileType: string} | null>(null);
+
+  const handleFileProcessed = (data: any) => {
+    if (data && data.shifts) {
+      setImportedShifts(data.shifts);
+      setImportInfo({
+        fileName: data.fileName,
+        fileType: data.fileType
+      });
+      setShowImportDialog(false);
+    }
+  };
 
   return (
     <>
       <Helmet>
         <title>ShiftSync - Schedule</title>
-        <meta name="description" content="View and manage your paramedic shifts calendar. Request swaps, mark availability, and import your schedule from PDF." />
+        <meta name="description" content="View and manage your paramedic shifts calendar. Request swaps, mark availability, and import your schedule from PDF or Excel." />
       </Helmet>
 
       <div className="container mx-auto px-4 py-6">
@@ -48,15 +62,43 @@ function CalendarPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Import Schedule from PDF</DialogTitle>
+                <DialogTitle>Import Schedule File</DialogTitle>
                 <DialogDescription>
-                  Upload your PDF schedule and we'll automatically add your shifts to the calendar.
+                  Upload your Excel or PDF schedule to view it alongside your calendar.
+                  This will not modify your actual shifts or calendar data.
                 </DialogDescription>
               </DialogHeader>
-              <PDFUploader onSuccess={() => setShowImportDialog(false)} />
+              <Alert variant="warning" className="my-3">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Preview Only</AlertTitle>
+                <AlertDescription>
+                  Imported schedules are for viewing only and won't modify your calendar.
+                </AlertDescription>
+              </Alert>
+              <FileUpload 
+                onFileProcessed={handleFileProcessed}
+                allowedFileTypes={['.xlsx', '.xls', '.pdf']}
+                endpoint="/api/calendar/upload"
+                showPreview={false}
+                title="Upload Schedule File"
+                description="Upload Excel or PDF files to view your schedule"
+              />
             </DialogContent>
           </Dialog>
         </div>
+        
+        {importInfo && importedShifts.length > 0 && (
+          <div className="mb-6">
+            <Alert variant="success" className="mb-4">
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertTitle>Import Successful</AlertTitle>
+              <AlertDescription>
+                Loaded {importedShifts.length} shifts from {importInfo.fileName} for preview only.
+                Your actual calendar shifts have not been modified.
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
 
         <div className="mb-6">
           <Card className="bg-primary-50 border-primary-200">
