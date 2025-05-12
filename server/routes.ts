@@ -16,6 +16,13 @@ import { fromZodError } from "zod-validation-error";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
+// Extend the Express session interface with our custom properties
+declare module 'express-session' {
+  interface Session {
+    userId?: number;
+  }
+}
+
 // Message types for WebSocket
 interface WSMessage {
   type: string;
