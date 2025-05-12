@@ -219,6 +219,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/shifts/:id", requireAuth, async (req, res) => {
     try {
+      console.log("Received shift update data:", req.body);
       const shiftId = parseInt(req.params.id);
       
       // Check if shift exists and belongs to user
@@ -231,9 +232,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to update this shift" });
       }
       
-      const updatedShift = await storage.updateShift(shiftId, req.body);
+      // Parse the date string to a Date object if it exists
+      const parsedBody = {
+        ...req.body,
+        date: req.body.date ? new Date(req.body.date) : undefined
+      };
+      
+      console.log("Parsed shift update data:", parsedBody);
+      const updatedShift = await storage.updateShift(shiftId, parsedBody);
       res.status(200).json(updatedShift);
     } catch (error) {
+      console.error("Error updating shift:", error);
       res.status(500).json({ message: "Failed to update shift" });
     }
   });

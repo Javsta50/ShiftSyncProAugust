@@ -11,8 +11,8 @@ interface CalendarContextType {
   availabilities: Availability[];
   isLoading: boolean;
   setCurrentDate: (date: Date) => void;
-  addShift: (shift: Omit<InsertShift, 'userId'>) => Promise<void>;
-  updateShift: (id: number, shift: Partial<InsertShift>) => Promise<void>;
+  addShift: (shift: any) => Promise<void>;  // Changed to any to handle string dates
+  updateShift: (id: number, shift: any) => Promise<void>;  // Changed to any to handle string dates
   deleteShift: (id: number) => Promise<void>;
   toggleAvailability: (date: Date, status: "available" | "unavailable") => Promise<void>;
   getShiftsByDay: (day: Date) => Shift[];
@@ -58,8 +58,18 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   
   // Add shift mutation
   const addShiftMutation = useMutation({
-    mutationFn: async (shiftData: Omit<InsertShift, 'userId'>) => {
-      const res = await apiRequest('POST', '/api/shifts', shiftData);
+    mutationFn: async (shiftData: any) => {
+      // Ensure we're sending the right format to the API
+      const dataToSend = {
+        ...shiftData,
+        // Make sure date is an ISO string if it's not already
+        date: typeof shiftData.date === 'string' 
+          ? shiftData.date 
+          : shiftData.date.toISOString()
+      };
+      
+      console.log("Sending shift data to API:", dataToSend);
+      const res = await apiRequest('POST', '/api/shifts', dataToSend);
       return res.json();
     },
     onSuccess: () => {
@@ -80,8 +90,20 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   
   // Update shift mutation
   const updateShiftMutation = useMutation({
-    mutationFn: async ({ id, shift }: { id: number, shift: Partial<InsertShift> }) => {
-      const res = await apiRequest('PATCH', `/api/shifts/${id}`, shift);
+    mutationFn: async ({ id, shift }: { id: number, shift: any }) => {
+      // Ensure we're sending the right format to the API
+      const dataToSend = {
+        ...shift,
+        // Make sure date is an ISO string if it exists and is not already
+        date: shift.date 
+          ? (typeof shift.date === 'string' 
+             ? shift.date 
+             : shift.date.toISOString())
+          : undefined
+      };
+      
+      console.log("Updating shift data:", dataToSend);
+      const res = await apiRequest('PATCH', `/api/shifts/${id}`, dataToSend);
       return res.json();
     },
     onSuccess: () => {
