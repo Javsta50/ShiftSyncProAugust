@@ -104,13 +104,17 @@ export function ShiftEditor({
   
   const handleSubmit = async () => {
     try {
-      // Use the date prop directly for the API call
+      console.log("Submitting shift with date:", date);
+      
+      // Pass the date directly as a Date object
       const formDataWithDateObject = {
         ...formState,
-        date: date, // Use the date prop directly which is already a Date object
+        date: date, // Use the Date object directly
         location: "",  // Empty string for location since we removed the field
         notes: ""      // Empty string for notes since we removed the field
       };
+      
+      console.log("Form data being sent:", formDataWithDateObject);
       
       await onSave(formDataWithDateObject);
       toast({
@@ -126,12 +130,18 @@ export function ShiftEditor({
       const monthKey = format(date, 'yyyy-MM-dd');
       queryClient.invalidateQueries({ queryKey: ['/api/shifts', monthKey] });
     } catch (error) {
+      console.error("Error submitting shift:", error);
+      
+      // Show detailed error information
+      const errorMessage = error instanceof Error 
+        ? error.message 
+        : "Unknown error occurred";
+      
       toast({
-        title: "Error",
-        description: `Failed to ${isNewShift ? 'add' : 'update'} shift. Please try again.`,
+        title: "Error Adding Shift",
+        description: `Failed to ${isNewShift ? 'add' : 'update'} shift: ${errorMessage}`,
         variant: "destructive",
       });
-      console.error(error);
     }
   };
   
