@@ -164,8 +164,8 @@ function DashboardContent() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Button className="w-full flex justify-start" variant="outline">
-                <FileUp className="h-4 w-4 mr-2" />
-                Import PDF Schedule
+                <CalendarIcon className="h-4 w-4 mr-2" />
+                Add New Shift
               </Button>
               <Button className="w-full flex justify-start" variant="outline">
                 <Clock className="h-4 w-4 mr-2" />

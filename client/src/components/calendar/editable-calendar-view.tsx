@@ -108,8 +108,8 @@ export function EditableCalendarView() {
             <AlertCircle className="h-5 w-5 text-blue-600" />
             <AlertTitle>Your calendar is empty</AlertTitle>
             <AlertDescription>
-              Click the + button on any day to add a shift, or use the "Import Schedule" 
-              button to upload your shifts from Excel or PDF files.
+              Click the + button on any day to manually add your shifts. 
+              You can add day shifts, night shifts, rest days, and other shift types.
             </AlertDescription>
           </Alert>
         )}

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCalendar } from "@/hooks/use-calendar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronLeft, ChevronRight, Calendar, Filter, Settings, FileUp, CircleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Filter, Settings, CircleAlert } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ShiftCard from "@/components/calendar/shift-card";
 
@@ -154,8 +154,8 @@ export default function CalendarView() {
               Settings
             </Button>
             <Button size="sm">
-              <FileUp className="h-4 w-4 mr-1" />
-              Import Schedule
+              <Calendar className="h-4 w-4 mr-1" />
+              View Month
             </Button>
           </div>
         </div>
