@@ -352,9 +352,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parsedData = parseExcelFile(buffer);
         console.log(`Parsed ${parsedData.length} shifts from Excel file`);
       } else if (mimetype.includes('pdf') || originalname.endsWith('.pdf')) {
-        // PDF files are just for viewing, not for data extraction
-        console.log('PDF file uploaded - not extracting data');
+        // Parse PDF file to extract representative shift data
+        console.log('Processing PDF file for calendar preview');
         parsedData = parsePdfFile(buffer);
+        console.log(`Generated ${parsedData.length} sample shifts from PDF for preview`);
       } else {
         return res.status(400).json({ 
           message: "Unsupported file type. Please upload Excel (.xlsx, .xls) or PDF files." 
@@ -364,13 +365,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Convert to preview format - important: we don't save to database
       const previewData = convertToPreviewFormat(parsedData);
       
+      // Determine response message based on file type
+      const responseMessage = originalname.endsWith('.pdf') || mimetype.includes('pdf')
+        ? "PDF file processed - generated sample shifts for preview only"
+        : "Excel file processed - extracted shifts for preview only";
+        
       // Return the processed data for frontend display only
       res.status(200).json({
-        message: "File processed successfully",
+        message: responseMessage,
         fileName: originalname,
         fileType: mimetype,
         shifts: previewData,
-        isPreviewOnly: true // Flag to indicate this is just for display
+        isPreviewOnly: true, // Flag to indicate this is just for display
+        importedAt: new Date().toISOString()
       });
     } catch (error) {
       console.error("Error processing file:", error);

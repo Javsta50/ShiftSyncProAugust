@@ -22,9 +22,11 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "rest_day":
         return "bg-blue-100 text-blue-800"; // Light blue for rest days
       case "study_leave":
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-purple-100 text-purple-800"; // Purple for study leave
+      case "annual_leave":
+        return "bg-yellow-100 text-yellow-800"; // Yellow for annual leave
       case "holiday":
-        return "bg-purple-100 text-purple-800";
+        return "bg-pink-100 text-pink-800"; // Pink for holiday
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -39,9 +41,11 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "rest_day":
         return <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>; // Light blue for rest days
       case "study_leave":
-        return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>;
+        return <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>; // Purple for study leave
+      case "annual_leave":
+        return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for annual leave
       case "holiday":
-        return <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>;
+        return <span className="w-2 h-2 rounded-full bg-pink-500 mr-1"></span>; // Pink for holiday
       default:
         return <span className="w-2 h-2 rounded-full bg-gray-500 mr-1"></span>;
     }
@@ -50,13 +54,19 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
   const getShiftLabel = () => {
     switch (shift.shiftType) {
       case "day":
-        return `06:00-18:00 Day Shift`;
+        return shift.startTime && shift.endTime 
+          ? `${shift.startTime}-${shift.endTime} Day Shift`
+          : `06:00-18:00 Day Shift`;
       case "night":
-        return `18:00-06:00 Night Shift`;
+        return shift.startTime && shift.endTime 
+          ? `${shift.startTime}-${shift.endTime} Night Shift`
+          : `18:00-06:00 Night Shift`;
       case "rest_day":
         return "Rest Day";
       case "study_leave":
         return "Study Leave";
+      case "annual_leave":
+        return "A/L"; // Abbreviated as requested
       case "holiday":
         return "Holiday";
       default:
