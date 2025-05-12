@@ -32,16 +32,30 @@ export function ShiftEditor({
   const queryClient = useQueryClient();
   const isNewShift = !shift;
   
-  // Create time options for every hour (12-hour format)
+  // Create time options with 15-minute increments (12-hour format)
   const generateTimeOptions = () => {
     const options = [];
     for (let hour = 0; hour < 24; hour++) {
       const hourText = hour === 0 ? '12' : hour > 12 ? (hour - 12).toString() : hour.toString();
       const ampm = hour < 12 ? 'AM' : 'PM';
       const zeroPadded = hour < 10 ? `0${hour}` : hour.toString();
+      
+      // Add all 15-minute increments
       options.push({ 
         value: `${zeroPadded}:00`, 
         label: `${hourText}:00 ${ampm}` 
+      });
+      options.push({ 
+        value: `${zeroPadded}:15`, 
+        label: `${hourText}:15 ${ampm}` 
+      });
+      options.push({ 
+        value: `${zeroPadded}:30`, 
+        label: `${hourText}:30 ${ampm}` 
+      });
+      options.push({ 
+        value: `${zeroPadded}:45`, 
+        label: `${hourText}:45 ${ampm}` 
       });
     }
     return options;
@@ -53,9 +67,9 @@ export function ShiftEditor({
   const getDefaultTimes = (shiftType: string) => {
     switch(shiftType) {
       case 'day':
-        return { start: '06:00', end: '18:00' };
+        return { start: '07:00', end: '19:00' }; // 7am-7pm (12-hour shift)
       case 'night':
-        return { start: '18:00', end: '06:00' };
+        return { start: '19:00', end: '07:00' }; // 7pm-7am (12-hour shift)
       default:
         return { start: '', end: '' };
     }
@@ -106,25 +120,31 @@ export function ShiftEditor({
       });
       onClose();
       
-      // Invalidate relevant queries
+      // Invalidate relevant queries - this will trigger an automatic refresh of the calendar
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
+      
+      // Also invalidate any specific date range queries that might be cached
+      const shiftDate = new Date(formState.date);
+      const monthKey = format(shiftDate, 'yyyy-MM-dd');
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', monthKey] });
     } catch (error) {
       toast({
         title: "Error",
         description: `Failed to ${isNewShift ? 'add' : 'update'} shift. Please try again.`,
         variant: "destructive",
       });
+      console.error(error);
     }
   };
   
   const handleDelete = async () => {
-    if (!shift || !onDelete) return;
+    if (!onDelete) return;
     
     try {
       await onDelete();
       toast({
         title: "Shift deleted",
-        description: `Shift for ${format(date, 'MMM d, yyyy')} has been removed.`,
+        description: `Shift for ${format(date, 'MMM d, yyyy')} has been deleted.`,
       });
       onClose();
       
@@ -136,6 +156,7 @@ export function ShiftEditor({
         description: "Failed to delete shift. Please try again.",
         variant: "destructive",
       });
+      console.error(error);
     }
   };
   
@@ -143,9 +164,9 @@ export function ShiftEditor({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{isNewShift ? "Add Shift" : "Edit Shift"}</DialogTitle>
+          <DialogTitle>{isNewShift ? "Add New Shift" : "Edit Shift"}</DialogTitle>
           <DialogDescription>
-            {format(date, 'EEEE, MMMM d, yyyy')}
+            {format(date, 'EEEE, MMMM do, yyyy')}
           </DialogDescription>
         </DialogHeader>
         
@@ -161,7 +182,7 @@ export function ShiftEditor({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectLabel>Work Shifts</SelectLabel>
+                  <SelectLabel>Shift Types</SelectLabel>
                   <SelectItem value="day">Day Shift</SelectItem>
                   <SelectItem value="night">Night Shift</SelectItem>
                 </SelectGroup>
@@ -237,34 +258,41 @@ export function ShiftEditor({
               value={formState.notes || ''} 
               onChange={(e) => setFormState({...formState, notes: e.target.value})}
               placeholder="Add any notes about this shift"
-              rows={3}
             />
           </div>
           
-          <div className="flex items-center space-x-2 pt-2">
+          <div className="flex items-center space-x-2">
             <Switch 
               id="protected" 
-              checked={formState.isProtected || false}
+              checked={formState.isProtected} 
               onCheckedChange={(checked) => setFormState({...formState, isProtected: checked})}
             />
-            <Label htmlFor="protected" className="cursor-pointer">Mark as protected date (cannot be swapped)</Label>
+            <Label htmlFor="protected">Protected Date (cannot be swapped)</Label>
           </div>
         </div>
         
-        <DialogFooter className="flex justify-between sm:justify-between">
+        <DialogFooter className="flex justify-between">
           <div>
             {!isNewShift && onDelete && (
-              <Button variant="destructive" onClick={handleDelete}>
+              <Button 
+                variant="destructive" 
+                onClick={handleDelete}
+              >
                 Delete
               </Button>
             )}
           </div>
-          <div className="flex space-x-2">
-            <Button variant="outline" onClick={onClose}>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={onClose}
+            >
               Cancel
             </Button>
-            <Button type="submit" onClick={handleSubmit}>
-              Save
+            <Button 
+              onClick={handleSubmit}
+            >
+              {isNewShift ? "Add Shift" : "Save Changes"}
             </Button>
           </div>
         </DialogFooter>
