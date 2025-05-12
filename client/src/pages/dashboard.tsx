@@ -78,21 +78,31 @@ function DashboardContent() {
                             key={shift.id} 
                             className={`px-2 py-1 rounded text-xs ${
                               shift.shiftType === 'day' 
-                                ? 'bg-primary-100 text-primary-800' 
+                                ? 'bg-green-100 text-green-800' 
                                 : shift.shiftType === 'night' 
-                                ? 'bg-indigo-100 text-indigo-800' 
-                                : 'bg-yellow-100 text-yellow-800'
+                                ? 'bg-red-100 text-red-800' 
+                                : shift.shiftType === 'rest_day'
+                                ? 'bg-blue-100 text-blue-800'
+                                : shift.shiftType === 'annual_leave'
+                                ? 'bg-yellow-100 text-yellow-800'
+                                : shift.shiftType === 'study_leave'
+                                ? 'bg-purple-100 text-purple-800'
+                                : shift.shiftType === 'holiday'
+                                ? 'bg-pink-100 text-pink-800'
+                                : 'bg-gray-100 text-gray-800'
                             }`}
                           >
                             {shift.shiftType === 'day' && 'Day Shift'}
                             {shift.shiftType === 'night' && 'Night Shift'}
                             {shift.shiftType === 'study_leave' && 'Study Leave'}
                             {shift.shiftType === 'holiday' && 'Holiday'}
+                            {shift.shiftType === 'annual_leave' && 'A/L'}
+                            {shift.shiftType === 'rest_day' && 'Rest Day'}
                           </div>
                         ))
                       ) : (
                         day.isRest ? (
-                          <div className="px-2 py-1 rounded text-xs bg-green-100 text-green-800">
+                          <div className="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
                             Rest Day
                           </div>
                         ) : (
