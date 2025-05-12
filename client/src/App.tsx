@@ -9,6 +9,7 @@ import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
 import SwapRequests from "@/pages/swap-requests";
 import Messages from "@/pages/messages";
+import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
 import { AuthProvider } from "@/hooks/use-auth";
 import { useEffect } from "react";
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/swap-requests" component={SwapRequests} />
       <Route path="/messages" component={Messages} />
       <Route path="/messages/:id" component={Messages} />
+      <Route path="/profile" component={ProfilePage} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Define enums
-export const userRoleEnum = pgEnum("user_role", ["paramedic", "senior_paramedic", "advanced_paramedic", "consultant_paramedic", "emergency_care_practitioner"]);
+export const userRoleEnum = pgEnum("user_role", ["student_paramedic", "technician", "paramedic", "senior_paramedic", "advanced_paramedic", "consultant_paramedic", "emergency_care_practitioner"]);
 export const shiftTypeEnum = pgEnum("shift_type", ["day", "night", "study_leave", "holiday", "rest_day"]);
 export const swapStatusEnum = pgEnum("swap_status", ["pending", "accepted", "declined", "completed", "cancelled"]);
 export const availabilityEnum = pgEnum("availability", ["available", "unavailable"]);
@@ -18,6 +18,10 @@ export const users = pgTable("users", {
   lastName: text("last_name").notNull(),
   paramedicId: text("paramedic_id").notNull().unique(),
   clinicalGrade: userRoleEnum("clinical_grade").notNull(),
+  paramedicBase: text("paramedic_base"),
+  phoneNumber: text("phone_number"),
+  experience: text("experience"),
+  activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
