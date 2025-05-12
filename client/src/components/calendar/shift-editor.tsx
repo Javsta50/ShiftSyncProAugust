@@ -1,17 +1,6 @@
 import { useState } from "react";
 import { InsertShift, Shift } from "@shared/schema";
-
-// Custom interface for shift data with string date
-interface ShiftFormData {
-  date: string;
-  userId?: number;
-  shiftType: "day" | "night" | "study_leave" | "holiday" | "rest_day" | "annual_leave";
-  startTime: string;
-  endTime: string;
-  location: string;
-  isProtected: boolean;
-  notes: string;
-}
+import { ShiftFormData } from "@/hooks/calendar-types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";

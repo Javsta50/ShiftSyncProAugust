@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Shift } from "@shared/schema";
+import { ShiftFormData } from "@/hooks/calendar-types";
 import { format, isToday, isSameMonth, isWeekend } from "date-fns";
 import { useCalendar } from "@/hooks/use-calendar";
 import { ShiftEditor } from "./shift-editor";
@@ -20,16 +21,15 @@ export function CalendarDayCell({ date, shifts }: CalendarDayCellProps) {
   const isCurrentMonth = isSameMonth(date, currentDate);
   const isWeekendDay = isWeekend(date);
   
-  const handleAddShift = async (shiftData: any) => {
-    await addShift({
-      ...shiftData,
-      date: date.toISOString(),
-    });
+  const handleAddShift = async (shiftData: ShiftFormData) => {
+    console.log("Adding shift with data:", shiftData);
+    await addShift(shiftData);
     setIsAddingShift(false);
   };
   
-  const handleUpdateShift = async (shiftData: any) => {
+  const handleUpdateShift = async (shiftData: ShiftFormData) => {
     if (editingShift) {
+      console.log("Updating shift with data:", shiftData);
       await updateShift(editingShift.id, shiftData);
       setEditingShift(null);
     }
