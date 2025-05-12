@@ -23,7 +23,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   // Fetch current user
   const { 
-    data: user, 
+    data: user = null, 
     isLoading,
     refetch: refetchUser
   } = useQuery<User | null>({ 

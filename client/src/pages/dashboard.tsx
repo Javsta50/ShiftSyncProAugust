@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { format, addDays, isSameDay } from "date-fns";
-import { Calendar, RefreshCw, MessageSquare, FileUp, Clock, AlertTriangle } from "lucide-react";
+import { Calendar as CalendarIcon, RefreshCw, MessageSquare, Clock, AlertTriangle } from "lucide-react";
 
 export default function Dashboard() {
   return (
@@ -58,7 +58,7 @@ function DashboardContent() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center">
-                <Calendar className="h-5 w-5 mr-2 text-primary-500" />
+                <CalendarIcon className="h-5 w-5 mr-2 text-primary-500" />
                 Upcoming Shifts
               </CardTitle>
               <CardDescription>Your next 7 days</CardDescription>
