@@ -3,7 +3,6 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { WebSocketServer, WebSocket } from "ws";
 import bcrypt from "bcrypt";
-import multer from "multer";
 import { 
   loginSchema, 
   insertUserSchema, 
@@ -16,7 +15,6 @@ import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
 import MemoryStore from "memorystore";
-import { parseExcelFile, parsePdfFile, convertToPreviewFormat } from "./calendar-utils";
 
 // Message types for WebSocket
 interface WSMessage {
@@ -26,31 +24,6 @@ interface WSMessage {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
-  
-  // Configure multer for file uploads
-  const multerStorage = multer.memoryStorage();
-  const upload = multer({ 
-    storage: multerStorage,
-    limits: {
-      fileSize: 10 * 1024 * 1024, // 10MB max
-    },
-    fileFilter: (_req, file, cb) => {
-      const allowedTypes = [
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/pdf'
-      ];
-      
-      if (allowedTypes.includes(file.mimetype) || 
-          file.originalname.endsWith('.xls') || 
-          file.originalname.endsWith('.xlsx') || 
-          file.originalname.endsWith('.pdf')) {
-        cb(null, true);
-      } else {
-        cb(new Error('Invalid file type. Only Excel and PDF files are allowed.') as any, false);
-      }
-    }
-  });
   
   // Setup WebSocket server for real-time chat
   const wss = new WebSocketServer({ 
@@ -330,60 +303,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // File upload route for calendar view (doesn't modify database)
-  // Temporarily removed auth requirement for testing
-  app.post("/api/calendar/upload", upload.single('file'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
-      
-      const { mimetype, buffer, originalname } = req.file;
-      let parsedData = [];
-      
-      console.log(`Processing file upload: ${originalname}, type: ${mimetype}`);
-      
-      // Process the file based on its type
-      if (mimetype.includes('excel') || 
-          mimetype.includes('spreadsheet') || 
-          originalname.endsWith('.xlsx') || 
-          originalname.endsWith('.xls')) {
-        // Parse Excel file
-        parsedData = parseExcelFile(buffer);
-        console.log(`Parsed ${parsedData.length} shifts from Excel file`);
-      } else if (mimetype.includes('pdf') || originalname.endsWith('.pdf')) {
-        // Parse PDF file to extract representative shift data
-        console.log('Processing PDF file for calendar preview');
-        parsedData = parsePdfFile(buffer);
-        console.log(`Generated ${parsedData.length} sample shifts from PDF for preview`);
-      } else {
-        return res.status(400).json({ 
-          message: "Unsupported file type. Please upload Excel (.xlsx, .xls) or PDF files." 
-        });
-      }
-      
-      // Convert to preview format - important: we don't save to database
-      const previewData = convertToPreviewFormat(parsedData);
-      
-      // Determine response message based on file type
-      const responseMessage = originalname.endsWith('.pdf') || mimetype.includes('pdf')
-        ? "PDF file processed - generated sample shifts for preview only"
-        : "Excel file processed - extracted shifts for preview only";
-        
-      // Return the processed data for frontend display only
-      res.status(200).json({
-        message: responseMessage,
-        fileName: originalname,
-        fileType: mimetype,
-        shifts: previewData,
-        isPreviewOnly: true, // Flag to indicate this is just for display
-        importedAt: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error("Error processing file:", error);
-      res.status(500).json({ message: "Error processing uploaded file" });
-    }
-  });
+
 
   // Swap request routes
   app.get("/api/swap-requests", requireAuth, async (req, res) => {
