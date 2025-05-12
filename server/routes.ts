@@ -37,11 +37,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Configure sessions
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
-    resave: false,
-    saveUninitialized: false,
+    resave: true,
+    saveUninitialized: true,
     cookie: { 
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      secure: false, // Set to false for development
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for longer persistence
+      httpOnly: true,
+      sameSite: "lax"
     },
     store: new SessionStore({
       checkPeriod: 86400000 // prune expired entries every 24h

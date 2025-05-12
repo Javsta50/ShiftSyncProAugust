@@ -15,14 +15,18 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 
 function ProtectedRoute({ component: Component, path }: { component: React.ComponentType, path: string }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  
   return (
     <Route 
       path={path}
       component={() => {
+        const { isAuthenticated, isLoading } = useAuth();
+        
         if (isLoading) {
-          return <div className="flex items-center justify-center h-screen">Loading...</div>;
+          return (
+            <div className="flex items-center justify-center h-screen">
+              <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+            </div>
+          );
         }
         
         if (!isAuthenticated) {

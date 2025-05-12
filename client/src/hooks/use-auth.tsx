@@ -19,6 +19,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   
   // Fetch current user
   const { 
@@ -27,30 +28,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     refetch: refetchUser
   } = useQuery<User | null>({ 
     queryKey: ['/api/auth/user'],
-    onError: () => {
-      // If not logged in or error, user is null
-      setIsAuthenticated(false);
-    },
-    onSuccess: (data) => {
-      if (data) {
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-      }
-    },
     retry: false,
-    staleTime: Infinity,
+    staleTime: 60 * 1000, // 1 minute - periodically check auth status
+    refetchOnWindowFocus: true,  // Refetch when user returns to the app
+    refetchOnMount: true,        // Refetch when component mounts
+    gcTime: 10 * 60 * 1000,      // Keep cache for 10 minutes
   });
   
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  // Set authentication state based on user data
+  useEffect(() => {
+    if (user) {
+      setIsAuthenticated(true);
+    } else if (!isLoading) {
+      setIsAuthenticated(false);
+    }
+  }, [user, isLoading]);
   
   // Login mutation
   const loginMutation = useMutation({
     mutationFn: async (data: Login) => {
       const res = await apiRequest('POST', '/api/auth/login', data);
-      return res.json();
+      const userData = await res.json();
+      return userData;
     },
-    onSuccess: async () => {
+    onSuccess: async (userData) => {
+      console.log("Login successful:", userData);
+      setIsAuthenticated(true);
       await refetchUser();
       navigate('/dashboard');
       toast({
@@ -59,6 +62,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     },
     onError: (error: any) => {
+      console.error("Login error:", error);
       toast({
         variant: "destructive",
         title: "Login failed",
@@ -71,9 +75,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const registerMutation = useMutation({
     mutationFn: async (data: InsertUser) => {
       const res = await apiRequest('POST', '/api/auth/register', data);
-      return res.json();
+      const userData = await res.json();
+      return userData;
     },
-    onSuccess: async () => {
+    onSuccess: async (userData) => {
+      console.log("Registration successful:", userData);
+      setIsAuthenticated(true);
       await refetchUser();
       navigate('/dashboard');
       toast({
@@ -82,6 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     },
     onError: (error: any) => {
+      console.error("Registration error:", error);
       toast({
         variant: "destructive",
         title: "Registration failed",
