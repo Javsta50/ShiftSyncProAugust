@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { CalendarProvider } from "@/hooks/use-calendar";
 import { SwapProvider } from "@/hooks/use-swaps";
@@ -9,10 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, RefreshCcw, Check, X, ChevronRight, CheckCircle, Calendar } from "lucide-react";
+import { 
+  RefreshCw, RefreshCcw, Check, X, ChevronRight, 
+  CheckCircle, Calendar, MessageSquare, Plus 
+} from "lucide-react";
 import { format } from "date-fns";
-import SwapRequestModal from "@/components/swaps/swap-request-modal";
-import SwapMatchCard from "@/components/swaps/swap-match-card";
+import { SwapFinder } from "@/components/swaps/swap-finder";
+import { SwapStatus } from "@/components/swaps/swap-status";
+import { SwapMessages } from "@/components/swaps/swap-messages";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "wouter";
 
 // Wrapper component to provide context
@@ -28,11 +33,15 @@ export default function SwapRequests() {
 
 function SwapRequestsContent() {
   const { user } = useAuth();
-  const { swapRequests, isLoading, refreshSwapRequests } = useSwaps();
+  const { swapRequests, isLoading, refreshSwapRequests, messages } = useSwaps();
   const { shifts } = useCalendar();
-  const [isCreatingSwap, setIsCreatingSwap] = useState(false);
-  const [selectedShift, setSelectedShift] = useState<number | null>(null);
-
+  
+  // New state variables for managing swap request details and UI
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
+  const [showMessageDialog, setShowMessageDialog] = useState(false);
+  const [selectedShift, setSelectedShift] = useState<any>(null);
+  const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
+  
   // Filter swap requests by status
   const pendingRequests = swapRequests.filter(req => req.status === "pending");
   const acceptedRequests = swapRequests.filter(req => req.status === "accepted");
@@ -47,9 +56,29 @@ function SwapRequestsContent() {
     new Date(shift.date) > new Date() // Only future shifts
   );
 
-  const handleCreateSwap = (shiftId: number) => {
-    setSelectedShift(shiftId);
-    setIsCreatingSwap(true);
+  // Get the selected swap request details
+  const selectedRequest = swapRequests.find(req => req.id === selectedRequestId);
+  
+  // Get the shift associated with the swap request
+  const requestShift = selectedRequest 
+    ? shifts.find(s => s.id === selectedRequest.requesterShiftId) 
+    : null;
+    
+  // Get messages for the selected swap request
+  const requestMessages = selectedRequest 
+    ? messages.filter(m => m.swapRequestId === selectedRequest.id) 
+    : [];
+  
+  // Open swap finder dialog with the selected shift
+  const handleOpenSwapFinder = (shift: any) => {
+    setSelectedShift(shift);
+    setShowSwapFinderDialog(true);
+  };
+  
+  // Open message dialog for a specific swap request
+  const handleOpenMessages = (requestId: number) => {
+    setSelectedRequestId(requestId);
+    setShowMessageDialog(true);
   };
 
   const getStatusBadge = (status: string) => {
