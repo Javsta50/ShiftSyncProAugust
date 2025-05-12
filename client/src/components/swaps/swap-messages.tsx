@@ -97,7 +97,8 @@ export function SwapMessages({
   };
   
   // Format message timestamp
-  const formatMessageTime = (timestamp: string) => {
+  const formatMessageTime = (timestamp: string | Date | null) => {
+    if (!timestamp) return "Unknown time";
     return formatDistanceToNow(new Date(timestamp), { addSuffix: true });
   };
   
