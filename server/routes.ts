@@ -192,14 +192,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/shifts", requireAuth, async (req, res) => {
     try {
-      const shiftData = insertShiftSchema.parse({
+      console.log("Received shift data:", req.body);
+      
+      // Parse the ISO date string to a Date object for Zod validation
+      const parsedBody = {
         ...req.body,
+        date: req.body.date ? new Date(req.body.date) : undefined,
         userId: req.session.userId
-      });
+      };
+      
+      console.log("Parsed shift data for validation:", parsedBody);
+      
+      const shiftData = insertShiftSchema.parse(parsedBody);
       
       const shift = await storage.createShift(shiftData);
       res.status(201).json(shift);
     } catch (error) {
+      console.error("Error creating shift:", error);
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
         return res.status(400).json({ message: validationError.message });

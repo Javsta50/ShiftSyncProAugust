@@ -1,5 +1,17 @@
 import { useState } from "react";
 import { InsertShift, Shift } from "@shared/schema";
+
+// Custom interface for shift data with string date
+interface ShiftFormData {
+  date: string;
+  userId?: number;
+  shiftType: "day" | "night" | "study_leave" | "holiday" | "rest_day" | "annual_leave";
+  startTime: string;
+  endTime: string;
+  location: string;
+  isProtected: boolean;
+  notes: string;
+}
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -16,7 +28,7 @@ interface ShiftEditorProps {
   date: Date;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (shift: Partial<InsertShift>) => Promise<void>;
+  onSave: (shift: ShiftFormData) => Promise<void>;  // Use our custom interface
   onDelete?: () => Promise<void>;
 }
 
@@ -106,10 +118,10 @@ export function ShiftEditor({
     try {
       console.log("Submitting shift with date:", date);
       
-      // Pass the date directly as a Date object
+      // Convert date to ISO string format for API compatibility
       const formDataWithDateObject = {
         ...formState,
-        date: date, // Use the Date object directly
+        date: date.toISOString(), // Convert to ISO string for consistency with CalendarDayCell
         location: "",  // Empty string for location since we removed the field
         notes: ""      // Empty string for notes since we removed the field
       };
