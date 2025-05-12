@@ -11,12 +11,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { 
   RefreshCw, RefreshCcw, Check, X, ChevronRight, 
-  CheckCircle, Calendar, MessageSquare, Plus 
+  CheckCircle, Calendar, MessageSquare, Plus, Clock
 } from "lucide-react";
 import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
+import SwapRequestModal from "@/components/swaps/swap-request-modal";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "wouter";
 
@@ -36,11 +37,12 @@ function SwapRequestsContent() {
   const { swapRequests, isLoading, refreshSwapRequests, messages } = useSwaps();
   const { shifts } = useCalendar();
   
-  // New state variables for managing swap request details and UI
+  // State variables for managing swap request details and UI
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
+  const [isCreatingSwap, setIsCreatingSwap] = useState(false);
   
   // Filter swap requests by status
   const pendingRequests = swapRequests.filter(req => req.status === "pending");
@@ -111,7 +113,7 @@ function SwapRequestsContent() {
             <h1 className="text-2xl font-bold text-gray-900">Shift Swap Requests</h1>
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
-          <Button onClick={() => setIsCreatingSwap(true)}>
+          <Button onClick={() => setShowSwapFinderDialog(true)}>
             <RefreshCw className="mr-2 h-4 w-4" /> 
             New Swap Request
           </Button>
@@ -216,7 +218,7 @@ function SwapRequestsContent() {
                     <RefreshCcw className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                     <h3 className="text-lg font-medium text-gray-900">No swap requests yet</h3>
                     <p className="text-gray-500 mt-1">Create a new swap request to get started</p>
-                    <Button className="mt-4" onClick={() => setIsCreatingSwap(true)}>
+                    <Button className="mt-4" onClick={() => setShowSwapFinderDialog(true)}>
                       Create Swap Request
                     </Button>
                   </div>
@@ -367,18 +369,7 @@ function SwapRequestsContent() {
         </Tabs>
       </div>
 
-      {/* Create swap request modal */}
-      {isCreatingSwap && (
-        <SwapRequestModal 
-          isOpen={isCreatingSwap}
-          onClose={() => setIsCreatingSwap(false)}
-          selectedShiftId={selectedShift}
-          onSwapCreated={() => {
-            refreshSwapRequests();
-            setIsCreatingSwap(false);
-          }}
-        />
-      )}
+      {/* The Swap Finder and Messages dialogs are already defined above */}
     </>
   );
 }

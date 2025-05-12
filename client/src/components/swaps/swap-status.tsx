@@ -204,7 +204,7 @@ export function SwapStatus({
         <div className="flex items-start space-x-2">
           <Checkbox 
             id="grs-submitted" 
-            checked={grsSubmitted} 
+            checked={grsSubmitted || false} 
             onCheckedChange={handleGRSSubmittedChange}
           />
           <div className="grid gap-1.5 leading-none">
@@ -218,7 +218,7 @@ export function SwapStatus({
         <div className="flex items-start space-x-2">
           <Checkbox 
             id="grs-approved" 
-            checked={grsApproved}
+            checked={grsApproved || false}
             disabled={!grsSubmitted} 
             onCheckedChange={handleGRSApprovedChange}
           />
