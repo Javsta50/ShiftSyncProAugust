@@ -93,7 +93,13 @@ export function ShiftEditor({
   
   const handleSubmit = async () => {
     try {
-      await onSave(formState);
+      // Convert string date to Date object for API
+      const formDataWithDateObject = {
+        ...formState,
+        date: new Date(formState.date)
+      };
+      
+      await onSave(formDataWithDateObject);
       toast({
         title: isNewShift ? "Shift added" : "Shift updated",
         description: `Shift for ${format(date, 'MMM d, yyyy')} has been ${isNewShift ? 'added' : 'updated'}.`,

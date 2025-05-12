@@ -1,141 +1,118 @@
-import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Info, FileUp, AlertCircle, CheckCircle2, Calendar } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FileUpload } from "@/components/calendar/file-upload";
-import { ImportedShiftsDisplay } from "@/components/calendar/imported-shifts-display";
+import { Info, PlusCircle, Clock, Calendar as CalendarIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Link } from "wouter";
 
 export default function CalendarDemo() {
-  const [showImportDialog, setShowImportDialog] = useState(false);
-  const [importedShifts, setImportedShifts] = useState<any[]>([]);
-  const [importInfo, setImportInfo] = useState<{fileName: string, fileType: string} | null>(null);
-
-  const handleFileProcessed = (data: any) => {
-    if (data && data.shifts) {
-      setImportedShifts(data.shifts);
-      setImportInfo({
-        fileName: data.fileName,
-        fileType: data.fileType
-      });
-      setShowImportDialog(false);
-    }
-  };
-
   return (
     <>
       <Helmet>
-        <title>ShiftSync - Calendar Demo</title>
-        <meta name="description" content="Demo of the file import functionality for ShiftSync's calendar." />
+        <title>Calendar Demo | ShiftSync</title>
+        <meta name="description" content="ShiftSync's manual shift entry calendar demo. See how easy it is to manage your paramedic shifts." />
       </Helmet>
 
-      <div className="container mx-auto px-4 py-6">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              <Calendar className="inline mr-2 h-6 w-6 text-primary-600" />
-              Calendar Import Demo
-            </h1>
-            <p className="text-gray-600">
-              Try importing an Excel or PDF file to view schedule data
-            </p>
-          </div>
-          
-          <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
-            <DialogTrigger asChild>
-              <Button className="flex items-center">
-                <FileUp className="mr-2 h-4 w-4" />
-                Import Schedule
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Import Schedule File</DialogTitle>
-                <DialogDescription>
-                  Upload your Excel or PDF schedule to view it.
-                  This will not modify any calendar data.
-                </DialogDescription>
-              </DialogHeader>
-              <Alert variant="warning" className="my-3">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Preview Only</AlertTitle>
-                <AlertDescription>
-                  Imported schedules are for viewing only and won't modify your calendar.
-                </AlertDescription>
-              </Alert>
-              <FileUpload 
-                onFileProcessed={handleFileProcessed}
-                allowedFileTypes={['.xlsx', '.xls', '.pdf']}
-                endpoint="/api/calendar/upload"
-                showPreview={false}
-                title="Upload Schedule File"
-                description="Upload Excel or PDF files to view your schedule"
-              />
-            </DialogContent>
-          </Dialog>
-        </div>
+      <div className="container py-6 space-y-6">
+        <h1 className="text-3xl font-bold">Calendar Demo</h1>
         
-        {importInfo && importedShifts.length > 0 && (
-          <div className="mb-6">
-            <Alert className="mb-4 border-green-200 bg-green-50 text-green-800">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              <AlertTitle>Import Successful</AlertTitle>
-              <AlertDescription>
-                Loaded {importedShifts.length} shifts from {importInfo.fileName} for preview only.
-                Your actual calendar shifts have not been modified.
-              </AlertDescription>
-            </Alert>
+        <Tabs defaultValue="sample">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="sample">Sample Calendar</TabsTrigger>
+            <TabsTrigger value="manual">Manual Entry</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="sample" className="space-y-4 pt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Sample Calendar View</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-center border rounded-md p-12">
+                  <div className="text-center space-y-4">
+                    <CalendarIcon className="w-16 h-16 text-primary mx-auto" />
+                    <h3 className="text-lg font-medium">Calendar Preview</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Login to view and manage your shifts
+                    </p>
+                    <Link href="/auth">
+                      <Button>Go to Login</Button>
+                    </Link>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="manual" className="space-y-4 pt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Manual Shift Entry</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Alert className="mb-4">
+                  <Info className="h-4 w-4" />
+                  <AlertTitle>Manual Entry</AlertTitle>
+                  <AlertDescription>
+                    ShiftSync is designed for manually entering and managing your shifts.
+                    Simply log in and use the calendar interface to add your shifts.
+                  </AlertDescription>
+                </Alert>
+                
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Card className="p-4 bg-muted/50 flex flex-col items-center justify-center h-40">
+                    <PlusCircle className="h-8 w-8 text-primary mb-2" />
+                    <h3 className="font-medium text-center">Add Shifts Manually</h3>
+                    <p className="text-sm text-center text-muted-foreground mt-2">
+                      Create day, night, or special shifts directly in the calendar
+                    </p>
+                  </Card>
+                  
+                  <Card className="p-4 bg-muted/50 flex flex-col items-center justify-center h-40">
+                    <Clock className="h-8 w-8 text-primary mb-2" />
+                    <h3 className="font-medium text-center">Flexible Shift Times</h3>
+                    <p className="text-sm text-center text-muted-foreground mt-2">
+                      Set custom start and end times for each shift as needed
+                    </p>
+                  </Card>
+                </div>
+                
+                <div className="mt-6 text-center">
+                  <Link href="/auth">
+                    <Button size="lg">Get Started</Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
             
-            <ImportedShiftsDisplay 
-              shifts={importedShifts}
-              fileName={importInfo.fileName}
-              fileType={importInfo.fileType}
-              onClear={() => {
-                setImportedShifts([]);
-                setImportInfo(null);
-              }}
-            />
-          </div>
-        )}
-
-        <div className="mb-6">
-          <Card className="bg-primary-50 border-primary-200">
-            <CardContent className="p-4">
-              <div className="flex items-start space-x-2">
-                <Info className="h-5 w-5 text-primary-600 mt-0.5" />
-                <div>
-                  <p className="text-sm text-primary-700">
-                    <span className="font-medium">Demo Mode:</span> This is a demonstration of 
-                    the file import feature that allows viewing Excel and PDF schedule files without 
-                    modifying your actual calendar data.
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle>ShiftSync Features</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <p className="flex items-center">
+                    <span className="inline-block w-4 h-4 rounded-full bg-green-500 mr-2"></span>
+                    <span>Day shifts appear in green</span>
+                  </p>
+                  <p className="flex items-center">
+                    <span className="inline-block w-4 h-4 rounded-full bg-red-500 mr-2"></span>
+                    <span>Night shifts appear in red</span>
+                  </p>
+                  <p className="flex items-center">
+                    <span className="inline-block w-4 h-4 rounded-full bg-blue-300 mr-2"></span>
+                    <span>Rest days appear in light blue</span>
+                  </p>
+                  <p className="flex items-center">
+                    <span className="inline-block w-4 h-4 rounded-full bg-yellow-400 mr-2"></span>
+                    <span>Annual leave appears in yellow</span>
                   </p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {!importedShifts.length && (
-          <Card className="border-dashed border-2 border-gray-300">
-            <CardContent className="p-10 text-center">
-              <FileUp className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900 mb-1">No schedule data</h3>
-              <p className="text-gray-500 mb-4">
-                Click the "Import Schedule" button above to upload and view your schedule file.
-              </p>
-              <Button 
-                variant="outline" 
-                onClick={() => setShowImportDialog(true)}
-              >
-                <FileUp className="h-4 w-4 mr-2" />
-                Import Schedule
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   );
