@@ -11,8 +11,29 @@ import SwapRequests from "@/pages/swap-requests";
 import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
+
+function ProtectedRoute({ component: Component, path }: { component: React.ComponentType, path: string }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  return (
+    <Route 
+      path={path}
+      component={() => {
+        if (isLoading) {
+          return <div className="flex items-center justify-center h-screen">Loading...</div>;
+        }
+        
+        if (!isAuthenticated) {
+          return <Auth />;
+        }
+        
+        return <Component />;
+      }}
+    />
+  );
+}
 
 function Router() {
   const [location] = useLocation();
@@ -20,12 +41,12 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Auth} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/calendar" component={Calendar} />
-      <Route path="/swap-requests" component={SwapRequests} />
-      <Route path="/messages" component={Messages} />
-      <Route path="/messages/:id" component={Messages} />
-      <Route path="/profile" component={ProfilePage} />
+      <ProtectedRoute path="/dashboard" component={Dashboard} />
+      <ProtectedRoute path="/calendar" component={Calendar} />
+      <ProtectedRoute path="/swap-requests" component={SwapRequests} />
+      <ProtectedRoute path="/messages" component={Messages} />
+      <ProtectedRoute path="/messages/:id" component={Messages} />
+      <ProtectedRoute path="/profile" component={ProfilePage} />
       <Route component={NotFound} />
     </Switch>
   );
