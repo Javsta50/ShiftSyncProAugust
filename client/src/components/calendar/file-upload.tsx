@@ -1,233 +1,239 @@
-import { useState, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from '@/hooks/use-toast';
-import { Progress } from '@/components/ui/progress';
-import { FileUp, Upload, AlertCircle, CheckCircle2, FileText, File } from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { FileUp, X, FileText, CheckCircle2, AlertCircle } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 interface FileUploadProps {
-  onFileProcessed?: (data: any) => void;
-  allowedFileTypes?: string[];
+  onFileProcessed: (data: any) => void;
+  allowedFileTypes: string[];
+  endpoint: string;
+  showPreview?: boolean;
   title?: string;
   description?: string;
-  endpoint?: string;
-  showPreview?: boolean;
 }
 
-export function FileUpload({ 
+export function FileUpload({
   onFileProcessed,
-  allowedFileTypes = ['.xlsx', '.xls', '.pdf'],
-  title = 'Upload Calendar File',
-  description = 'Upload your schedule file to view (will not modify your calendar)',
-  endpoint = '/api/calendar/upload',
-  showPreview = false
+  allowedFileTypes,
+  endpoint,
+  showPreview = true,
+  title = "Upload File",
+  description = "Drag and drop a file here, or click to select a file"
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  // Check if file type is allowed
+  const isFileTypeAllowed = (file: File) => {
+    const extension = "." + file.name.split(".").pop()?.toLowerCase();
+    return allowedFileTypes.includes(extension);
+  };
+
+  const uploadMutation = useMutation({
+    mutationFn: async (fileToUpload: File) => {
+      const formData = new FormData();
+      formData.append("file", fileToUpload);
+
+      // Create a simulated upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return 90;
+          }
+          return prev + 10;
+        });
+      }, 200);
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          body: formData,
+        });
+
+        clearInterval(progressInterval);
+        setUploadProgress(100);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || "Failed to upload file");
+        }
+
+        return await response.json();
+      } catch (error) {
+        clearInterval(progressInterval);
+        setUploadProgress(0);
+        throw error;
+      }
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "File uploaded successfully",
+        description: `${file?.name} has been processed.`,
+        variant: "success",
+      });
+      
+      // After a short delay to show 100% progress, reset the state
+      setTimeout(() => {
+        setFile(null);
+        setUploadProgress(0);
+        onFileProcessed(data);
+      }, 1000);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
+      setFile(null);
+      setUploadProgress(0);
+    },
+  });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0] || null;
-    
-    if (!selectedFile) {
-      return;
-    }
-    
-    // Check file type
-    const fileExtension = selectedFile.name.split('.').pop()?.toLowerCase();
-    const isAllowedType = allowedFileTypes.some(type => 
-      type.includes(fileExtension || '')
-    );
-    
-    if (!isAllowedType) {
-      toast({
-        title: 'Invalid file type',
-        description: `Please upload one of the following: ${allowedFileTypes.join(', ')}`,
-        variant: 'destructive'
-      });
-      return;
-    }
-
-    setFile(selectedFile);
-    
-    // Create preview for PDF
-    if (selectedFile.type === 'application/pdf' && showPreview) {
-      const url = URL.createObjectURL(selectedFile);
-      setPreviewUrl(url);
-    } else {
-      setPreviewUrl(null);
-    }
-
-    toast({
-      title: 'File selected',
-      description: `Ready to upload: ${selectedFile.name}`,
-    });
-  };
-
-  const handleUpload = async () => {
-    if (!file) {
-      toast({
-        title: 'No file selected',
-        description: 'Please select a file first',
-        variant: 'destructive'
-      });
-      return;
-    }
-    
-    setIsUploading(true);
-    setProgress(10);
-    
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      
-      // Simulate progress for better UX
-      const progressInterval = setInterval(() => {
-        setProgress(prev => {
-          const newProgress = prev + 10;
-          return newProgress > 90 ? 90 : newProgress;
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      if (isFileTypeAllowed(selectedFile)) {
+        setFile(selectedFile);
+      } else {
+        toast({
+          title: "Invalid file type",
+          description: `Please upload one of the following: ${allowedFileTypes.join(", ")}`,
+          variant: "destructive",
         });
-      }, 500);
-      
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        body: formData,
-        credentials: 'include'
-      });
-      
-      clearInterval(progressInterval);
-      
-      if (!response.ok) {
-        throw new Error(`Upload failed: ${response.statusText}`);
       }
-      
-      setProgress(100);
-      
-      const data = await response.json();
-      
-      toast({
-        title: 'Upload successful',
-        description: 'Your file has been processed successfully.',
-      });
-      
-      if (onFileProcessed) {
-        onFileProcessed(data);
-      }
-    } catch (error: any) {
-      console.error('Upload error:', error);
-      toast({
-        title: 'Upload failed',
-        description: error.message || 'Something went wrong during upload',
-        variant: 'destructive'
-      });
-    } finally {
-      setIsUploading(false);
-      // Reset progress after a short delay for animation
-      setTimeout(() => setProgress(0), 1000);
     }
   };
 
-  const handleButtonClick = () => {
-    fileInputRef.current?.click();
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
   };
 
-  const getFileIcon = () => {
-    if (!file) return <Upload className="w-12 h-12 text-gray-400" />;
-    
-    if (file.type.includes('pdf')) {
-      return <FileText className="w-12 h-12 text-red-500" />;
-    } else if (file.type.includes('sheet') || file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-      return <FileText className="w-12 h-12 text-green-500" />;
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+
+    const droppedFile = e.dataTransfer.files[0];
+    if (droppedFile) {
+      if (isFileTypeAllowed(droppedFile)) {
+        setFile(droppedFile);
+      } else {
+        toast({
+          title: "Invalid file type",
+          description: `Please upload one of the following: ${allowedFileTypes.join(", ")}`,
+          variant: "destructive",
+        });
+      }
     }
-    
-    return <File className="w-12 h-12 text-blue-500" />;
+  };
+
+  const handleUpload = () => {
+    if (file) {
+      uploadMutation.mutate(file);
+    }
+  };
+
+  const handleCancelUpload = () => {
+    setFile(null);
+    setUploadProgress(0);
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="text-xl">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col items-center p-4 border-2 border-dashed rounded-lg border-gray-300 bg-gray-50 hover:bg-gray-100 transition">
-          <input 
-            type="file" 
+    <div className="w-full">
+      {!file && (
+        <div
+          className={`border-2 border-dashed rounded-md p-6 text-center cursor-pointer transition-colors ${
+            isDragging
+              ? "border-primary bg-primary-50"
+              : "border-gray-300 hover:border-primary-300 hover:bg-gray-50"
+          }`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <FileUp className="h-10 w-10 mx-auto text-gray-400 mb-3" />
+          <h3 className="text-lg font-medium text-gray-900">{title}</h3>
+          <p className="text-sm text-gray-500 mt-1">{description}</p>
+          <p className="text-xs text-gray-400 mt-3">
+            Supported file types: {allowedFileTypes.join(", ")}
+          </p>
+          <input
+            type="file"
             ref={fileInputRef}
-            className="hidden" 
             onChange={handleFileChange}
-            accept={allowedFileTypes.join(',')}
+            className="hidden"
+            accept={allowedFileTypes.join(",")}
           />
-          
-          <div className="flex flex-col items-center justify-center py-5 text-center">
-            <div className="mb-4">
-              {getFileIcon()}
-            </div>
-            
-            {file ? (
-              <div className="mb-4 text-center">
-                <p className="font-medium">{file.name}</p>
-                <p className="text-sm text-gray-500">
-                  {(file.size / 1024 / 1024).toFixed(2)} MB
-                </p>
-              </div>
-            ) : (
-              <div className="mb-4 text-center">
-                <p className="text-gray-500">{description}</p>
-                <p className="text-xs text-gray-400 mt-1">
-                  Supported formats: {allowedFileTypes.join(', ')}
-                </p>
-              </div>
-            )}
-            
-            {!isUploading ? (
-              <div className="flex gap-2">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={handleButtonClick}
-                >
-                  <FileUp className="mr-2 h-4 w-4" />
-                  {file ? 'Choose another file' : 'Select file'}
-                </Button>
-                
-                {file && (
-                  <Button 
-                    type="button" 
-                    onClick={handleUpload}
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload file
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="w-full max-w-xs">
-                <Progress value={progress} className="h-2" />
-                <p className="text-sm text-center mt-2">Uploading... {progress}%</p>
-              </div>
-            )}
-          </div>
         </div>
-        
-        {previewUrl && showPreview && (
-          <div className="mt-4">
-            <h3 className="mb-2 font-medium">Preview:</h3>
-            <div className="max-h-60 overflow-y-auto border rounded">
-              <object 
-                data={previewUrl} 
-                type="application/pdf" 
-                width="100%" 
-                height="200px"
-              >
-                <p>Unable to display PDF preview</p>
-              </object>
+      )}
+
+      {file && (
+        <Card className="border border-gray-200">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center space-x-3">
+                <FileText className="h-8 w-8 text-primary-600" />
+                <div>
+                  <p className="font-medium text-sm">{file.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {(file.size / 1024).toFixed(1)} KB
+                  </p>
+                </div>
+              </div>
+              {!uploadMutation.isPending && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleCancelUpload}
+                  className="h-8 w-8"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
             </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+
+            {uploadMutation.isPending ? (
+              <div className="space-y-2">
+                <Progress value={uploadProgress} className="h-2" />
+                <p className="text-xs text-gray-500 text-right">
+                  {uploadProgress}%
+                </p>
+              </div>
+            ) : uploadMutation.isSuccess ? (
+              <div className="flex items-center text-sm text-green-600">
+                <CheckCircle2 className="h-4 w-4 mr-1" />
+                <span>Upload complete</span>
+              </div>
+            ) : uploadMutation.isError ? (
+              <div className="flex items-center text-sm text-red-600">
+                <AlertCircle className="h-4 w-4 mr-1" />
+                <span>Upload failed</span>
+              </div>
+            ) : (
+              <Button
+                onClick={handleUpload}
+                className="w-full mt-2"
+                size="sm"
+              >
+                Upload File
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

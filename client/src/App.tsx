@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Auth from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
+import CalendarDemo from "@/pages/calendar-demo"; // Import the demo page
 import SwapRequests from "@/pages/swap-requests";
 import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
@@ -45,6 +46,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Auth} />
+      <Route path="/calendar-demo" component={CalendarDemo} />
       <ProtectedRoute path="/dashboard" component={Dashboard} />
       <ProtectedRoute path="/calendar" component={Calendar} />
       <ProtectedRoute path="/swap-requests" component={SwapRequests} />
@@ -59,8 +61,8 @@ function Router() {
 function App() {
   const [location] = useLocation();
   
-  // Check if current location is auth page
-  const isAuthPage = location === "/" || location === "/forgot-password";
+  // Check if current location is auth page or our special demo page
+  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo";
   
   return (
     <QueryClientProvider client={queryClient}>
