@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Info, FileUp, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FileUpload } from "@/components/calendar/file-upload";
+import { ImportedShiftsDisplay } from "@/components/calendar/imported-shifts-display";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Calendar() {
@@ -97,6 +98,16 @@ function CalendarPage() {
                 Your actual calendar shifts have not been modified.
               </AlertDescription>
             </Alert>
+            
+            <ImportedShiftsDisplay 
+              shifts={importedShifts}
+              fileName={importInfo.fileName}
+              fileType={importInfo.fileType}
+              onClear={() => {
+                setImportedShifts([]);
+                setImportInfo(null);
+              }}
+            />
           </div>
         )}
 
