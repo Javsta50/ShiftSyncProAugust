@@ -33,6 +33,7 @@ export const shifts = pgTable("shifts", {
   shiftType: shiftTypeEnum("shift_type").notNull(),
   startTime: text("start_time"),
   endTime: text("end_time"),
+  location: text("location"),
   isProtected: boolean("is_protected").default(false),
   notes: text("notes"),
 });
