@@ -122,11 +122,7 @@ export default function ProfilePage() {
   const clinicalGradeDisplay: Record<string, string> = {
     student_paramedic: "Student Paramedic",
     technician: "Technician",
-    paramedic: "Paramedic",
-    senior_paramedic: "Senior Paramedic",
-    advanced_paramedic: "Advanced Paramedic",
-    consultant_paramedic: "Consultant Paramedic",
-    emergency_care_practitioner: "Emergency Care Practitioner"
+    paramedic: "Paramedic"
   };
 
   return (
@@ -302,10 +298,6 @@ export default function ProfilePage() {
                               <SelectItem value="student_paramedic">Student Paramedic</SelectItem>
                               <SelectItem value="technician">Technician</SelectItem>
                               <SelectItem value="paramedic">Paramedic</SelectItem>
-                              <SelectItem value="senior_paramedic">Senior Paramedic</SelectItem>
-                              <SelectItem value="advanced_paramedic">Advanced Paramedic</SelectItem>
-                              <SelectItem value="consultant_paramedic">Consultant Paramedic</SelectItem>
-                              <SelectItem value="emergency_care_practitioner">Emergency Care Practitioner</SelectItem>
                             </SelectContent>
                           </Select>
                         ) : (
