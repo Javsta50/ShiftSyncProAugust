@@ -1,6 +1,6 @@
 import { CalendarProvider } from "@/hooks/use-calendar";
 import { SwapProvider } from "@/hooks/use-swaps";
-import CalendarView from "@/components/calendar/calendar-view";
+import { EditableCalendarView } from "@/components/calendar/editable-calendar-view";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
@@ -69,8 +69,8 @@ function CalendarPage() {
                   This will not modify your actual shifts or calendar data.
                 </DialogDescription>
               </DialogHeader>
-              <Alert variant="warning" className="my-3">
-                <AlertCircle className="h-4 w-4" />
+              <Alert className="my-3 border-amber-200 bg-amber-50 text-amber-800">
+                <AlertCircle className="h-4 w-4 text-amber-600" />
                 <AlertTitle>Preview Only</AlertTitle>
                 <AlertDescription>
                   Imported schedules are for viewing only and won't modify your calendar.
@@ -90,8 +90,8 @@ function CalendarPage() {
         
         {importInfo && importedShifts.length > 0 && (
           <div className="mb-6">
-            <Alert variant="success" className="mb-4">
-              <CheckCircle2 className="h-4 w-4" />
+            <Alert className="mb-4 border-green-200 bg-green-50 text-green-800">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
               <AlertTitle>Import Successful</AlertTitle>
               <AlertDescription>
                 Loaded {importedShifts.length} shifts from {importInfo.fileName} for preview only.
@@ -134,7 +134,7 @@ function CalendarPage() {
             <TabsTrigger value="protected-dates">Protected Dates</TabsTrigger>
           </TabsList>
           <TabsContent value="calendar" className="mt-4">
-            <CalendarView />
+            <EditableCalendarView />
           </TabsContent>
           <TabsContent value="availability" className="mt-4">
             <Card>

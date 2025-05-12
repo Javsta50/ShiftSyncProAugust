@@ -87,6 +87,8 @@ export function ImportedShiftsDisplay({
       case 'study_leave':
         return <BookOpen className="h-5 w-5 text-purple-500" />;
       case 'holiday':
+        return <Palmtree className="h-5 w-5 text-pink-500" />;
+      case 'annual_leave':
         return <Palmtree className="h-5 w-5 text-yellow-500" />;
       case 'rest_day':
         return <Coffee className="h-5 w-5 text-blue-400" />;

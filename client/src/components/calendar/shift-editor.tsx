@@ -62,7 +62,7 @@ export function ShiftEditor({
   };
   
   // Initialize form state
-  const [formState, setFormState] = useState<Partial<InsertShift>>({
+  const [formState, setFormState] = useState({
     userId: shift?.userId,
     date: date.toISOString(),
     shiftType: shift?.shiftType || 'day',
