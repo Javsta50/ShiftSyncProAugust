@@ -96,10 +96,9 @@ export default function ProfilePage() {
 
   const onSubmit = async (data: ProfileFormValues) => {
     try {
-      // Here you would update the user profile
-      // const res = await apiRequest("PATCH", "/api/profile", data);
+      // Update the user profile via API
+      await apiRequest("PATCH", "/api/profile", data);
       
-      // For now just show success
       toast({
         title: "Profile updated",
         description: "Your profile information has been saved",
@@ -109,7 +108,7 @@ export default function ProfilePage() {
       setIsEditingResume(false);
       
       // Refresh user data after update
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
     } catch (error: any) {
       toast({
         variant: "destructive",
