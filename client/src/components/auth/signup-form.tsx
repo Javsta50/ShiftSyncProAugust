@@ -146,11 +146,9 @@ export default function SignupForm() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="student_paramedic">Student Paramedic</SelectItem>
+                  <SelectItem value="technician">Technician</SelectItem>
                   <SelectItem value="paramedic">Paramedic</SelectItem>
-                  <SelectItem value="senior_paramedic">Senior Paramedic</SelectItem>
-                  <SelectItem value="advanced_paramedic">Advanced Paramedic</SelectItem>
-                  <SelectItem value="consultant_paramedic">Consultant Paramedic</SelectItem>
-                  <SelectItem value="emergency_care_practitioner">Emergency Care Practitioner</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
