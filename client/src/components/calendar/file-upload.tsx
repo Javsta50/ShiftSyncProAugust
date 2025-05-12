@@ -76,7 +76,7 @@ export function FileUpload({
       toast({
         title: "File uploaded successfully",
         description: `${file?.name} has been processed.`,
-        variant: "success",
+        variant: "default",
       });
       
       // After a short delay to show 100% progress, reset the state

@@ -80,8 +80,8 @@ export default function CalendarDemo() {
         
         {importInfo && importedShifts.length > 0 && (
           <div className="mb-6">
-            <Alert variant="success" className="mb-4">
-              <CheckCircle2 className="h-4 w-4" />
+            <Alert className="mb-4 border-green-200 bg-green-50 text-green-800">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
               <AlertTitle>Import Successful</AlertTitle>
               <AlertDescription>
                 Loaded {importedShifts.length} shifts from {importInfo.fileName} for preview only.
