@@ -37,14 +37,14 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
           // Skip invalid dates
           if (isNaN(date.getTime())) continue;
 
-          const formattedDate = date.toISOString().split('T')[0];
-
+          // Keep the date as a Date object
+          
           // Process different shift types
           if (entry.shift === 'REST' || entry.shift === 'OFF') {
             // Add rest day
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: formattedDate,
+              date: date,
               shiftType: 'rest_day',
               startTime: null,
               endTime: null,
@@ -54,7 +54,7 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
             // Add annual leave
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: formattedDate,
+              date: date,
               shiftType: 'annual_leave',
               startTime: null,
               endTime: null,

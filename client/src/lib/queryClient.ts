@@ -12,10 +12,19 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  // Determine if the data is FormData (for file uploads)
+  const isFormData = data instanceof FormData;
+  
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    // Don't set Content-Type for FormData as the browser will set it with the boundary
+    headers: data && !isFormData ? { "Content-Type": "application/json" } : {},
+    // Don't JSON stringify FormData objects
+    body: data 
+      ? isFormData 
+        ? data 
+        : JSON.stringify(data) 
+      : undefined,
     credentials: "include",
   });
 

@@ -273,8 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Import shifts from file (XML/Excel)
   app.post("/api/shifts/import", requireAuth, upload.single('file'), async (req, res) => {
     // This endpoint uses the importShifts controller which handles the file parsing
-    // and sets req.user from req.session.userId for authentication
-    req.user = { id: req.session.userId! };
+    // Pass control to the importShifts controller which will use req.session.userId for auth
     return importShifts(req, res);
   });
 

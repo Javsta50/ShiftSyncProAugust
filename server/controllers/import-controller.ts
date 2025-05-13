@@ -16,7 +16,7 @@ export async function importShifts(req: Request, res: Response) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
 
-    if (!req.user?.id) {
+    if (!req.session.userId) {
       return res.status(401).json({ error: 'User not authenticated' });
     }
     
@@ -43,7 +43,7 @@ export async function importShifts(req: Request, res: Response) {
     // Associate shifts with the current user
     const shiftsWithUserId = shifts.map(shift => ({
       ...shift,
-      userId: req.user!.id
+      userId: req.session.userId!
     }));
     
     // Insert shifts into the database
