@@ -120,7 +120,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         
         shifts.push({
           userId: 0,
-          date: formattedDate,
+          date: date,
           shiftType,
           startTime,
           endTime,
