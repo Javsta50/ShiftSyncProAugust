@@ -72,8 +72,30 @@ export const messages = pgTable("messages", {
 
 // Create insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
-export const insertShiftSchema = createInsertSchema(shifts).omit({ id: true });
-export const insertAvailabilitySchema = createInsertSchema(availability).omit({ id: true });
+
+// Create shift schema with custom date parsing
+export const insertShiftSchema = createInsertSchema(shifts)
+  .omit({ id: true })
+  .transform((data) => {
+    // Ensure date is a Date object
+    if (data.date && !(data.date instanceof Date)) {
+      // If it's a string ISO date or date string, convert to Date
+      data.date = new Date(data.date);
+    }
+    return data;
+  });
+
+export const insertAvailabilitySchema = createInsertSchema(availability)
+  .omit({ id: true })
+  .transform((data) => {
+    // Ensure date is a Date object
+    if (data.date && !(data.date instanceof Date)) {
+      // If it's a string ISO date or date string, convert to Date
+      data.date = new Date(data.date);
+    }
+    return data;
+  });
+
 export const insertSwapRequestSchema = createInsertSchema(swapRequests).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
 

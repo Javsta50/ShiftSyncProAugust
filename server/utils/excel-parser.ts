@@ -43,7 +43,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
       const date = new Date(dateStr);
       if (isNaN(date.getTime())) continue; // Skip invalid dates
       
-      const formattedDate = date.toISOString().split('T')[0];
+      // Use the Date object directly
       const shiftValue = String(row['Shift']).trim().toUpperCase();
       
       // Process different shift types
@@ -51,7 +51,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         // Add rest day
         shifts.push({
           userId: 0, // Will be set by the API handler
-          date: formattedDate,
+          date: date,
           shiftType: 'rest_day',
           startTime: null,
           endTime: null,
@@ -61,7 +61,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         // Add annual leave
         shifts.push({
           userId: 0,
-          date: formattedDate,
+          date: date,
           shiftType: 'annual_leave',
           startTime: null,
           endTime: null,
@@ -72,7 +72,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         // Add holiday
         shifts.push({
           userId: 0,
-          date: formattedDate,
+          date: date,
           shiftType: 'holiday',
           startTime: null,
           endTime: null,

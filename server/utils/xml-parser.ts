@@ -82,7 +82,7 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
             
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: formattedDate,
+              date: date,
               shiftType,
               startTime,
               endTime,
