@@ -1,5 +1,5 @@
 import { parseString } from 'xml2js';
-import { InsertShift } from '@shared/schema';
+import { InsertShift, shiftTypeEnum } from '@shared/schema';
 
 /**
  * Parses XML data containing shift information.
@@ -37,12 +37,14 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
           // Skip invalid dates
           if (isNaN(date.getTime())) continue;
 
+          const formattedDate = date.toISOString().split('T')[0];
+
           // Process different shift types
           if (entry.shift === 'REST' || entry.shift === 'OFF') {
             // Add rest day
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: date.toISOString().split('T')[0],
+              date: formattedDate,
               shiftType: 'rest_day',
               startTime: null,
               endTime: null,
@@ -52,27 +54,18 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
             // Add annual leave
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: date.toISOString().split('T')[0],
+              date: formattedDate,
               shiftType: 'annual_leave',
               startTime: null,
               endTime: null,
               isProtected: false
             });
-          } else if (entry.shift === 'STUDY' || entry.shift === 'STUDY LEAVE') {
-            // Add study leave
-            shifts.push({
-              userId: 0, // Will be set by the caller
-              date: date.toISOString().split('T')[0],
-              shiftType: 'study_leave',
-              startTime: null,
-              endTime: null,
-              isProtected: false
-            });
+          // Study leave has been removed as requested
           } else {
             // Parse shift times - assuming format like "07:00-19:00" or similar
             let startTime = null;
             let endTime = null;
-            let shiftType = 'day';
+            let shiftType: typeof shiftTypeEnum.enumValues[number] = 'day';
             
             // Try to extract start and end times
             const timeParts = entry.shift.split('-');
@@ -89,7 +82,7 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
             
             shifts.push({
               userId: 0, // Will be set by the caller
-              date: date.toISOString().split('T')[0],
+              date: formattedDate,
               shiftType,
               startTime,
               endTime,
@@ -100,7 +93,8 @@ export function parseXMLShifts(xmlData: string): Promise<InsertShift[]> {
         
         resolve(shifts);
       } catch (error) {
-        reject(new Error(`Error processing XML data: ${error.message}`));
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        reject(new Error(`Error processing XML data: ${errorMessage}`));
       }
     });
   });

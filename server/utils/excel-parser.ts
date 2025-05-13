@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { InsertShift } from '@shared/schema';
+import { InsertShift, shiftTypeEnum } from '@shared/schema';
 
 /**
  * Parses Excel data containing shift information.
@@ -22,7 +22,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     const shifts: InsertShift[] = [];
     
     // Process each row
-    for (const row of data) {
+    for (const row of data as any[]) {
       // Skip rows without date or shift
       if (!row['Date'] || !row['Shift']) continue;
       
@@ -67,16 +67,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           endTime: null,
           isProtected: false
         });
-      } else if (shiftValue === 'STUDY' || shiftValue === 'STUDY LEAVE' || shiftValue === 'SL') {
-        // Add study leave
-        shifts.push({
-          userId: 0,
-          date: formattedDate,
-          shiftType: 'study_leave',
-          startTime: null,
-          endTime: null,
-          isProtected: false
-        });
+      // Study leave has been removed as requested
       } else if (shiftValue === 'HOLIDAY' || shiftValue === 'HOL') {
         // Add holiday
         shifts.push({
@@ -91,7 +82,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         // Parse shift times - common formats like "07:00-19:00" or "D" for day, "N" for night
         let startTime: string | null = null;
         let endTime: string | null = null;
-        let shiftType: 'day' | 'night' = 'day';
+        let shiftType: typeof shiftTypeEnum.enumValues[number] = 'day';
         
         // Process specific shorthand notations
         if (shiftValue === 'D' || shiftValue === 'DAY') {
@@ -140,7 +131,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     
     return shifts;
   } catch (error) {
-    console.error('Error parsing Excel file:', error);
+    console.error('Error parsing Excel file:', error instanceof Error ? error.message : String(error));
     return [];
   }
 }
