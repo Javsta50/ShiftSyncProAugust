@@ -65,7 +65,7 @@ function CalendarPage() {
         <Tabs defaultValue="calendar" className="mb-6">
           <TabsList>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
-            <TabsTrigger value="import">Import XML</TabsTrigger>
+            <TabsTrigger value="import">Import Excel</TabsTrigger>
             <TabsTrigger value="availability">Availability</TabsTrigger>
             <TabsTrigger value="protected-dates">Protected Dates</TabsTrigger>
           </TabsList>
@@ -75,11 +75,12 @@ function CalendarPage() {
           <TabsContent value="import" className="mt-4">
             <Card>
               <CardHeader>
-                <CardTitle>Import Shifts</CardTitle>
+                <CardTitle>Import Excel Shifts</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-gray-600 mb-4">
-                  Import your shifts from XML or Excel files exported from your scheduling system.
+                  Import your shifts from Excel files (.xls/.xlsx) exported from your scheduling system. 
+                  The system will automatically extract shift times from the "Shift" column and add them to your calendar.
                 </p>
                 <FileImport />
               </CardContent>

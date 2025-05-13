@@ -79,34 +79,56 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           isProtected: false
         });
       } else {
-        // Parse shift times - common formats like "07:00-19:00" or "D" for day, "N" for night
+        // Parse shift times from the Shift column with improved pattern recognition
         let startTime: string | null = null;
         let endTime: string | null = null;
         let shiftType: typeof shiftTypeEnum.enumValues[number] = 'day';
         
-        // Process specific shorthand notations
+        // Format times to ensure they have proper formatting (HH:MM)
+        const formatTime = (time: string): string => {
+          // Remove any non-numeric characters except colon
+          const cleanTime = time.trim().replace(/[^\d:]/g, '');
+          const parts = cleanTime.split(':');
+          
+          // Handle different time formats
+          if (parts.length === 1) {
+            // If only hours are provided, add minutes
+            const hours = parseInt(parts[0], 10);
+            // Ensure valid hours (0-23)
+            const validHours = Math.min(Math.max(hours, 0), 23);
+            return `${validHours.toString().padStart(2, '0')}:00`;
+          }
+          
+          // Extract hours and minutes
+          const hours = parseInt(parts[0], 10);
+          const minutes = parseInt(parts[1], 10);
+          
+          // Ensure valid hours and minutes
+          const validHours = Math.min(Math.max(hours, 0), 23);
+          const validMinutes = Math.min(Math.max(minutes, 0), 59);
+          
+          // Round minutes to the nearest 15-minute increment (0, 15, 30, 45)
+          const roundedMinutes = Math.round(validMinutes / 15) * 15;
+          const finalMinutes = roundedMinutes === 60 ? 0 : roundedMinutes;
+          
+          return `${validHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+        };
+        
+        // Process common shift patterns
         if (shiftValue === 'D' || shiftValue === 'DAY') {
+          // Standard day shift
           startTime = '07:00';
           endTime = '19:00';
           shiftType = 'day';
         } else if (shiftValue === 'N' || shiftValue === 'NIGHT') {
+          // Standard night shift
           startTime = '19:00';
           endTime = '07:00';
           shiftType = 'night';
-        } else {
-          // Try to extract start and end times (format like "07:00-19:00")
+        } else if (shiftValue.includes('-')) {
+          // Format: "07:00-19:00" or "7-19" or various other time range formats
           const timeParts = shiftValue.split('-');
           if (timeParts.length === 2) {
-            // Format times to ensure they have proper formatting (HH:MM)
-            const formatTime = (time: string): string => {
-              const parts = time.trim().split(':');
-              if (parts.length === 1) {
-                // If only hours are provided, add minutes
-                return `${parts[0].padStart(2, '0')}:00`;
-              }
-              return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
-            };
-            
             startTime = formatTime(timeParts[0]);
             endTime = formatTime(timeParts[1]);
             
@@ -115,6 +137,45 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
             if (startHour >= 19 || startHour < 7) {
               shiftType = 'night';
             }
+          }
+        } else if (shiftValue.match(/\d+:\d+\s*to\s*\d+:\d+/i)) {
+          // Format: "07:00 to 19:00"
+          const timeParts = shiftValue.split(/\s*to\s*/i);
+          if (timeParts.length === 2) {
+            startTime = formatTime(timeParts[0]);
+            endTime = formatTime(timeParts[1]);
+            
+            // Determine if it's a day or night shift based on start time
+            const startHour = parseInt(startTime.split(':')[0], 10);
+            if (startHour >= 19 || startHour < 7) {
+              shiftType = 'night';
+            }
+          }
+        } else {
+          // Try to extract any time-like patterns
+          const timePattern = /(\d{1,2})[:.h]?(\d{0,2})\s*(?:-|to|–|—)\s*(\d{1,2})[:.h]?(\d{0,2})/i;
+          const matches = shiftValue.match(timePattern);
+          
+          if (matches && matches.length >= 5) {
+            // Extract hours and minutes from the matches
+            const startHour = parseInt(matches[1], 10);
+            const startMinutes = matches[2] ? parseInt(matches[2], 10) : 0;
+            const endHour = parseInt(matches[3], 10);
+            const endMinutes = matches[4] ? parseInt(matches[4], 10) : 0;
+            
+            // Create properly formatted times
+            startTime = `${startHour.toString().padStart(2, '0')}:${startMinutes.toString().padStart(2, '0')}`;
+            endTime = `${endHour.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
+            
+            // Determine if it's a day or night shift based on start time
+            if (startHour >= 19 || startHour < 7) {
+              shiftType = 'night';
+            }
+          } else {
+            // Default to standard 12-hour day shift if no time pattern is found
+            console.log(`Could not parse shift time from: ${shiftValue}. Using default day shift.`);
+            startTime = '07:00';
+            endTime = '19:00';
           }
         }
         

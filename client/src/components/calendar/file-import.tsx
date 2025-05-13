@@ -24,10 +24,10 @@ export function FileImport() {
       
       // Check file type
       const extension = selectedFile.name.split('.').pop()?.toLowerCase();
-      if (!['xml', 'xlsx', 'xls'].includes(extension || '')) {
+      if (!['xlsx', 'xls'].includes(extension || '')) {
         toast({
           title: "Invalid file type",
-          description: "Please upload an XML or Excel file (.xml, .xlsx, .xls)",
+          description: "Please upload an Excel file (.xlsx, .xls)",
           variant: "destructive"
         });
         e.target.value = ''; // Clear the input
@@ -137,12 +137,12 @@ export function FileImport() {
               id="file-upload"
               type="file"
               className="hidden"
-              accept=".xml,.xlsx,.xls"
+              accept=".xlsx,.xls"
               onChange={handleFileChange}
             />
             <Upload className="h-10 w-10 text-gray-400 mx-auto mb-4" />
             <p className="text-sm font-medium">Click to upload or drag and drop</p>
-            <p className="text-xs text-gray-500 mt-1">XML or Excel files only (max 5MB)</p>
+            <p className="text-xs text-gray-500 mt-1">Excel files only (.xls/.xlsx) (max 5MB)</p>
           </div>
         ) : (
           <div className="space-y-4">
