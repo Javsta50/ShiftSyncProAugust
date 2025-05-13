@@ -1,12 +1,13 @@
 import { CalendarProvider } from "@/hooks/use-calendar";
 import { SwapProvider } from "@/hooks/use-swaps";
 import { EditableCalendarView } from "@/components/calendar/editable-calendar-view";
+import { FileImport } from "@/components/calendar/file-import";
 import { useAuth } from "@/hooks/use-auth";
 import { Helmet } from "react-helmet-async";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Info, CalendarIcon } from "lucide-react";
+import { Info, CalendarIcon, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Calendar() {
@@ -64,11 +65,25 @@ function CalendarPage() {
         <Tabs defaultValue="calendar" className="mb-6">
           <TabsList>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
+            <TabsTrigger value="import">Import XML</TabsTrigger>
             <TabsTrigger value="availability">Availability</TabsTrigger>
             <TabsTrigger value="protected-dates">Protected Dates</TabsTrigger>
           </TabsList>
           <TabsContent value="calendar" className="mt-4">
             <EditableCalendarView />
+          </TabsContent>
+          <TabsContent value="import" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Import Shifts</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 mb-4">
+                  Import your shifts from XML or Excel files exported from your scheduling system.
+                </p>
+                <FileImport />
+              </CardContent>
+            </Card>
           </TabsContent>
           <TabsContent value="availability" className="mt-4">
             <Card>

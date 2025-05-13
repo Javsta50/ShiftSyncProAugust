@@ -78,7 +78,7 @@ export function FileImport() {
       }, 200);
       
       // Upload the file
-      const response = await apiRequest('POST', '/api/shifts/import', formData, true);
+      const response = await apiRequest('POST', '/api/shifts/import', formData);
       const result = await response.json();
       
       clearInterval(progressInterval);
