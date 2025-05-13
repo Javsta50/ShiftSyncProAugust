@@ -11,6 +11,8 @@ import {
   insertSwapRequestSchema,
   insertMessageSchema
 } from "@shared/schema";
+import { upload } from "./middlewares/upload";
+import { importShifts } from "./controllers/import-controller";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
@@ -266,6 +268,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(500).json({ message: "Failed to delete shift" });
     }
+  });
+
+  // Import shifts from file (XML/Excel)
+  app.post("/api/shifts/import", requireAuth, upload.single('file'), async (req, res) => {
+    // This endpoint uses the importShifts controller which handles the file parsing
+    // and sets req.user from req.session.userId for authentication
+    req.user = { id: req.session.userId! };
+    return importShifts(req, res);
   });
 
   // Availability routes
