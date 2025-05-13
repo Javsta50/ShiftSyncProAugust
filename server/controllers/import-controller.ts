@@ -34,7 +34,7 @@ export async function importShifts(req: Request, res: Response) {
     
     if (shifts.length === 0) {
       return res.status(400).json({ 
-        error: 'No valid shifts found in the uploaded file' 
+        error: 'No valid shifts found in the uploaded file. Please check that your Excel file has Date and Shift columns with valid data.' 
       });
     }
     

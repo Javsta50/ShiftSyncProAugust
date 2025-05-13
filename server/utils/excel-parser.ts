@@ -2,6 +2,32 @@ import * as XLSX from 'xlsx';
 import { InsertShift, shiftTypeEnum } from '@shared/schema';
 
 /**
+ * Helper function to find a column name in an Excel row
+ * @param row The Excel row object
+ * @param possibleNames Array of possible column names to look for
+ * @returns The actual column name found in the row, or null if not found
+ */
+function findColumnName(row: Record<string, any>, possibleNames: string[]): string | null {
+  for (const name of possibleNames) {
+    if (name in row) {
+      return name;
+    }
+  }
+  
+  // Try case-insensitive match if no exact match was found
+  const rowKeys = Object.keys(row);
+  for (const name of possibleNames) {
+    const lowerName = name.toLowerCase();
+    const match = rowKeys.find(key => key.toLowerCase() === lowerName);
+    if (match) {
+      return match;
+    }
+  }
+  
+  return null;
+}
+
+/**
  * Parses Excel data containing shift information.
  * @param buffer The Excel file buffer
  * @returns An array of shifts
@@ -16,7 +42,36 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     const worksheet = workbook.Sheets[sheetName];
     
     // Convert to JSON
-    const data = XLSX.utils.sheet_to_json(worksheet);
+    const data = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+    
+    console.log("Excel data loaded. Inspecting first row:", 
+      data.length > 0 ? JSON.stringify(data[0]) : "No rows found");
+    
+    // Get the actual column names from the first row
+    const sampleRow = data.length > 0 ? data[0] as Record<string, any> : {};
+    console.log("Available columns:", Object.keys(sampleRow));
+    
+    // Identify the date and shift columns with expanded options for column names
+    const dateColumn = findColumnName(sampleRow, [
+      'Date', 'date', 'DATE', 'Duty Date', 'DUTY DATE', 'duty date', 'ShiftDate', 
+      'Shift Date', 'shift date', 'SHIFT DATE', 'Day', 'day', 'DAY', 'WorkDate', 
+      'work date', 'WORK DATE', 'Calendar Date', 'calendar date', 'CALENDAR DATE'
+    ]);
+    
+    const shiftColumn = findColumnName(sampleRow, [
+      'Shift', 'shift', 'SHIFT', 'ShiftTime', 'Shift Time', 'shift time', 'SHIFT TIME', 
+      'Duty', 'DUTY', 'duty', 'Time', 'time', 'TIME', 'Hours', 'hours', 'HOURS', 
+      'Shift Hours', 'shift hours', 'SHIFT HOURS', 'Working Hours', 'working hours', 
+      'WORKING HOURS', 'Schedule', 'schedule', 'SCHEDULE', 'Rota', 'rota', 'ROTA',
+      'Allocated Hours', 'allocated hours', 'Allocation'
+    ]);
+    
+    console.log(`Using columns - Date: "${dateColumn}", Shift: "${shiftColumn}"`);
+    
+    if (!dateColumn || !shiftColumn) {
+      console.error("Could not find required columns (Date and Shift) in the Excel file");
+      return [];
+    }
     
     // Array to store shifts
     const shifts: InsertShift[] = [];
@@ -24,27 +79,55 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     // Process each row
     for (const row of data as any[]) {
       // Skip rows without date or shift
-      if (!row['Date'] || !row['Shift']) continue;
-      
-      // Parse the date
-      let dateStr: string;
-      if (typeof row['Date'] === 'string') {
-        // Try to parse date string
-        dateStr = row['Date'];
-      } else if (typeof row['Date'] === 'number') {
-        // Excel date (number of days since 1/1/1900)
-        const date = XLSX.SSF.parse_date_code(row['Date']);
-        dateStr = `${date.y}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
-      } else {
-        continue; // Skip invalid date
+      if (!row[dateColumn] || !row[shiftColumn]) {
+        console.log("Skipping row with missing date or shift:", JSON.stringify(row));
+        continue;
       }
       
-      // Ensure the date is in YYYY-MM-DD format
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) continue; // Skip invalid dates
+      // Parse the date using the identified date column
+      let date: Date;
+      const rawDateValue = row[dateColumn];
       
-      // Use the Date object directly
-      const shiftValue = String(row['Shift']).trim().toUpperCase();
+      console.log(`Processing date value: ${rawDateValue}, type: ${typeof rawDateValue}`);
+      
+      if (typeof rawDateValue === 'string') {
+        // Try to parse string date in various formats
+        try {
+          // Replace any non-standard date separators with standard ones
+          const normalizedDateStr = String(rawDateValue).replace(/[./\\-]/g, '/');
+          date = new Date(normalizedDateStr);
+          console.log(`Parsed string date: ${normalizedDateStr} -> ${date.toISOString()}`);
+        } catch (error) {
+          console.log(`Error parsing string date: ${error}`);
+          continue; // Skip if date parsing fails
+        }
+      } else if (rawDateValue instanceof Date) {
+        // Use the Date object directly
+        date = rawDateValue;
+        console.log(`Using Date object: ${date.toISOString()}`);
+      } else if (typeof rawDateValue === 'number') {
+        // Excel date (number of days since 1/1/1900)
+        try {
+          const dateInfo = XLSX.SSF.parse_date_code(rawDateValue);
+          date = new Date(Date.UTC(dateInfo.y, dateInfo.m - 1, dateInfo.d));
+          console.log(`Parsed Excel date number: ${rawDateValue} -> ${date.toISOString()}`);
+        } catch (error) {
+          console.log(`Error parsing Excel date number: ${error}`);
+          continue; // Skip if date parsing fails
+        }
+      } else {
+        console.log(`Unhandled date type: ${typeof rawDateValue}`);
+        continue; // Skip unhandled date types
+      }
+      
+      // Final validation of the date
+      if (!date || isNaN(date.getTime())) {
+        console.log(`Invalid date: ${rawDateValue}`);
+        continue; // Skip invalid dates
+      }
+      
+      // Get shift value using the identified shift column
+      const shiftValue = String(row[shiftColumn]).trim().toUpperCase();
       
       // Process different shift types
       if (shiftValue === 'REST' || shiftValue === 'OFF' || shiftValue === 'REST DAY') {
