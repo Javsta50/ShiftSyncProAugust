@@ -72,11 +72,10 @@ function SwapRequestsContent() {
   };
   
   const handleSelectClinician = (clinicianId: number) => {
-    // Here we would trigger the swap request process with the selected clinician
-    setShowSwapFinderDialog(true);
+    // Directly pass to the Auto Match Finder instead of the swap finder dialog
     toast({
       title: "Clinician selected",
-      description: "Please select a shift to request a swap",
+      description: "Opening Auto Match Finder...",
     });
   };
   

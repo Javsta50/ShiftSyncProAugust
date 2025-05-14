@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck } from "lucide-react";
+import { Loader2, UserCheck, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import AutoMatchFinder from "./auto-match-finder";
 
 interface ClinicianListingProps {
   hub: string;
@@ -22,6 +23,8 @@ export default function ClinicianListing({
   onBack
 }: ClinicianListingProps) {
   const { toast } = useToast();
+  const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
+  const [selectedShiftId, setSelectedShiftId] = useState<number | null>(null);
   
   // Fetch clinicians by hub
   const { data: clinicians = [], isLoading } = useQuery<User[]>({
@@ -66,82 +69,121 @@ export default function ClinicianListing({
   const getInitials = (firstName: string, lastName: string) => {
     return (firstName[0] + lastName[0]).toUpperCase();
   };
+  
+  // Handle opening the auto match finder
+  const handleOpenAutoMatchFinder = () => {
+    // For demo purposes, we're using a hardcoded shift ID
+    // In a real implementation, this should be a valid shift ID
+    setSelectedShiftId(5); // Using a dummy value - replace with actual shift logic
+    setShowAutoMatchFinder(true);
+  };
+  
+  const handleCloseAutoMatchFinder = () => {
+    setShowAutoMatchFinder(false);
+  };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Clinicians at {hub}</CardTitle>
-            <CardDescription>
-              Select a clinician to request a shift swap
-            </CardDescription>
-          </div>
-          <Button variant="outline" onClick={onBack}>
-            Back to Hubs
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex justify-center items-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span className="ml-2">Loading clinicians...</span>
-          </div>
-        ) : clinicians.length > 0 ? (
-          <ScrollArea className="h-[500px]">
-            <div className="space-y-3">
-              {clinicians.map((clinician) => {
-                const statusInfo = getStatusInfo(clinician.swapUrgency || null);
-                
-                return (
-                  <div 
-                    key={clinician.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <div className="relative">
-                        <Avatar className="h-12 w-12">
-                          <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
-                        </Avatar>
-                        <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
-                      </div>
-                      <div>
-                        <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
-                        <div className="flex items-center space-x-2 text-sm text-gray-500">
-                          <span>{clinician.paramedicId}</span>
-                          <span>•</span>
-                          <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
-                          <span>•</span>
-                          <span>{hub}</span>
-                        </div>
-                        <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
-                          {statusInfo.text}
-                        </Badge>
-                      </div>
-                    </div>
-                    <Button 
-                      size="sm" 
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={() => onSelectClinician(clinician.id)}
-                      disabled={clinician.swapUrgency === 'none'}
-                    >
-                      <UserCheck className="mr-1 h-4 w-4" />
-                      Request Swap
-                    </Button>
-                  </div>
-                );
-              })}
+    <>
+      <Card className="w-full">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Clinicians at {hub}</CardTitle>
+              <CardDescription>
+                View clinicians or use the Auto Match Finder
+              </CardDescription>
             </div>
-          </ScrollArea>
-        ) : (
-          <div className="text-center py-12 border rounded-lg">
-            <UserCheck className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-            <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
-            <p className="text-gray-500 mt-1">There are no clinicians currently registered at {hub}</p>
+            <div className="flex space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={onBack}
+              >
+                Back to Hubs
+              </Button>
+              <Button 
+                className="bg-green-600 hover:bg-green-700"
+                onClick={handleOpenAutoMatchFinder}
+              >
+                <Search className="mr-2 h-4 w-4" />
+                Auto Match Finder
+              </Button>
+            </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2">Loading clinicians...</span>
+            </div>
+          ) : clinicians.length > 0 ? (
+            <ScrollArea className="h-[500px]">
+              <div className="space-y-3">
+                {clinicians.map((clinician) => {
+                  const statusInfo = getStatusInfo(clinician.swapUrgency || null);
+                  
+                  return (
+                    <div 
+                      key={clinician.id}
+                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                    >
+                      <div className="flex items-center space-x-4">
+                        <div className="relative">
+                          <Avatar className="h-12 w-12">
+                            <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
+                          </Avatar>
+                          <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
+                        </div>
+                        <div>
+                          <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
+                          <div className="flex items-center space-x-2 text-sm text-gray-500">
+                            <span>{clinician.paramedicId}</span>
+                            <span>•</span>
+                            <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
+                            <span>•</span>
+                            <span>{hub}</span>
+                          </div>
+                          <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
+                            {statusInfo.text}
+                          </Badge>
+                        </div>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => onSelectClinician(clinician.id)}
+                        disabled={clinician.swapUrgency === 'none'}
+                      >
+                        <UserCheck className="mr-1 h-4 w-4" />
+                        Request Swap
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          ) : (
+            <div className="text-center py-12 border rounded-lg">
+              <UserCheck className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
+              <p className="text-gray-500 mt-1">There are no clinicians currently registered at {hub}</p>
+              <Button 
+                className="mt-4 bg-green-600 hover:bg-green-700"
+                onClick={handleOpenAutoMatchFinder}
+              >
+                <Search className="mr-2 h-4 w-4" />
+                Try Auto Match Finder
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
+      <AutoMatchFinder 
+        isOpen={showAutoMatchFinder} 
+        onClose={handleCloseAutoMatchFinder} 
+        shiftId={selectedShiftId}
+      />
+    </>
   );
 }

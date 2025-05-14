@@ -1,0 +1,400 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Shift, User, Availability, hubEnum, userRoleEnum } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useSwaps } from "@/hooks/use-swaps";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Loader2, UserCheck, Search, AlertCircle, Calendar, Clock } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+interface AutoMatchFinderProps {
+  isOpen: boolean;
+  onClose: () => void;
+  shiftId: number | null;
+}
+
+interface MatchFilters {
+  hub: string;
+  clinicalGrade: string;
+}
+
+export default function AutoMatchFinder({
+  isOpen,
+  onClose,
+  shiftId
+}: AutoMatchFinderProps) {
+  const { user } = useAuth();
+  const { findPotentialSwaps, createSwapRequest } = useSwaps();
+  const { toast } = useToast();
+  
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchComplete, setSearchComplete] = useState(false);
+  const [potentialMatches, setPotentialMatches] = useState<{ user: User, availability: Availability }[]>([]);
+  
+  // Filters
+  const [filters, setFilters] = useState<MatchFilters>({
+    hub: "All Hubs",
+    clinicalGrade: "All Grades"
+  });
+  
+  const hubOptions = [
+    "All Hubs",
+    ...hubEnum.enumValues
+  ];
+  
+  const gradeOptions = [
+    "All Grades",
+    "Student Paramedic",
+    "Technician",
+    "Paramedic"
+  ];
+  
+  const gradeMapping: Record<string, string> = {
+    "Student Paramedic": "student_paramedic",
+    "Technician": "technician",
+    "Paramedic": "paramedic"
+  };
+  
+  const { data: shift } = useQuery({
+    queryKey: ['/api/shifts', shiftId],
+    queryFn: async () => {
+      if (!shiftId) return null;
+      const res = await apiRequest('GET', `/api/shifts/${shiftId}`, undefined);
+      return res.json();
+    },
+    enabled: !!shiftId
+  });
+  
+  const handleSearch = async () => {
+    if (!shiftId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No shift selected for swap"
+      });
+      return;
+    }
+    
+    setIsSearching(true);
+    setSearchComplete(false);
+    setPotentialMatches([]);
+    
+    try {
+      // Simulate search delay for user feedback (can be removed in production)
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const matches = await findPotentialSwaps(shiftId);
+      
+      // Apply filters
+      const filteredMatches = matches.filter(match => {
+        const hubMatches = filters.hub === "All Hubs" || match.user.hub === filters.hub;
+        
+        const gradeMatches = filters.clinicalGrade === "All Grades" || 
+          match.user.clinicalGrade === gradeMapping[filters.clinicalGrade];
+        
+        // Only include users with swapUrgency of "urgent" or "normal"
+        const statusMatches = match.user.swapUrgency === "urgent" || match.user.swapUrgency === "normal";
+        
+        return hubMatches && gradeMatches && statusMatches;
+      });
+      
+      setPotentialMatches(filteredMatches);
+      setSearchComplete(true);
+    } catch (error) {
+      console.error("Error finding potential swaps:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to find matching clinicians"
+      });
+    } finally {
+      setIsSearching(false);
+    }
+  };
+  
+  const handleCreateSwapRequest = async (match: { user: User, availability: Availability }) => {
+    if (!shiftId) return;
+    
+    try {
+      await createSwapRequest({
+        requesterShiftId: shiftId,
+        responderId: match.user.id,
+        responderAvailabilityId: match.availability.id,
+        status: "pending",
+        grsSubmitted: false,
+        grsApproved: false
+      });
+      
+      toast({
+        title: "Swap request created",
+        description: `Swap request sent to ${match.user.firstName} ${match.user.lastName}`
+      });
+      
+      onClose();
+    } catch (error) {
+      console.error("Error creating swap request:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to create swap request"
+      });
+    }
+  };
+  
+  // Get initials for avatar
+  const getInitials = (firstName: string, lastName: string) => {
+    return (firstName[0] + lastName[0]).toUpperCase();
+  };
+  
+  // Get status badge color and text based on swap urgency
+  const getStatusInfo = (urgency: string | null) => {
+    switch (urgency) {
+      case "urgent":
+        return { 
+          color: "bg-green-100 text-green-800 border-green-200", 
+          text: "Actively seeking swaps",
+          indicator: "bg-green-500" 
+        };
+      case "normal":
+        return { 
+          color: "bg-orange-100 text-orange-800 border-orange-200", 
+          text: "Open to swaps",
+          indicator: "bg-orange-500" 
+        };
+      default:
+        return { 
+          color: "bg-red-100 text-red-800 border-red-200", 
+          text: "Not seeking swaps",
+          indicator: "bg-red-500" 
+        };
+    }
+  };
+  
+  // Format clinical grade for display
+  const formatClinicalGrade = (grade: string) => {
+    return grade.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+  
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) onClose();
+    }}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Auto Match Finder</DialogTitle>
+          <DialogDescription>
+            Find clinicians with REST DAYS matching your shift
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="py-4 space-y-4">
+          {/* Filter section */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-medium">Filter Options</h3>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="hub-filter">Hub</Label>
+                <Select 
+                  value={filters.hub} 
+                  onValueChange={(value) => setFilters({...filters, hub: value})}
+                >
+                  <SelectTrigger id="hub-filter">
+                    <SelectValue placeholder="Select hub" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hubOptions.map((hub) => (
+                      <SelectItem key={hub} value={hub}>
+                        {hub}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="grade-filter">Clinical Grade</Label>
+                <Select 
+                  value={filters.clinicalGrade} 
+                  onValueChange={(value) => setFilters({...filters, clinicalGrade: value})}
+                >
+                  <SelectTrigger id="grade-filter">
+                    <SelectValue placeholder="Select grade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {gradeOptions.map((grade) => (
+                      <SelectItem key={grade} value={grade}>
+                        {grade}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            <Button 
+              className="w-full mt-2" 
+              onClick={handleSearch}
+              disabled={isSearching}
+            >
+              {isSearching ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Searching for matches...
+                </>
+              ) : (
+                <>
+                  <Search className="mr-2 h-4 w-4" />
+                  Search for Matches
+                </>
+              )}
+            </Button>
+          </div>
+          
+          {/* Shift details */}
+          {shift && (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Your Selected Shift</h3>
+                    <div className="flex items-center space-x-2 mt-1">
+                      <Calendar className="h-4 w-4 text-gray-500" />
+                      <span>{format(new Date(shift.date), 'EEEE, MMMM d, yyyy')}</span>
+                    </div>
+                    <div className="flex items-center space-x-2 mt-1">
+                      <Clock className="h-4 w-4 text-gray-500" />
+                      <span className="capitalize">{shift.shiftType.replace('_', ' ')}</span>
+                      {shift.startTime && shift.endTime && (
+                        <span>• {shift.startTime} - {shift.endTime}</span>
+                      )}
+                    </div>
+                  </div>
+                  <Badge className={shift.shiftType === 'day' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}>
+                    {shift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {/* Search results */}
+          {isSearching ? (
+            <div className="text-center py-12 border rounded-lg">
+              <Loader2 className="h-12 w-12 text-primary animate-spin mx-auto mb-3" />
+              <h3 className="text-lg font-medium text-gray-900">Searching for matches</h3>
+              <p className="text-gray-500 mt-1">
+                Thank you for using ShiftSync. We are doing our best to match you with a potential shift swap.
+                Searching, please hang tight...
+              </p>
+            </div>
+          ) : searchComplete ? (
+            potentialMatches.length > 0 ? (
+              <div className="space-y-4">
+                <div className="text-center py-2">
+                  <h3 className="text-lg font-medium text-green-700">
+                    Great! We found {potentialMatches.length} potential clinician {potentialMatches.length === 1 ? 'match' : 'matches'}
+                  </h3>
+                  <p className="text-gray-600 text-sm">
+                    Please select clinicians below to negotiate via chat
+                  </p>
+                </div>
+                
+                <ScrollArea className="h-[300px]">
+                  <div className="space-y-3">
+                    {potentialMatches.map((match) => {
+                      const statusInfo = getStatusInfo(match.user.swapUrgency || null);
+                      
+                      return (
+                        <div 
+                          key={match.user.id}
+                          className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="relative">
+                              <Avatar className="h-12 w-12">
+                                <AvatarFallback>{getInitials(match.user.firstName, match.user.lastName)}</AvatarFallback>
+                              </Avatar>
+                              <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
+                            </div>
+                            <div>
+                              <h4 className="font-medium">{match.user.firstName} {match.user.lastName}</h4>
+                              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                                <span>{match.user.paramedicId}</span>
+                                <span>•</span>
+                                <span>{formatClinicalGrade(match.user.clinicalGrade)}</span>
+                                <span>•</span>
+                                <span>{match.user.hub}</span>
+                              </div>
+                              <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
+                                {statusInfo.text}
+                              </Badge>
+                            </div>
+                          </div>
+                          <Button 
+                            size="sm" 
+                            className="bg-green-600 hover:bg-green-700"
+                            onClick={() => handleCreateSwapRequest(match)}
+                          >
+                            <UserCheck className="mr-1 h-4 w-4" />
+                            Request
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </ScrollArea>
+              </div>
+            ) : (
+              <div className="text-center py-12 border rounded-lg">
+                <AlertCircle className="h-12 w-12 text-orange-500 mx-auto mb-3" />
+                <h3 className="text-lg font-medium text-gray-900">No matches found</h3>
+                <p className="text-gray-500 mt-1">
+                  We couldn't find any clinicians with REST DAYS on your selected shift date.
+                  Try adjusting your filters or try again later.
+                </p>
+              </div>
+            )
+          ) : null}
+        </div>
+        
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          
+          {searchComplete && potentialMatches.length > 0 && (
+            <Button 
+              type="button" 
+              onClick={handleSearch}
+              variant="secondary"
+            >
+              <Search className="mr-2 h-4 w-4" />
+              Search Again
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

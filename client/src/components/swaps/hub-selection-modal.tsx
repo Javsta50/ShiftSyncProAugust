@@ -28,6 +28,7 @@ export default function HubSelectionModal({
   const { toast } = useToast();
 
   const hubOptions = [
+    "All Hubs", // Added All Hubs option
     "Coventry Hub",
     "Dudley Hub",
     "Erdington Hub",
