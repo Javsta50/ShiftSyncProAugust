@@ -393,15 +393,7 @@ export default function ProfilePage() {
                           </div>
                         </div>
                         
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="font-medium text-sm">Immediate Care Medical</h4>
-                            <p className="text-xs text-gray-500">Training</p>
-                          </div>
-                          <div className="text-sm text-gray-600">
-                            {format(new Date(new Date().setMonth(new Date().getMonth() - 6)), "MMM yyyy")} - {format(new Date(), "MMM yyyy")}
-                          </div>
-                        </div>
+
                       </div>
                     </div>
                   )}
