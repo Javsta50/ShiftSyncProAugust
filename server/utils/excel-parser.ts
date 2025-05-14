@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { InsertShift, shiftTypeEnum } from '@shared/schema';
+import { InsertShift } from '@shared/schema';
 
 /**
  * Helper function to find a column name in an Excel row
@@ -35,7 +35,7 @@ function findColumnName(row: Record<string, any>, possibleNames: string[]): stri
 export function parseExcelShifts(buffer: Buffer): InsertShift[] {
   try {
     // Read the Excel file
-    const workbook = XLSX.read(buffer);
+    const workbook = XLSX.read(buffer, { type: 'buffer', cellDates: true });
     
     // Get the first worksheet
     const sheetName = workbook.SheetNames[0];
@@ -44,32 +44,28 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     // Convert to JSON
     const data = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
     
-    console.log("Excel data loaded. Inspecting first row:", 
-      data.length > 0 ? JSON.stringify(data[0]) : "No rows found");
+    console.log(`Loaded Excel file. Found ${data.length} rows`);
+    if (data.length > 0) {
+      console.log("Sample row:", JSON.stringify(data[0]));
+    }
     
-    // Get the actual column names from the first row
+    // Get the column names from the first row
     const sampleRow = data.length > 0 ? data[0] as Record<string, any> : {};
     console.log("Available columns:", Object.keys(sampleRow));
     
-    // Identify the date and shift columns with expanded options for column names
+    // Identify date and shift columns
     const dateColumn = findColumnName(sampleRow, [
-      'Date', 'date', 'DATE', 'Duty Date', 'DUTY DATE', 'duty date', 'ShiftDate', 
-      'Shift Date', 'shift date', 'SHIFT DATE', 'Day', 'day', 'DAY', 'WorkDate', 
-      'work date', 'WORK DATE', 'Calendar Date', 'calendar date', 'CALENDAR DATE'
+      'Date', 'date', 'DATE', 'Duty Date', 'ShiftDate', 'Day', 'WorkDate'
     ]);
     
     const shiftColumn = findColumnName(sampleRow, [
-      'Shift', 'shift', 'SHIFT', 'ShiftTime', 'Shift Time', 'shift time', 'SHIFT TIME', 
-      'Duty', 'DUTY', 'duty', 'Time', 'time', 'TIME', 'Hours', 'hours', 'HOURS', 
-      'Shift Hours', 'shift hours', 'SHIFT HOURS', 'Working Hours', 'working hours', 
-      'WORKING HOURS', 'Schedule', 'schedule', 'SCHEDULE', 'Rota', 'rota', 'ROTA',
-      'Allocated Hours', 'allocated hours', 'Allocation'
+      'Shift', 'shift', 'SHIFT', 'ShiftTime', 'Duty', 'Time', 'Hours', 'Rota'
     ]);
     
     console.log(`Using columns - Date: "${dateColumn}", Shift: "${shiftColumn}"`);
     
     if (!dateColumn || !shiftColumn) {
-      console.error("Could not find required columns (Date and Shift) in the Excel file");
+      console.error("Could not find required date and shift columns");
       return [];
     }
     
@@ -77,189 +73,117 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     const shifts: InsertShift[] = [];
     
     // Process each row
-    for (const row of data as any[]) {
-      // Skip rows without date or shift
+    for (const row of data as Record<string, any>[]) {
       if (!row[dateColumn] || !row[shiftColumn]) {
-        console.log("Skipping row with missing date or shift:", JSON.stringify(row));
-        continue;
+        continue; // Skip rows without date or shift info
       }
       
-      // Parse the date using the identified date column
+      // Parse the date
       let date: Date;
-      const rawDateValue = row[dateColumn];
       
-      console.log(`Processing date value: ${rawDateValue}, type: ${typeof rawDateValue}`);
-      
-      if (typeof rawDateValue === 'string') {
-        // Try to parse string date in various formats
-        try {
-          // Replace any non-standard date separators with standard ones
-          const normalizedDateStr = String(rawDateValue).replace(/[./\\-]/g, '/');
-          date = new Date(normalizedDateStr);
-          console.log(`Parsed string date: ${normalizedDateStr} -> ${date.toISOString()}`);
-        } catch (error) {
-          console.log(`Error parsing string date: ${error}`);
-          continue; // Skip if date parsing fails
-        }
-      } else if (rawDateValue instanceof Date) {
-        // Use the Date object directly
-        date = rawDateValue;
-        console.log(`Using Date object: ${date.toISOString()}`);
-      } else if (typeof rawDateValue === 'number') {
+      if (row[dateColumn] instanceof Date) {
+        date = row[dateColumn];
+      } else if (typeof row[dateColumn] === 'string') {
+        date = new Date(row[dateColumn]);
+      } else if (typeof row[dateColumn] === 'number') {
         // Excel date (number of days since 1/1/1900)
-        try {
-          const dateInfo = XLSX.SSF.parse_date_code(rawDateValue);
-          date = new Date(Date.UTC(dateInfo.y, dateInfo.m - 1, dateInfo.d));
-          console.log(`Parsed Excel date number: ${rawDateValue} -> ${date.toISOString()}`);
-        } catch (error) {
-          console.log(`Error parsing Excel date number: ${error}`);
-          continue; // Skip if date parsing fails
-        }
+        const dateInfo = XLSX.SSF.parse_date_code(row[dateColumn]);
+        date = new Date(dateInfo.y, dateInfo.m - 1, dateInfo.d);
       } else {
-        console.log(`Unhandled date type: ${typeof rawDateValue}`);
-        continue; // Skip unhandled date types
+        continue; // Skip invalid date
       }
       
-      // Final validation of the date
-      if (!date || isNaN(date.getTime())) {
-        console.log(`Invalid date: ${rawDateValue}`);
-        continue; // Skip invalid dates
+      if (isNaN(date.getTime())) {
+        continue; // Skip invalid date
       }
       
-      // Get shift value using the identified shift column
+      // Process the shift value
       const shiftValue = String(row[shiftColumn]).trim().toUpperCase();
       
-      // Process different shift types
-      if (shiftValue === 'REST' || shiftValue === 'OFF' || shiftValue === 'REST DAY') {
-        // Add rest day
+      // Handle different shift types
+      if (shiftValue === 'REST' || shiftValue === 'OFF' || shiftValue === 'REST DAY' || 
+          shiftValue === 'R/O' || shiftValue === 'R' || shiftValue === 'X') {
+        // Rest day
         shifts.push({
-          userId: 0, // Will be set by the API handler
+          userId: 0,
           date: date,
           shiftType: 'rest_day',
           startTime: null,
           endTime: null,
           isProtected: false
         });
-      } else if (shiftValue === 'ANNUAL LEAVE' || shiftValue === 'A/L' || shiftValue === 'AL') {
-        // Add annual leave
+      } else if (shiftValue === 'A/L' || shiftValue === 'AL' || shiftValue === 'ANNUAL LEAVE') {
+        // Annual leave
         shifts.push({
           userId: 0,
           date: date,
           shiftType: 'annual_leave',
           startTime: null,
           endTime: null,
-          isProtected: false
+          isProtected: true
         });
-      // Study leave has been removed as requested
-      } else if (shiftValue === 'HOLIDAY' || shiftValue === 'HOL') {
-        // Add holiday
+      } else if (shiftValue === 'HOLIDAY' || shiftValue === 'HOL' || shiftValue === 'BH') {
+        // Holiday
         shifts.push({
           userId: 0,
           date: date,
           shiftType: 'holiday',
           startTime: null,
           endTime: null,
+          isProtected: true
+        });
+      } else if (shiftValue === 'STUDY' || shiftValue === 'TRAINING' || shiftValue === 'COURSE') {
+        // Study leave
+        shifts.push({
+          userId: 0,
+          date: date,
+          shiftType: 'study_leave',
+          startTime: null,
+          endTime: null,
           isProtected: false
         });
       } else {
-        // Parse shift times from the Shift column with improved pattern recognition
+        // Process regular work shifts
         let startTime: string | null = null;
         let endTime: string | null = null;
-        let shiftType: typeof shiftTypeEnum.enumValues[number] = 'day';
+        let shiftType: 'day' | 'night' = 'day';
         
-        // Format times to ensure they have proper formatting (HH:MM)
-        const formatTime = (time: string): string => {
-          // Remove any non-numeric characters except colon
-          const cleanTime = time.trim().replace(/[^\d:]/g, '');
-          const parts = cleanTime.split(':');
-          
-          // Handle different time formats
-          if (parts.length === 1) {
-            // If only hours are provided, add minutes
-            const hours = parseInt(parts[0], 10);
-            // Ensure valid hours (0-23)
-            const validHours = Math.min(Math.max(hours, 0), 23);
-            return `${validHours.toString().padStart(2, '0')}:00`;
-          }
-          
-          // Extract hours and minutes
-          const hours = parseInt(parts[0], 10);
-          const minutes = parseInt(parts[1], 10);
-          
-          // Ensure valid hours and minutes
-          const validHours = Math.min(Math.max(hours, 0), 23);
-          const validMinutes = Math.min(Math.max(minutes, 0), 59);
-          
-          // Round minutes to the nearest 15-minute increment (0, 15, 30, 45)
-          const roundedMinutes = Math.round(validMinutes / 15) * 15;
-          const finalMinutes = roundedMinutes === 60 ? 0 : roundedMinutes;
-          
-          return `${validHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
-        };
-        
-        // Process common shift patterns
-        if (shiftValue === 'D' || shiftValue === 'DAY') {
-          // Standard day shift
+        // Check if it's explicitly a day or night shift
+        if (shiftValue === 'D' || shiftValue === 'DAY' || shiftValue.includes('DAY')) {
           startTime = '07:00';
           endTime = '19:00';
           shiftType = 'day';
-        } else if (shiftValue === 'N' || shiftValue === 'NIGHT') {
-          // Standard night shift
+        } else if (shiftValue === 'N' || shiftValue === 'NIGHT' || shiftValue.includes('NIGHT')) {
           startTime = '19:00';
           endTime = '07:00';
           shiftType = 'night';
         } else if (shiftValue.includes('-')) {
-          // Format: "07:00-19:00" or "7-19" or various other time range formats
+          // Handle time ranges like "7-19" or "07:00-19:00"
           const timeParts = shiftValue.split('-');
           if (timeParts.length === 2) {
+            // Format the times
+            const formatTime = (time: string): string => {
+              // Clean up the time string
+              const timeStr = time.trim().replace(/[^\d:]/g, '');
+              if (timeStr.includes(':')) {
+                const [hours, minutes] = timeStr.split(':');
+                return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+              } else {
+                return `${timeStr.padStart(2, '0')}:00`;
+              }
+            };
+            
             startTime = formatTime(timeParts[0]);
             endTime = formatTime(timeParts[1]);
             
-            // Determine if it's a day or night shift based on start time
+            // Determine if it's a day or night shift based on the start time
             const startHour = parseInt(startTime.split(':')[0], 10);
-            if (startHour >= 19 || startHour < 7) {
-              shiftType = 'night';
-            }
-          }
-        } else if (shiftValue.match(/\d+:\d+\s*to\s*\d+:\d+/i)) {
-          // Format: "07:00 to 19:00"
-          const timeParts = shiftValue.split(/\s*to\s*/i);
-          if (timeParts.length === 2) {
-            startTime = formatTime(timeParts[0]);
-            endTime = formatTime(timeParts[1]);
-            
-            // Determine if it's a day or night shift based on start time
-            const startHour = parseInt(startTime.split(':')[0], 10);
-            if (startHour >= 19 || startHour < 7) {
-              shiftType = 'night';
-            }
+            shiftType = startHour >= 7 && startHour < 19 ? 'day' : 'night';
           }
         } else {
-          // Try to extract any time-like patterns
-          const timePattern = /(\d{1,2})[:.h]?(\d{0,2})\s*(?:-|to|–|—)\s*(\d{1,2})[:.h]?(\d{0,2})/i;
-          const matches = shiftValue.match(timePattern);
-          
-          if (matches && matches.length >= 5) {
-            // Extract hours and minutes from the matches
-            const startHour = parseInt(matches[1], 10);
-            const startMinutes = matches[2] ? parseInt(matches[2], 10) : 0;
-            const endHour = parseInt(matches[3], 10);
-            const endMinutes = matches[4] ? parseInt(matches[4], 10) : 0;
-            
-            // Create properly formatted times
-            startTime = `${startHour.toString().padStart(2, '0')}:${startMinutes.toString().padStart(2, '0')}`;
-            endTime = `${endHour.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
-            
-            // Determine if it's a day or night shift based on start time
-            if (startHour >= 19 || startHour < 7) {
-              shiftType = 'night';
-            }
-          } else {
-            // Default to standard 12-hour day shift if no time pattern is found
-            console.log(`Could not parse shift time from: ${shiftValue}. Using default day shift.`);
-            startTime = '07:00';
-            endTime = '19:00';
-          }
+          // Default to day shift if we can't determine
+          startTime = '07:00';
+          endTime = '19:00';
         }
         
         shifts.push({
@@ -273,9 +197,10 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
       }
     }
     
+    console.log(`Processed ${shifts.length} valid shifts`);
     return shifts;
   } catch (error) {
-    console.error('Error parsing Excel file:', error instanceof Error ? error.message : String(error));
+    console.error('Error parsing Excel file:', error);
     return [];
   }
 }

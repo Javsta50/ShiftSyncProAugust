@@ -13,26 +13,32 @@ import { InsertShift } from '@shared/schema';
 export async function importShifts(req: Request, res: Response) {
   try {
     if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded' });
+      return res.status(400).json({ error: 'No file uploaded. Please select a file to import.' });
     }
 
     if (!req.session.userId) {
-      return res.status(401).json({ error: 'User not authenticated' });
+      return res.status(401).json({ error: 'User not authenticated. Please log in to import shifts.' });
     }
+    
+    console.log(`Processing file upload: ${req.file.originalname} (${req.file.size} bytes)`);
     
     let shifts: InsertShift[] = [];
     const fileExtension = path.extname(req.file.originalname).toLowerCase();
     
-    // Parse shifts from Excel file
+    // Parse shifts from Excel file - only support Excel formats as requested
     if (fileExtension === '.xlsx' || fileExtension === '.xls') {
+      console.log(`Parsing Excel file: ${req.file.originalname}`);
       shifts = parseExcelShifts(req.file.buffer);
+      console.log(`Extracted ${shifts.length} shifts from Excel file`);
     } else {
+      console.log(`Rejecting unsupported file format: ${fileExtension}`);
       return res.status(400).json({ 
-        error: 'Unsupported file format. Please upload an Excel file (.xlsx, .xls)' 
+        error: 'Unsupported file format. Please upload a valid Excel file (.xlsx or .xls) exported from your scheduling system.' 
       });
     }
     
     if (shifts.length === 0) {
+      console.log(`No valid shifts found in uploaded file: ${req.file.originalname}`);
       return res.status(400).json({ 
         error: 'No valid shifts found in the uploaded file. Please check that your Excel file has Date and Shift columns with valid data.' 
       });
