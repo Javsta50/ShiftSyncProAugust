@@ -5,6 +5,7 @@ import { SwapProvider } from "@/hooks/use-swaps";
 import { useSwaps } from "@/hooks/use-swaps";
 import { useCalendar } from "@/hooks/use-calendar";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,6 +40,7 @@ function SwapRequestsContent() {
   const { user } = useAuth();
   const { swapRequests, isLoading, refreshSwapRequests, messages } = useSwaps();
   const { shifts } = useCalendar();
+  const { toast } = useToast();
   
   // State variables for managing swap request details and UI
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
@@ -82,6 +84,31 @@ function SwapRequestsContent() {
     setShowSwapFinderDialog(true);
   };
   
+  // Handler for opening the hub selection modal
+  const handleOpenHubSelection = () => {
+    setShowHubSelection(true);
+  };
+  
+  // Handler for when a hub is selected from the dropdown
+  const handleHubSelected = (hub: string) => {
+    setSelectedHub(hub);
+    setShowHubSelection(false);
+  };
+  
+  // Handler for closing the hub view and returning to swap requests
+  const handleBackToHubs = () => {
+    setSelectedHub(null);
+  };
+  
+  // Handler for when a clinician is selected for a swap
+  const handleSelectClinician = (clinicianId: number) => {
+    // Future implementation: Open shift finder with the selected clinician
+    toast({
+      title: "Clinician selected",
+      description: "This feature is under development. You'll be able to select shifts to swap with this clinician.",
+    });
+  };
+  
   // Open message dialog for a specific swap request
   const handleOpenMessages = (requestId: number) => {
     setSelectedRequestId(requestId);
@@ -118,9 +145,9 @@ function SwapRequestsContent() {
             <h1 className="text-2xl font-bold text-gray-900">Shift Swap Requests</h1>
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
-          <Button onClick={() => setShowSwapFinderDialog(true)}>
-            <RefreshCw className="mr-2 h-4 w-4" /> 
-            New Swap Request
+          <Button onClick={handleOpenHubSelection}>
+            <Users className="mr-2 h-4 w-4" /> 
+            Request New Swap
           </Button>
         </div>
 
@@ -223,7 +250,7 @@ function SwapRequestsContent() {
                     <RefreshCcw className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                     <h3 className="text-lg font-medium text-gray-900">No swap requests yet</h3>
                     <p className="text-gray-500 mt-1">Create a new swap request to get started</p>
-                    <Button className="mt-4" onClick={() => setShowSwapFinderDialog(true)}>
+                    <Button className="mt-4" onClick={handleOpenHubSelection}>
                       Create Swap Request
                     </Button>
                   </div>
@@ -373,6 +400,32 @@ function SwapRequestsContent() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Hub Selection Modal */}
+      <HubSelectionModal
+        isOpen={showHubSelection}
+        onClose={() => setShowHubSelection(false)}
+        onHubSelected={handleHubSelected}
+      />
+
+      {/* Conditional rendering based on hub selection */}
+      {selectedHub && (
+        <div className="fixed inset-0 bg-white z-50 p-4 overflow-auto">
+          <ClinicianListing
+            hub={selectedHub}
+            onSelectClinician={handleSelectClinician}
+            onBack={handleBackToHubs}
+          />
+        </div>
+      )}
+
+      {/* Swap Request Modal */}
+      <SwapRequestModal
+        isOpen={showSwapFinderDialog}
+        onClose={() => setShowSwapFinderDialog(false)}
+        selectedShiftId={selectedShift?.id || null}
+        onSwapCreated={refreshSwapRequests}
+      />
 
       {/* The Swap Finder and Messages dialogs are already defined above */}
     </>
