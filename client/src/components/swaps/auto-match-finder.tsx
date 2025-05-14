@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 interface AutoMatchFinderProps {
   isOpen: boolean;
   onClose: () => void;
-  shiftId: number | null;
+  shiftId?: number | null;
 }
 
 interface MatchFilters {
@@ -71,14 +71,28 @@ export default function AutoMatchFinder({
     "Paramedic": "paramedic"
   };
   
-  const { data: shift } = useQuery({
-    queryKey: ['/api/shifts', shiftId],
+  // State for shift selection
+  const [selectedShiftId, setSelectedShiftId] = useState<number | null>(shiftId || null);
+  
+  // Load user's shifts for selection if no shift is provided
+  const { data: userShifts, isLoading: isLoadingUserShifts } = useQuery({
+    queryKey: ['/api/shifts/user'],
     queryFn: async () => {
-      if (!shiftId) return null;
-      const res = await apiRequest('GET', `/api/shifts/${shiftId}`, undefined);
+      const res = await apiRequest('GET', '/api/shifts/user', undefined);
       return res.json();
     },
-    enabled: !!shiftId
+    enabled: isOpen && !selectedShiftId
+  });
+  
+  // Get selected shift details
+  const { data: shift } = useQuery({
+    queryKey: ['/api/shifts', selectedShiftId],
+    queryFn: async () => {
+      if (!selectedShiftId) return null;
+      const res = await apiRequest('GET', `/api/shifts/${selectedShiftId}`, undefined);
+      return res.json();
+    },
+    enabled: !!selectedShiftId
   });
   
   const handleSearch = async () => {

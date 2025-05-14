@@ -150,10 +150,19 @@ function SwapRequestsContent() {
             <h1 className="text-2xl font-bold text-gray-900">Shift Swap Requests</h1>
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
-          <Button onClick={handleOpenHubSelection}>
-            <Users className="mr-2 h-4 w-4" /> 
-            Request New Swap
-          </Button>
+          <div className="space-x-2">
+            <Button 
+              onClick={() => setShowAutoMatchFinder(true)}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <Search className="mr-2 h-4 w-4" /> 
+              Auto Match Finder
+            </Button>
+            <Button onClick={handleOpenHubSelection}>
+              <Users className="mr-2 h-4 w-4" /> 
+              Browse by Hub
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
@@ -432,7 +441,12 @@ function SwapRequestsContent() {
         onSwapCreated={refreshSwapRequests}
       />
 
-      {/* The Swap Finder and Messages dialogs are already defined above */}
+      {/* Auto Match Finder */}
+      <AutoMatchFinder
+        isOpen={showAutoMatchFinder}
+        onClose={() => setShowAutoMatchFinder(false)}
+        shiftId={selectedShift?.id || 5} // Use a default value if no shift is selected
+      />
     </>
   );
 }
