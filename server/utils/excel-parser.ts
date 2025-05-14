@@ -53,19 +53,124 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     const sampleRow = data.length > 0 ? data[0] as Record<string, any> : {};
     console.log("Available columns:", Object.keys(sampleRow));
     
-    // Identify date and shift columns
+    // Identify date and shift columns with expanded keywords
     const dateColumn = findColumnName(sampleRow, [
-      'Date', 'date', 'DATE', 'Duty Date', 'ShiftDate', 'Day', 'WorkDate'
+      'Date', 'date', 'DATE', 'Duty Date', 'ShiftDate', 'Day', 'WorkDate',
+      'Shift Date', 'shift date', 'SHIFT DATE', 'Day', 'day', 'DAY', 
+      'work date', 'WORK DATE', 'Calendar Date', 'calendar date', 'CALENDAR DATE',
+      'Datum', 'datum', 'Fecha', 'fecha', 'Data', 'data' // International variants
     ]);
     
     const shiftColumn = findColumnName(sampleRow, [
-      'Shift', 'shift', 'SHIFT', 'ShiftTime', 'Duty', 'Time', 'Hours', 'Rota'
+      'Shift', 'shift', 'SHIFT', 'ShiftTime', 'Duty', 'Time', 'Hours', 'Rota',
+      'Shift Time', 'shift time', 'SHIFT TIME', 'Duty', 'DUTY', 'duty', 
+      'Time', 'time', 'TIME', 'Hours', 'hours', 'HOURS', 
+      'Shift Hours', 'shift hours', 'SHIFT HOURS', 'Working Hours', 'working hours', 
+      'WORKING HOURS', 'Schedule', 'schedule', 'SCHEDULE', 'Rota', 'rota', 'ROTA',
+      'Allocated Hours', 'allocated hours', 'Allocation',
+      'Turn', 'turn', 'TURN', 'Turno', 'turno', 'TURNO' // International variants
     ]);
     
     console.log(`Using columns - Date: "${dateColumn}", Shift: "${shiftColumn}"`);
     
+    // If column detection fails, try deeper content analysis
     if (!dateColumn || !shiftColumn) {
-      console.error("Could not find required date and shift columns");
+      console.log("Standard column detection failed, trying to analyze file structure...");
+      
+      // Check if we have Excel-style headers (A, B, C, etc.)
+      const rowKeys = Object.keys(sampleRow);
+      const hasExcelLetterHeaders = rowKeys.some(key => /^[A-Z]$/.test(key));
+      
+      if (hasExcelLetterHeaders) {
+        console.log("Detected Excel letter headers. Trying to detect columns by position...");
+        
+        // Try to find date column by examining values in column A
+        if (!dateColumn && rowKeys.includes('A') && data.length > 1) {
+          let dateFoundInColumnA = false;
+          
+          // Check first few rows for date-like values in column A
+          for (let i = 0; i < Math.min(5, data.length); i++) {
+            const row = data[i] as Record<string, any>;
+            const value = row['A'];
+            
+            if (value instanceof Date || 
+                (typeof value === 'string' && !isNaN(Date.parse(String(value)))) ||
+                (typeof value === 'number' && value > 10000)) { // Excel dates are large numbers
+              dateFoundInColumnA = true;
+              break;
+            }
+          }
+          
+          if (dateFoundInColumnA) {
+            dateColumn = 'A';
+            console.log("Using column A as date column based on content analysis");
+          }
+        }
+        
+        // Try to find shift column by examining values in column B
+        if (!shiftColumn && rowKeys.includes('B') && data.length > 1) {
+          let shiftPatternFoundInColumnB = false;
+          
+          // Check first few rows for shift-like values in column B
+          for (let i = 0; i < Math.min(5, data.length); i++) {
+            const row = data[i] as Record<string, any>;
+            const value = String(row['B'] || '').toUpperCase();
+            
+            // Check for common shift patterns
+            if (value === 'D' || value === 'DAY' || value === 'N' || value === 'NIGHT' ||
+                value === 'OFF' || value === 'REST' || value.includes('-') ||
+                /^\d{1,2}:\d{2}$/.test(value)) {
+              shiftPatternFoundInColumnB = true;
+              break;
+            }
+          }
+          
+          if (shiftPatternFoundInColumnB) {
+            shiftColumn = 'B';
+            console.log("Using column B as shift column based on content analysis");
+          }
+        }
+        
+        // If still no columns found, make a best guess based on position
+        if (!dateColumn && rowKeys.includes('A')) {
+          dateColumn = 'A';
+          console.log("Using column A as date column (best guess)");
+        }
+        
+        if (!shiftColumn && rowKeys.includes('B')) {
+          shiftColumn = 'B';
+          console.log("Using column B as shift column (best guess)");
+        }
+      }
+      
+      // If still not found, check for numeric indices
+      if ((!dateColumn || !shiftColumn) && data.length > 0) {
+        const sampleRowKeys = Object.keys(sampleRow);
+        // Try with first column as date and second as shift if indices are numbers
+        if (sampleRowKeys.length >= 2 && !isNaN(Number(sampleRowKeys[0])) && !isNaN(Number(sampleRowKeys[1]))) {
+          if (!dateColumn) {
+            dateColumn = sampleRowKeys[0];
+            console.log(`Using first column (${dateColumn}) as date column based on position`);
+          }
+          if (!shiftColumn) {
+            shiftColumn = sampleRowKeys[1];
+            console.log(`Using second column (${shiftColumn}) as shift column based on position`);
+          }
+        }
+      }
+    }
+    
+    // If we still can't find the columns, give up
+    if (!dateColumn || !shiftColumn) {
+      console.error("Could not determine date and shift columns in Excel file");
+      if (Object.keys(sampleRow).length > 0) {
+        console.log("Available columns:", Object.keys(sampleRow).join(", "));
+        if (data.length > 1) {
+          console.log("First row values:", Object.values(sampleRow).join(", "));
+        }
+      } else {
+        console.log("No column headers found in the Excel file");
+      }
       return [];
     }
     
