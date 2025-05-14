@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { User } from "@shared/schema";
+import { User, Availability } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -10,6 +10,7 @@ import { Loader2, UserCheck, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AutoMatchFinder from "./auto-match-finder";
+import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
 
 interface ClinicianListingProps {
   hub: string;
@@ -24,7 +25,10 @@ export default function ClinicianListing({
 }: ClinicianListingProps) {
   const { toast } = useToast();
   const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
+  const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(null);
+  const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
+  const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
   
   // Fetch clinicians by hub
   const { data: clinicians = [], isLoading } = useQuery<User[]>({
