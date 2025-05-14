@@ -12,8 +12,10 @@ import SwapRequests from "@/pages/swap-requests";
 import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
+import MobileNavigation from "@/components/layout/mobile-navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 function ProtectedRoute({ component: Component, path }: { component: React.ComponentType, path: string }) {
   return (
@@ -60,6 +62,7 @@ function Router() {
 
 function App() {
   const [location] = useLocation();
+  const isMobile = useIsMobile();
   
   // Check if current location is auth page or our special demo page
   const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo";
@@ -70,9 +73,10 @@ function App() {
         <TooltipProvider>
           <div className="min-h-screen flex flex-col">
             {!isAuthPage && <Header />}
-            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''}`}>
+            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
               <Router />
             </main>
+            {!isAuthPage && isMobile && <MobileNavigation />}
             <Toaster />
           </div>
         </TooltipProvider>
