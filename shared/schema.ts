@@ -7,6 +7,20 @@ export const userRoleEnum = pgEnum("user_role", ["student_paramedic", "technicia
 export const shiftTypeEnum = pgEnum("shift_type", ["day", "night", "study_leave", "holiday", "rest_day", "annual_leave"]);
 export const swapStatusEnum = pgEnum("swap_status", ["pending", "accepted", "declined", "completed", "cancelled"]);
 export const availabilityEnum = pgEnum("availability", ["available", "unavailable"]);
+export const swapUrgencyEnum = pgEnum("swap_urgency", ["urgent", "normal", "none"]);
+export const hubEnum = pgEnum("hub", [
+  "Coventry Hub",
+  "Dudley Hub",
+  "Erdington Hub",
+  "Hollymoor Hub",
+  "Lichfield Hub",
+  "Sandwell Hub",
+  "Shrewsbury Hub",
+  "Stafford Hub",
+  "Stoke Hub",
+  "Warwick Hub",
+  "Willenhall Hub"
+]);
 
 // Users table
 export const users = pgTable("users", {
@@ -19,9 +33,11 @@ export const users = pgTable("users", {
   paramedicId: text("paramedic_id").notNull().unique(),
   clinicalGrade: userRoleEnum("clinical_grade").notNull(),
   paramedicBase: text("paramedic_base"),
+  hub: hubEnum("hub"),
   phoneNumber: text("phone_number"),
   experience: text("experience"),
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
+  swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -105,6 +121,23 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// Hub selection schema
+export const hubSelectionSchema = z.object({
+  hub: z.enum([
+    "Coventry Hub", 
+    "Dudley Hub", 
+    "Erdington Hub", 
+    "Hollymoor Hub", 
+    "Lichfield Hub", 
+    "Sandwell Hub", 
+    "Shrewsbury Hub", 
+    "Stafford Hub", 
+    "Stoke Hub", 
+    "Warwick Hub", 
+    "Willenhall Hub"
+  ])
+});
+
 // Define types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -117,3 +150,4 @@ export type InsertSwapRequest = z.infer<typeof insertSwapRequestSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Login = z.infer<typeof loginSchema>;
+export type HubSelection = z.infer<typeof hubSelectionSchema>;
