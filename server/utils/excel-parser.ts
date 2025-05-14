@@ -187,6 +187,12 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         continue;
       }
       
+      // Skip R0 or R12 which are unrostered shifts
+      if (shiftValue === 'R0' || shiftValue === 'R12') {
+        console.log(`Skipping unrostered shift: ${shiftValue}`);
+        continue;
+      }
+      
       // Check for time patterns (e.g., 0730-1930, 07:30-19:30)
       const timePattern = /(\d{1,2})[:.h]?(\d{0,2})\s*(?:-|to|–|—)\s*(\d{1,2})[:.h]?(\d{0,2})/i;
       const matches = shiftValue.match(timePattern);
@@ -203,8 +209,23 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         const endTime = `${endHour.toString().padStart(2, '0')}:${endMinute.toString().padStart(2, '0')}`;
         
         // Determine if it's a day or night shift based on start time
-        // Day shift: 07:00-19:59, Night shift: 20:00-06:59
-        const shiftType = (startHour >= 7 && startHour < 20) ? 'day' : 'night';
+        // Day shifts typically start early morning (04:00-11:59)
+        // Night shifts typically start evening/afternoon (12:00-23:59)
+        let shiftType: 'day' | 'night';
+        
+        if (startHour >= 4 && startHour < 12) {
+          // Morning start = day shift (e.g., 06:00, 07:00)
+          shiftType = 'day';
+          console.log(`Identified as day shift (morning start): ${startTime}-${endTime}`);
+        } else if (startHour >= 12 && startHour < 24) {
+          // Afternoon/evening start = night shift (e.g., 17:30, 18:30)
+          shiftType = 'night';
+          console.log(`Identified as night shift (evening start): ${startTime}-${endTime}`);
+        } else {
+          // Very early morning (00:00-03:59) - assume night
+          shiftType = 'night';
+          console.log(`Identified as night shift (early hours): ${startTime}-${endTime}`);
+        }
         
         shifts.push({
           userId: 0,
@@ -233,7 +254,21 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
         const endTime = `${endHour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
         
         // Determine if it's a day or night shift
-        const shiftType = (hour >= 7 && hour < 20) ? 'day' : 'night';
+        let shiftType: 'day' | 'night';
+        
+        if (hour >= 4 && hour < 12) {
+          // Morning hours = day shift
+          shiftType = 'day';
+          console.log(`Identified as day shift (morning hour): ${startTime}`);
+        } else if (hour >= 12 && hour < 24) {
+          // Afternoon/evening = night shift
+          shiftType = 'night';
+          console.log(`Identified as night shift (evening hour): ${startTime}`);
+        } else {
+          // Very early morning (00:00-03:59) - assume night
+          shiftType = 'night';
+          console.log(`Identified as night shift (early hour): ${startTime}`);
+        }
         
         shifts.push({
           userId: 0,

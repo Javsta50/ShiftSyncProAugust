@@ -122,9 +122,11 @@ export function FileImport() {
     <Card className="p-6">
       <div className="space-y-6">
         <div className="flex flex-col items-center gap-2">
-          <h2 className="text-lg font-semibold">Import Shifts</h2>
+          <h2 className="text-lg font-semibold">Import Excel Shifts</h2>
           <p className="text-sm text-muted-foreground text-center">
-            Upload an XML or Excel file to import your shifts
+            Import your shifts from GRS in the top right of Individual duties shifts &gt; Actions &gt; Export to XLS 
+            (of the specified date ranges you wish to import to ShiftSync). ShiftSync will automatically extract and 
+            add them to your calendar.
           </p>
         </div>
         
@@ -142,7 +144,7 @@ export function FileImport() {
             />
             <Upload className="h-10 w-10 text-gray-400 mx-auto mb-4" />
             <p className="text-sm font-medium">Click to upload or drag and drop</p>
-            <p className="text-xs text-gray-500 mt-1">Excel files only (.xls/.xlsx) (max 5MB)</p>
+            <p className="text-xs text-gray-500 mt-1">Excel files only (.xls/.xlsx) from GRS (max 5MB)</p>
           </div>
         ) : (
           <div className="space-y-4">

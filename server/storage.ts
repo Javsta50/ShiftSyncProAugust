@@ -23,6 +23,8 @@ export interface IStorage {
   createShift(shift: InsertShift): Promise<Shift>;
   updateShift(id: number, shift: Partial<InsertShift>): Promise<Shift | undefined>;
   deleteShift(id: number): Promise<boolean>;
+  clearShiftsByMonth(userId: number, year: number, month: number): Promise<number>; // Returns count of deleted shifts
+  clearShiftsByYear(userId: number, year: number): Promise<number>; // Returns count of deleted shifts
   
   // Availability methods
   getAvailability(id: number): Promise<Availability | undefined>;
