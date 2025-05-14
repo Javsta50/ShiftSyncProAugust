@@ -3,12 +3,43 @@ import { SwapProvider } from "@/hooks/use-swaps";
 import { EditableCalendarView } from "@/components/calendar/editable-calendar-view";
 import { FileImport } from "@/components/calendar/file-import";
 import { useAuth } from "@/hooks/use-auth";
+import { useCalendar } from "@/hooks/use-calendar";
 import { Helmet } from "react-helmet-async";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Info, CalendarIcon, Upload } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { 
+  Info, 
+  CalendarIcon, 
+  Upload, 
+  Trash2, 
+  CalendarDays, 
+  AlertTriangle 
+} from "lucide-react";
+import { 
+  Alert, 
+  AlertDescription, 
+  AlertTitle 
+} from "@/components/ui/alert";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Calendar() {
   return (
@@ -17,6 +48,151 @@ export default function Calendar() {
         <CalendarPage />
       </SwapProvider>
     </CalendarProvider>
+  );
+}
+
+// Calendar Clear Buttons Component
+function CalendarClearButtons() {
+  const [isMonthDialogOpen, setIsMonthDialogOpen] = useState(false);
+  const [isYearDialogOpen, setIsYearDialogOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const { toast } = useToast();
+  const { currentDate, refreshCalendar } = useCalendar();
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth() + 1; // JavaScript months are 0-indexed
+  
+  // Format month name for display
+  const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(currentDate);
+  
+  const handleClearMonth = async () => {
+    setIsClearing(true);
+    try {
+      const response = await apiRequest(
+        'DELETE', 
+        `/api/shifts/clear/month/${currentYear}/${currentMonth}`,
+        undefined
+      );
+      
+      if (response.ok) {
+        const result = await response.json();
+        toast({
+          title: "Calendar cleared",
+          description: `Successfully cleared ${result.deletedCount} shifts for ${monthName} ${currentYear}`,
+        });
+        // Refresh the calendar to show the changes
+        await refreshCalendar();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to clear shifts");
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to clear calendar",
+        description: error instanceof Error ? error.message : "An error occurred",
+      });
+    } finally {
+      setIsClearing(false);
+      setIsMonthDialogOpen(false);
+    }
+  };
+  
+  const handleClearYear = async () => {
+    setIsClearing(true);
+    try {
+      const response = await apiRequest(
+        'DELETE', 
+        `/api/shifts/clear/year/${currentYear}`,
+        undefined
+      );
+      
+      if (response.ok) {
+        const result = await response.json();
+        toast({
+          title: "Calendar cleared",
+          description: `Successfully cleared ${result.deletedCount} shifts for ${currentYear}`,
+        });
+        // Refresh the calendar to show the changes
+        await refreshCalendar();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to clear shifts");
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to clear calendar",
+        description: error instanceof Error ? error.message : "An error occurred",
+      });
+    } finally {
+      setIsClearing(false);
+      setIsYearDialogOpen(false);
+    }
+  };
+  
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="flex items-center">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Clear Calendar
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={() => setIsMonthDialogOpen(true)}>
+            Clear Current Month
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setIsYearDialogOpen(true)}>
+            Clear Current Year
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      
+      {/* Clear Month Dialog */}
+      <AlertDialog open={isMonthDialogOpen} onOpenChange={setIsMonthDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Calendar for {monthName} {currentYear}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to clear all shifts for {monthName} {currentYear}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isClearing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleClearMonth} 
+              disabled={isClearing} 
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isClearing ? "Clearing..." : "Clear Month"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Clear Year Dialog */}
+      <AlertDialog open={isYearDialogOpen} onOpenChange={setIsYearDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Calendar for {currentYear}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to clear all shifts for the entire year {currentYear}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isClearing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleClearYear} 
+              disabled={isClearing} 
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isClearing ? "Clearing..." : "Clear Year"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -42,6 +218,7 @@ function CalendarPage() {
               <CalendarIcon className="mr-2 h-4 w-4" />
               Manage Schedule
             </Button>
+            <CalendarClearButtons />
           </div>
         </div>
 

@@ -81,6 +81,41 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(shifts).where(eq(shifts.id, id)).returning();
     return result.length > 0;
   }
+  
+  async clearShiftsByMonth(userId: number, year: number, month: number): Promise<number> {
+    // JavaScript months are 0-indexed, but we accept 1-indexed months for user convenience
+    const startDate = new Date(year, month - 1, 1);
+    const endDate = new Date(year, month, 0); // Last day of the month
+    
+    const result = await db
+      .delete(shifts)
+      .where(
+        and(
+          eq(shifts.userId, userId),
+          between(shifts.date, startDate, endDate)
+        )
+      )
+      .returning();
+    
+    return result.length;
+  }
+  
+  async clearShiftsByYear(userId: number, year: number): Promise<number> {
+    const startDate = new Date(year, 0, 1); // January 1st
+    const endDate = new Date(year, 11, 31); // December 31st
+    
+    const result = await db
+      .delete(shifts)
+      .where(
+        and(
+          eq(shifts.userId, userId),
+          between(shifts.date, startDate, endDate)
+        )
+      )
+      .returning();
+    
+    return result.length;
+  }
 
   // Availability methods
   async getAvailability(id: number): Promise<Availability | undefined> {

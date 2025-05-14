@@ -276,6 +276,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Pass control to the importShifts controller which will use req.session.userId for auth
     return importShifts(req, res);
   });
+  
+  // Clear shifts by month
+  app.delete("/api/shifts/clear/month/:year/:month", requireAuth, async (req, res) => {
+    try {
+      const year = parseInt(req.params.year);
+      const month = parseInt(req.params.month);
+      
+      if (isNaN(year) || isNaN(month) || month < 1 || month > 12) {
+        return res.status(400).json({ message: "Invalid year or month" });
+      }
+      
+      const deletedCount = await storage.clearShiftsByMonth(req.session.userId!, year, month);
+      res.status(200).json({ 
+        message: `Successfully cleared ${deletedCount} shifts for ${year}-${month}`,
+        deletedCount
+      });
+    } catch (error) {
+      console.error("Error clearing shifts by month:", error);
+      res.status(500).json({ message: "Failed to clear shifts" });
+    }
+  });
+  
+  // Clear shifts by year
+  app.delete("/api/shifts/clear/year/:year", requireAuth, async (req, res) => {
+    try {
+      const year = parseInt(req.params.year);
+      
+      if (isNaN(year)) {
+        return res.status(400).json({ message: "Invalid year" });
+      }
+      
+      const deletedCount = await storage.clearShiftsByYear(req.session.userId!, year);
+      res.status(200).json({ 
+        message: `Successfully cleared ${deletedCount} shifts for ${year}`,
+        deletedCount
+      });
+    } catch (error) {
+      console.error("Error clearing shifts by year:", error);
+      res.status(500).json({ message: "Failed to clear shifts" });
+    }
+  });
 
   // Availability routes
   app.get("/api/availability", requireAuth, async (req, res) => {

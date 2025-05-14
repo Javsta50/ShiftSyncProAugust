@@ -144,6 +144,41 @@ export class MemStorage implements IStorage {
     return this.shifts.delete(id);
   }
 
+  async clearShiftsByMonth(userId: number, year: number, month: number): Promise<number> {
+    let deletedCount = 0;
+    const targetMonth = month - 1; // JavaScript months are 0-indexed (0-11)
+    
+    // Iterate through all shifts and delete those in the specified month and year
+    for (const [shiftId, shift] of this.shifts.entries()) {
+      if (shift.userId === userId) {
+        const shiftDate = new Date(shift.date);
+        if (shiftDate.getFullYear() === year && shiftDate.getMonth() === targetMonth) {
+          this.shifts.delete(shiftId);
+          deletedCount++;
+        }
+      }
+    }
+    
+    return deletedCount;
+  }
+  
+  async clearShiftsByYear(userId: number, year: number): Promise<number> {
+    let deletedCount = 0;
+    
+    // Iterate through all shifts and delete those in the specified year
+    for (const [shiftId, shift] of this.shifts.entries()) {
+      if (shift.userId === userId) {
+        const shiftDate = new Date(shift.date);
+        if (shiftDate.getFullYear() === year) {
+          this.shifts.delete(shiftId);
+          deletedCount++;
+        }
+      }
+    }
+    
+    return deletedCount;
+  }
+
   // Availability methods
   async getAvailability(id: number): Promise<Availability | undefined> {
     return this.availabilities.get(id);

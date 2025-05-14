@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Shift } from "@shared/schema";
 import { ShiftFormData } from "@/hooks/calendar-types";
-import { format, isToday, isSameMonth, isWeekend } from "date-fns";
+import { format, isToday, isSameMonth, isWeekend, addDays, isSameDay } from "date-fns";
 import { useCalendar } from "@/hooks/use-calendar";
 import { ShiftEditor } from "./shift-editor";
 import ShiftCard from "./shift-card";
 import { cn } from "@/lib/utils";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Sunset } from "lucide-react";
 
 interface CalendarDayCellProps {
   date: Date;
@@ -14,12 +14,23 @@ interface CalendarDayCellProps {
 }
 
 export function CalendarDayCell({ date, shifts }: CalendarDayCellProps) {
-  const { currentDate, addShift, updateShift, deleteShift } = useCalendar();
+  const { currentDate, addShift, updateShift, deleteShift, shifts: allShifts } = useCalendar();
   const [isAddingShift, setIsAddingShift] = useState(false);
   const [editingShift, setEditingShift] = useState<Shift | null>(null);
   
   const isCurrentMonth = isSameMonth(date, currentDate);
   const isWeekendDay = isWeekend(date);
+  
+  // Check if this is a day after a night shift
+  const isPostNightShift = () => {
+    const previousDay = addDays(date, -1);
+    const previousDayShifts = allShifts.filter(shift => {
+      const shiftDate = new Date(shift.date);
+      return isSameDay(shiftDate, previousDay);
+    });
+    
+    return previousDayShifts.some(shift => shift.shiftType === 'night');
+  };
   
   const handleAddShift = async (shiftData: ShiftFormData) => {
     console.log("Adding shift with data:", shiftData);
@@ -78,6 +89,14 @@ export function CalendarDayCell({ date, shifts }: CalendarDayCellProps) {
             <ShiftCard shift={shift} />
           </div>
         ))}
+        
+        {/* Post Night Shift Indicator */}
+        {isPostNightShift() && shifts.length === 0 && (
+          <div className="mt-1 text-xs p-1 rounded bg-orange-100 text-orange-800 flex items-center">
+            <Sunset className="h-3 w-3 mr-1" />
+            <em>Exiting a night shift</em>
+          </div>
+        )}
       </div>
       
       {/* Add Shift Modal */}
