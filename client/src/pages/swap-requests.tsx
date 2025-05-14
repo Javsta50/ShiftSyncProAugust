@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { 
   RefreshCw, RefreshCcw, Check, X, ChevronRight, 
   CheckCircle, Calendar, MessageSquare, Plus, Clock,
-  MapPin, Users, ArrowRight, AlertCircle
+  MapPin, Users, ArrowRight, AlertCircle, Search
 } from "lucide-react";
 import HubSelectionModal from "@/components/swaps/hub-selection-modal";
 import ClinicianListing from "@/components/swaps/clinician-listing";
@@ -24,6 +24,7 @@ import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
+import AutoMatchFinder from "@/components/swaps/auto-match-finder";
 
 // Wrapper component to provide context
 export default function SwapRequests() {
@@ -47,6 +48,7 @@ function SwapRequestsContent() {
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
+  const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
   const [isCreatingSwap, setIsCreatingSwap] = useState(false);
   
   // Hub selection and clinician listing state

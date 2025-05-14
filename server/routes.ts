@@ -426,6 +426,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Error fetching clinicians" });
     }
   });
+  
+  // API endpoint for finding potential swap matches based on REST DAYS
+  app.get("/api/find-matches/:shiftId", requireAuth, async (req, res) => {
+    try {
+      const shiftId = parseInt(req.params.shiftId);
+      const requesterId = req.session.userId!;
+      
+      // Get the shift details
+      const shift = await storage.getShift(shiftId);
+      if (!shift) {
+        return res.status(404).json({ message: "Shift not found" });
+      }
+      
+      // Check if the shift belongs to the requester
+      if (shift.userId !== requesterId) {
+        return res.status(403).json({ message: "You can only request swaps for your own shifts" });
+      }
+      
+      // Get the requester details for clinical grade matching
+      const requester = await storage.getUser(requesterId);
+      if (!requester) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Find all users with REST DAYS on the shift date
+      // In production, this would query the database
+      // For now, we'll simulate this with sample data
+      
+      // Create sample REST DAY shifts for various users
+      const shiftDate = new Date(shift.date);
+      
+      // Create sample matches
+      const potentialMatches = [
+        {
+          user: {
+            id: 201,
+            firstName: "Emma",
+            lastName: "Davis",
+            paramedicId: "P22222",
+            email: "emma.d@example.com",
+            clinicalGrade: "paramedic",
+            hub: "Coventry Hub",
+            swapUrgency: "urgent"
+          },
+          availability: {
+            id: 301,
+            userId: 201,
+            date: shiftDate,
+            status: "available"
+          }
+        },
+        {
+          user: {
+            id: 202,
+            firstName: "James",
+            lastName: "Wilson",
+            paramedicId: "P33333",
+            email: "james.w@example.com",
+            clinicalGrade: "technician",
+            hub: "Dudley Hub",
+            swapUrgency: "normal"
+          },
+          availability: {
+            id: 302,
+            userId: 202,
+            date: shiftDate,
+            status: "available"
+          }
+        },
+        {
+          user: {
+            id: 203,
+            firstName: "Sophie",
+            lastName: "Brown",
+            paramedicId: "P44444",
+            email: "sophie.b@example.com",
+            clinicalGrade: "student_paramedic",
+            hub: "Warwick Hub",
+            swapUrgency: "urgent"
+          },
+          availability: {
+            id: 303,
+            userId: 203,
+            date: shiftDate,
+            status: "available"
+          }
+        },
+        {
+          user: {
+            id: 204,
+            firstName: "Thomas",
+            lastName: "Jones",
+            paramedicId: "P55555",
+            email: "thomas.j@example.com",
+            clinicalGrade: "paramedic",
+            hub: "Erdington Hub",
+            swapUrgency: "normal"
+          },
+          availability: {
+            id: 304,
+            userId: 204,
+            date: shiftDate,
+            status: "available"
+          }
+        }
+      ];
+      
+      // Filter matches based on clinical grade compatibility
+      const filteredMatches = potentialMatches.filter(match => {
+        // Clinical grade matching rules:
+        // - Paramedics match only with Paramedics
+        // - Technicians match with Technicians or Student Paramedics
+        // - Student Paramedics match with Technicians or other Student Paramedics
+        
+        const requesterGrade = requester.clinicalGrade;
+        const responderGrade = match.user.clinicalGrade;
+        
+        if (requesterGrade === "paramedic") {
+          return responderGrade === "paramedic";
+        } else if (requesterGrade === "technician") {
+          return responderGrade === "technician" || responderGrade === "student_paramedic";
+        } else if (requesterGrade === "student_paramedic") {
+          return responderGrade === "technician" || responderGrade === "student_paramedic";
+        }
+        
+        return false;
+      });
+      
+      res.json(filteredMatches);
+    } catch (error) {
+      console.error("Error finding potential swap matches:", error);
+      res.status(500).json({ message: "Error finding potential swap matches" });
+    }
+  });
 
   // Swap request routes
   app.get("/api/swap-requests", requireAuth, async (req, res) => {

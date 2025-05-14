@@ -101,7 +101,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
   // Find potential swaps mutation
   const findPotentialSwapsMutation = useMutation({
     mutationFn: async (shiftId: number) => {
-      const res = await apiRequest('GET', `/api/find-swaps/${shiftId}`, undefined);
+      const res = await apiRequest('GET', `/api/find-matches/${shiftId}`, undefined);
       return res.json() as Promise<SwapMatch[]>;
     },
     onError: (error: any) => {

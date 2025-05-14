@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Loader2, UserCheck, Search, AlertCircle, Calendar, Clock } from "lucide-react";
+import { Loader2, UserCheck, Search, AlertCircle, Calendar, Clock, CheckCircle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Select,
@@ -96,26 +96,49 @@ export default function AutoMatchFinder({
     setPotentialMatches([]);
     
     try {
-      // Simulate search delay for user feedback (can be removed in production)
+      // Show searching message first by delaying the actual search
+      // This is for demonstration purposes to show the searching message
       await new Promise(resolve => setTimeout(resolve, 2000));
       
+      // Fetch potential matches from the API
       const matches = await findPotentialSwaps(shiftId);
       
       // Apply filters
       const filteredMatches = matches.filter(match => {
+        // Hub filter
         const hubMatches = filters.hub === "All Hubs" || match.user.hub === filters.hub;
         
+        // Clinical grade filter
         const gradeMatches = filters.clinicalGrade === "All Grades" || 
           match.user.clinicalGrade === gradeMapping[filters.clinicalGrade];
         
-        // Only include users with swapUrgency of "urgent" or "normal"
+        // Only include users with swapUrgency of "urgent" or "normal" (actively seeking or open to swaps)
         const statusMatches = match.user.swapUrgency === "urgent" || match.user.swapUrgency === "normal";
+        
+        // Only include matches where the shift date has a REST DAY
+        // This logic would be handled on the server side in a real implementation
+        // Here we're simply using the matches returned from the API
         
         return hubMatches && gradeMatches && statusMatches;
       });
       
       setPotentialMatches(filteredMatches);
-      setSearchComplete(true);
+      
+      // Show success or no matches toast
+      if (filteredMatches.length > 0) {
+        toast({
+          title: `${filteredMatches.length} potential matches found`,
+          description: "Select a clinician to request a swap",
+          duration: 5000
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "No matches found",
+          description: "Try adjusting your filters or try again later",
+          duration: 5000
+        });
+      }
     } catch (error) {
       console.error("Error finding potential swaps:", error);
       toast({
@@ -125,6 +148,7 @@ export default function AutoMatchFinder({
       });
     } finally {
       setIsSearching(false);
+      setSearchComplete(true);
     }
   };
   
@@ -307,11 +331,14 @@ export default function AutoMatchFinder({
           ) : searchComplete ? (
             potentialMatches.length > 0 ? (
               <div className="space-y-4">
-                <div className="text-center py-2">
-                  <h3 className="text-lg font-medium text-green-700">
-                    Great! We found {potentialMatches.length} potential clinician {potentialMatches.length === 1 ? 'match' : 'matches'}
-                  </h3>
-                  <p className="text-gray-600 text-sm">
+                <div className="text-center py-2 border-b pb-4">
+                  <div className="flex items-center justify-center mb-2">
+                    <CheckCircle className="h-6 w-6 text-green-600 mr-2" />
+                    <h3 className="text-lg font-medium text-green-700">
+                      Great! We found {potentialMatches.length} potential clinician {potentialMatches.length === 1 ? 'match' : 'matches'}
+                    </h3>
+                  </div>
+                  <p className="text-gray-600">
                     Please select clinicians below to negotiate via chat
                   </p>
                 </div>
@@ -342,9 +369,14 @@ export default function AutoMatchFinder({
                                 <span>•</span>
                                 <span>{match.user.hub}</span>
                               </div>
-                              <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
-                                {statusInfo.text}
-                              </Badge>
+                              <div className="flex items-center mt-1">
+                                <Badge variant="outline" className={`${statusInfo.color}`}>
+                                  {statusInfo.text}
+                                </Badge>
+                                <Badge className="ml-2 bg-blue-100 text-blue-800 border-blue-300">
+                                  REST DAY available
+                                </Badge>
+                              </div>
                             </div>
                           </div>
                           <Button 
@@ -362,13 +394,20 @@ export default function AutoMatchFinder({
                 </ScrollArea>
               </div>
             ) : (
-              <div className="text-center py-12 border rounded-lg">
+              <div className="text-center py-12 border rounded-lg bg-gray-50">
                 <AlertCircle className="h-12 w-12 text-orange-500 mx-auto mb-3" />
                 <h3 className="text-lg font-medium text-gray-900">No matches found</h3>
-                <p className="text-gray-500 mt-1">
+                <p className="text-gray-600 mt-1 max-w-md mx-auto">
                   We couldn't find any clinicians with REST DAYS on your selected shift date.
                   Try adjusting your filters or try again later.
                 </p>
+                <Button 
+                  className="mt-4" 
+                  variant="outline"
+                  onClick={handleSearch}
+                >
+                  Search Again
+                </Button>
               </div>
             )
           ) : null}
