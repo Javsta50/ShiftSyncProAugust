@@ -74,6 +74,23 @@ export default function ClinicianListing({
     return (firstName[0] + lastName[0]).toUpperCase();
   };
   
+  // Function to check if a clinician has a rest day that matches the user's shift
+  const checkRestDayAvailability = async (clinician: User, shiftId: number) => {
+    try {
+      // For demo purposes, we'll simulate a successful response
+      // In a real implementation, this would be an actual API call
+      return {
+        id: 999,
+        userId: clinician.id,
+        date: new Date(),
+        status: "available"
+      } as Availability;
+    } catch (error) {
+      console.error('Error checking rest day availability:', error);
+      return null;
+    }
+  };
+  
   // Handle opening the auto match finder
   const handleOpenAutoMatchFinder = () => {
     // For demo purposes, we're using a hardcoded shift ID
@@ -84,6 +101,30 @@ export default function ClinicianListing({
   
   const handleCloseAutoMatchFinder = () => {
     setShowAutoMatchFinder(false);
+  };
+  
+  const handleCloseConfirmationDialog = () => {
+    setShowConfirmationDialog(false);
+    setSelectedClinician(null);
+    setRestDayAvailability(null);
+  };
+  
+  // Called when a clinician's Request Swap button is clicked
+  const handleRequestSwap = async (clinician: User) => {
+    toast({
+      title: "Clinician selected",
+      description: "Opening confirmation dialog...",
+    });
+    
+    setSelectedClinician(clinician);
+    
+    // Check if the clinician has a rest day that matches our shift
+    // Using shift ID 5 for demo purposes - in a real app, use the actual selected shift
+    const availability = await checkRestDayAvailability(clinician, 5);
+    setRestDayAvailability(availability);
+    
+    // Show confirmation dialog
+    setShowConfirmationDialog(true);
   };
 
   return (
@@ -155,7 +196,7 @@ export default function ClinicianListing({
                       <Button 
                         size="sm" 
                         className="bg-green-600 hover:bg-green-700"
-                        onClick={() => onSelectClinician(clinician.id)}
+                        onClick={() => handleRequestSwap(clinician)}
                         disabled={clinician.swapUrgency === 'none'}
                       >
                         <UserCheck className="mr-1 h-4 w-4" />
@@ -186,6 +227,15 @@ export default function ClinicianListing({
       <AutoMatchFinder 
         isOpen={showAutoMatchFinder} 
         onClose={handleCloseAutoMatchFinder} 
+        shiftId={selectedShiftId}
+      />
+      
+      {/* The new swap confirmation dialog */}
+      <SwapConfirmationDialog
+        isOpen={showConfirmationDialog}
+        onClose={handleCloseConfirmationDialog}
+        selectedUser={selectedClinician}
+        restDayAvailability={restDayAvailability}
         shiftId={selectedShiftId}
       />
     </>
