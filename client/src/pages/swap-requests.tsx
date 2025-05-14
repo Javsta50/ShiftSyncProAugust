@@ -10,20 +10,20 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { 
   RefreshCw, RefreshCcw, Check, X, ChevronRight, 
   CheckCircle, Calendar, MessageSquare, Plus, Clock,
-  MapPin, Users
+  MapPin, Users, ArrowRight, AlertCircle
 } from "lucide-react";
+import HubSelectionModal from "@/components/swaps/hub-selection-modal";
+import ClinicianListing from "@/components/swaps/clinician-listing";
+import SwapRequestModal from "@/components/swaps/swap-request-modal";
+import { Link } from "wouter";
 import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
-import SwapRequestModal from "@/components/swaps/swap-request-modal";
-import HubSelectionModal from "@/components/swaps/hub-selection-modal";
-import ClinicianListing from "@/components/swaps/clinician-listing";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Link } from "wouter";
 
 // Wrapper component to provide context
 export default function SwapRequests() {
@@ -48,8 +48,37 @@ function SwapRequestsContent() {
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
   const [isCreatingSwap, setIsCreatingSwap] = useState(false);
+  
+  // Hub selection and clinician listing state
   const [showHubSelection, setShowHubSelection] = useState(false);
   const [selectedHub, setSelectedHub] = useState<string | null>(null);
+  
+  // Hub selection and clinician listing handlers
+  const handleOpenHubSelection = () => {
+    setShowHubSelection(true);
+  };
+  
+  const handleHubSelected = (hub: string) => {
+    setSelectedHub(hub);
+    setShowHubSelection(false);
+    toast({
+      title: "Hub selected",
+      description: `Showing clinicians at ${hub}`,
+    });
+  };
+  
+  const handleBackToHubs = () => {
+    setSelectedHub(null);
+  };
+  
+  const handleSelectClinician = (clinicianId: number) => {
+    // Here we would trigger the swap request process with the selected clinician
+    setShowSwapFinderDialog(true);
+    toast({
+      title: "Clinician selected",
+      description: "Please select a shift to request a swap",
+    });
+  };
   
   // Filter swap requests by status
   const pendingRequests = swapRequests.filter(req => req.status === "pending");
@@ -82,31 +111,6 @@ function SwapRequestsContent() {
   const handleOpenSwapFinder = (shift: any) => {
     setSelectedShift(shift);
     setShowSwapFinderDialog(true);
-  };
-  
-  // Handler for opening the hub selection modal
-  const handleOpenHubSelection = () => {
-    setShowHubSelection(true);
-  };
-  
-  // Handler for when a hub is selected from the dropdown
-  const handleHubSelected = (hub: string) => {
-    setSelectedHub(hub);
-    setShowHubSelection(false);
-  };
-  
-  // Handler for closing the hub view and returning to swap requests
-  const handleBackToHubs = () => {
-    setSelectedHub(null);
-  };
-  
-  // Handler for when a clinician is selected for a swap
-  const handleSelectClinician = (clinicianId: number) => {
-    // Future implementation: Open shift finder with the selected clinician
-    toast({
-      title: "Clinician selected",
-      description: "This feature is under development. You'll be able to select shifts to swap with this clinician.",
-    });
   };
   
   // Open message dialog for a specific swap request
