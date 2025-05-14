@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 interface AutoMatchFinderProps {
   isOpen: boolean;
   onClose: () => void;
-  shiftId?: number | null;
+  shiftId?: number;
 }
 
 interface MatchFilters {
@@ -73,7 +73,7 @@ export default function AutoMatchFinder({
   };
   
   // State for shift selection
-  const [selectedShiftId, setSelectedShiftId] = useState<number | null>(shiftId || null);
+  const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(shiftId);
   
   // Load user's shifts for selection if no shift is provided
   const { data: userShifts, isLoading: isLoadingUserShifts, refetch: refetchUserShifts } = useQuery<Shift[]>({
@@ -107,8 +107,8 @@ export default function AutoMatchFinder({
     if (!selectedShiftId) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "No shift selected for swap"
+        title: "Please select a shift",
+        description: "You need to select a shift from your calendar first"
       });
       return;
     }
@@ -352,29 +352,32 @@ export default function AutoMatchFinder({
                       <span className="ml-2 text-gray-600">Loading your shifts...</span>
                     </div>
                   ) : userShifts && userShifts.length > 0 ? (
-                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
-                      {userShifts.map((userShift: Shift) => (
-                        <div 
-                          key={userShift.id}
-                          className={`p-3 rounded-md border flex justify-between items-center cursor-pointer transition-colors
-                            ${selectedShiftId === userShift.id ? 'bg-green-50 border-green-300' : 'hover:bg-gray-50'}`}
-                          onClick={() => setSelectedShiftId(userShift.id)}
-                        >
-                          <div>
-                            <p className="font-medium">{format(new Date(userShift.date), 'EEE, MMM d')}</p>
-                            <div className="flex items-center text-sm text-gray-500">
-                              <span className="capitalize">{userShift.shiftType.replace('_', ' ')}</span>
-                              {userShift.startTime && userShift.endTime && (
-                                <span className="ml-2">• {userShift.startTime} - {userShift.endTime}</span>
-                              )}
+                    <>
+                      <p className="text-sm text-gray-500 mb-2">Select a shift below to search for potential matches:</p>
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                        {userShifts.map((userShift: Shift) => (
+                          <div 
+                            key={userShift.id}
+                            className={`p-3 rounded-md border flex justify-between items-center cursor-pointer transition-colors
+                              ${selectedShiftId === userShift.id ? 'bg-green-50 border-green-300' : 'hover:bg-gray-50'}`}
+                            onClick={() => setSelectedShiftId(userShift.id)}
+                          >
+                            <div>
+                              <p className="font-medium">{format(new Date(userShift.date), 'EEE, MMM d')}</p>
+                              <div className="flex items-center text-sm text-gray-500">
+                                <span className="capitalize">{userShift.shiftType.replace('_', ' ')}</span>
+                                {userShift.startTime && userShift.endTime && (
+                                  <span className="ml-2">• {userShift.startTime} - {userShift.endTime}</span>
+                                )}
+                              </div>
                             </div>
+                            {selectedShiftId === userShift.id && (
+                              <CheckCircle className="h-5 w-5 text-green-500" />
+                            )}
                           </div>
-                          {selectedShiftId === userShift.id && (
-                            <CheckCircle className="h-5 w-5 text-green-500" />
-                          )}
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <div className="text-center py-4 border rounded-lg">
                       <p className="text-gray-500 mb-2">No shifts found in your calendar</p>
