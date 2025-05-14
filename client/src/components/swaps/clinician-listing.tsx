@@ -1,0 +1,147 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { User } from "@shared/schema";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, UserCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+interface ClinicianListingProps {
+  hub: string;
+  onSelectClinician: (clinicianId: number) => void;
+  onBack: () => void;
+}
+
+export default function ClinicianListing({
+  hub,
+  onSelectClinician,
+  onBack
+}: ClinicianListingProps) {
+  const { toast } = useToast();
+  
+  // Fetch clinicians by hub
+  const { data: clinicians = [], isLoading } = useQuery<User[]>({
+    queryKey: ['/api/users/hub', hub],
+    queryFn: async () => {
+      try {
+        const res = await apiRequest('GET', `/api/users/hub/${encodeURIComponent(hub)}`, undefined);
+        return res.json();
+      } catch (error) {
+        // In case the API isn't implemented yet, we'll return an empty array
+        console.error("Error fetching clinicians:", error);
+        return [];
+      }
+    }
+  });
+
+  // Get status badge color and text based on swap urgency
+  const getStatusInfo = (urgency: string | null) => {
+    switch (urgency) {
+      case "urgent":
+        return { 
+          color: "bg-green-100 text-green-800 border-green-200", 
+          text: "Actively seeking swaps",
+          indicator: "bg-green-500" 
+        };
+      case "normal":
+        return { 
+          color: "bg-orange-100 text-orange-800 border-orange-200", 
+          text: "Open to swaps",
+          indicator: "bg-orange-500" 
+        };
+      default:
+        return { 
+          color: "bg-red-100 text-red-800 border-red-200", 
+          text: "Not seeking swaps",
+          indicator: "bg-red-500" 
+        };
+    }
+  };
+
+  // Get initials for avatar
+  const getInitials = (firstName: string, lastName: string) => {
+    return (firstName[0] + lastName[0]).toUpperCase();
+  };
+
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Clinicians at {hub}</CardTitle>
+            <CardDescription>
+              Select a clinician to request a shift swap
+            </CardDescription>
+          </div>
+          <Button variant="outline" onClick={onBack}>
+            Back to Hubs
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <span className="ml-2">Loading clinicians...</span>
+          </div>
+        ) : clinicians.length > 0 ? (
+          <ScrollArea className="h-[500px]">
+            <div className="space-y-3">
+              {clinicians.map((clinician) => {
+                const statusInfo = getStatusInfo(clinician.swapUrgency || null);
+                
+                return (
+                  <div 
+                    key={clinician.id}
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className="relative">
+                        <Avatar className="h-12 w-12">
+                          <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
+                        </Avatar>
+                        <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
+                      </div>
+                      <div>
+                        <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
+                        <div className="flex items-center space-x-2 text-sm text-gray-500">
+                          <span>{clinician.paramedicId}</span>
+                          <span>•</span>
+                          <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
+                          <span>•</span>
+                          <span>{hub}</span>
+                        </div>
+                        <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
+                          {statusInfo.text}
+                        </Badge>
+                      </div>
+                    </div>
+                    <Button 
+                      size="sm" 
+                      className="bg-green-600 hover:bg-green-700"
+                      onClick={() => onSelectClinician(clinician.id)}
+                      disabled={clinician.swapUrgency === 'none'}
+                    >
+                      <UserCheck className="mr-1 h-4 w-4" />
+                      Request Swap
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        ) : (
+          <div className="text-center py-12 border rounded-lg">
+            <UserCheck className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
+            <p className="text-gray-500 mt-1">There are no clinicians currently registered at {hub}</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

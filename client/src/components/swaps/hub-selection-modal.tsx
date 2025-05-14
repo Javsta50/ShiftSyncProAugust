@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { HubSelection } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { MapPin } from "lucide-react";
+
+interface HubSelectionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onHubSelected: (hub: string) => void;
+}
+
+export default function HubSelectionModal({ 
+  isOpen, 
+  onClose, 
+  onHubSelected 
+}: HubSelectionModalProps) {
+  const [selectedHub, setSelectedHub] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const hubOptions = [
+    "Coventry Hub",
+    "Dudley Hub",
+    "Erdington Hub",
+    "Hollymoor Hub",
+    "Lichfield Hub",
+    "Sandwell Hub",
+    "Shrewsbury Hub",
+    "Stafford Hub",
+    "Stoke Hub",
+    "Warwick Hub",
+    "Willenhall Hub"
+  ];
+
+  const handleSubmit = () => {
+    if (!selectedHub) {
+      toast({
+        variant: "destructive",
+        title: "Hub selection required",
+        description: "Please select a hub to continue",
+      });
+      return;
+    }
+
+    onHubSelected(selectedHub);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) onClose();
+    }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Select a Hub</DialogTitle>
+          <DialogDescription>
+            Choose a West Midlands Ambulance Service hub to view available clinicians
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="py-6">
+          <div className="space-y-4">
+            <Label htmlFor="hub-select">Ambulance Service Hub</Label>
+            <Select onValueChange={setSelectedHub}>
+              <SelectTrigger id="hub-select" className="w-full">
+                <SelectValue placeholder="Select a hub" />
+              </SelectTrigger>
+              <SelectContent>
+                {hubOptions.map((hub) => (
+                  <SelectItem key={hub} value={hub}>
+                    <div className="flex items-center">
+                      <MapPin className="mr-2 h-4 w-4 text-gray-500" />
+                      {hub}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <DialogFooter className="sm:justify-between">
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button 
+            type="button" 
+            onClick={handleSubmit}
+            disabled={!selectedHub}
+          >
+            View Clinicians
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

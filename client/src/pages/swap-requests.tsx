@@ -11,13 +11,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { 
   RefreshCw, RefreshCcw, Check, X, ChevronRight, 
-  CheckCircle, Calendar, MessageSquare, Plus, Clock
+  CheckCircle, Calendar, MessageSquare, Plus, Clock,
+  MapPin, Users
 } from "lucide-react";
 import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
 import SwapRequestModal from "@/components/swaps/swap-request-modal";
+import HubSelectionModal from "@/components/swaps/hub-selection-modal";
+import ClinicianListing from "@/components/swaps/clinician-listing";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "wouter";
 
@@ -43,6 +46,8 @@ function SwapRequestsContent() {
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
   const [isCreatingSwap, setIsCreatingSwap] = useState(false);
+  const [showHubSelection, setShowHubSelection] = useState(false);
+  const [selectedHub, setSelectedHub] = useState<string | null>(null);
   
   // Filter swap requests by status
   const pendingRequests = swapRequests.filter(req => req.status === "pending");
