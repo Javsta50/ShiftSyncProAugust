@@ -96,7 +96,7 @@ export default function AutoMatchFinder({
   });
   
   const handleSearch = async () => {
-    if (!shiftId) {
+    if (!selectedShiftId) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -115,7 +115,7 @@ export default function AutoMatchFinder({
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       // Fetch potential matches from the API
-      const matches = await findPotentialSwaps(shiftId);
+      const matches = await findPotentialSwaps(selectedShiftId);
       
       // Apply filters
       const filteredMatches = matches.filter(match => {
@@ -167,11 +167,18 @@ export default function AutoMatchFinder({
   };
   
   const handleCreateSwapRequest = async (match: { user: User, availability: Availability }) => {
-    if (!shiftId) return;
+    if (!selectedShiftId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No shift selected for swap"
+      });
+      return;
+    }
     
     try {
       await createSwapRequest({
-        requesterShiftId: shiftId,
+        requesterShiftId: selectedShiftId,
         responderId: match.user.id,
         responderAvailabilityId: match.availability.id,
         status: "pending",
