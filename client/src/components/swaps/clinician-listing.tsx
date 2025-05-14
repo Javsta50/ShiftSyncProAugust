@@ -26,7 +26,7 @@ export default function ClinicianListing({
   const { toast } = useToast();
   const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
-  const [selectedShiftId, setSelectedShiftId] = useState<number | null>(null);
+  const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
   const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
   
@@ -93,9 +93,9 @@ export default function ClinicianListing({
   
   // Handle opening the auto match finder
   const handleOpenAutoMatchFinder = () => {
-    // For demo purposes, we're using a hardcoded shift ID
-    // In a real implementation, this should be a valid shift ID
-    setSelectedShiftId(5); // Using a dummy value - replace with actual shift logic
+    // Don't set a selectedShiftId, which will make the Auto Match Finder
+    // load and show the user's shifts for selection
+    setSelectedShiftId(undefined);
     setShowAutoMatchFinder(true);
   };
   

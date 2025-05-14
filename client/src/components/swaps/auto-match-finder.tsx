@@ -76,14 +76,21 @@ export default function AutoMatchFinder({
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(shiftId || null);
   
   // Load user's shifts for selection if no shift is provided
-  const { data: userShifts, isLoading: isLoadingUserShifts } = useQuery<Shift[]>({
+  const { data: userShifts, isLoading: isLoadingUserShifts, refetch: refetchUserShifts } = useQuery<Shift[]>({
     queryKey: ['/api/shifts/me'],
     queryFn: async () => {
       const res = await apiRequest('GET', '/api/shifts/me', undefined);
       return res.json();
     },
-    enabled: isOpen && !selectedShiftId
+    enabled: isOpen
   });
+  
+  // Reload shifts when dialog opens
+  useEffect(() => {
+    if (isOpen) {
+      refetchUserShifts();
+    }
+  }, [isOpen, refetchUserShifts]);
   
   // Get selected shift details
   const { data: shift } = useQuery({
