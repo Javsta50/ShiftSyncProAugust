@@ -6,6 +6,7 @@ import { useSwaps } from "@/hooks/use-swaps";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { Link } from "wouter";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -75,10 +76,10 @@ export default function AutoMatchFinder({
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(shiftId || null);
   
   // Load user's shifts for selection if no shift is provided
-  const { data: userShifts, isLoading: isLoadingUserShifts } = useQuery({
-    queryKey: ['/api/shifts/user'],
+  const { data: userShifts, isLoading: isLoadingUserShifts } = useQuery<Shift[]>({
+    queryKey: ['/api/shifts/me'],
     queryFn: async () => {
-      const res = await apiRequest('GET', '/api/shifts/user', undefined);
+      const res = await apiRequest('GET', '/api/shifts/me', undefined);
       return res.json();
     },
     enabled: isOpen && !selectedShiftId
@@ -313,9 +314,9 @@ export default function AutoMatchFinder({
           </div>
           
           {/* Shift details */}
-          {shift && (
-            <Card>
-              <CardContent className="pt-6">
+          <Card>
+            <CardContent className="pt-6">
+              {shift ? (
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="font-semibold text-gray-900">Your Selected Shift</h3>
@@ -335,9 +336,50 @@ export default function AutoMatchFinder({
                     {shift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
                   </Badge>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <>
+                  <h3 className="font-semibold text-gray-900 mb-4">Select a Shift to Swap</h3>
+                  {isLoadingUserShifts ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      <span className="ml-2 text-gray-600">Loading your shifts...</span>
+                    </div>
+                  ) : userShifts && userShifts.length > 0 ? (
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                      {userShifts.map((userShift: Shift) => (
+                        <div 
+                          key={userShift.id}
+                          className={`p-3 rounded-md border flex justify-between items-center cursor-pointer transition-colors
+                            ${selectedShiftId === userShift.id ? 'bg-green-50 border-green-300' : 'hover:bg-gray-50'}`}
+                          onClick={() => setSelectedShiftId(userShift.id)}
+                        >
+                          <div>
+                            <p className="font-medium">{format(new Date(userShift.date), 'EEE, MMM d')}</p>
+                            <div className="flex items-center text-sm text-gray-500">
+                              <span className="capitalize">{userShift.shiftType.replace('_', ' ')}</span>
+                              {userShift.startTime && userShift.endTime && (
+                                <span className="ml-2">• {userShift.startTime} - {userShift.endTime}</span>
+                              )}
+                            </div>
+                          </div>
+                          {selectedShiftId === userShift.id && (
+                            <CheckCircle className="h-5 w-5 text-green-500" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-4 border rounded-lg">
+                      <p className="text-gray-500 mb-2">No shifts found in your calendar</p>
+                      <Link to="/calendar" className="text-primary text-sm inline-block">
+                        Go to Calendar to add shifts
+                      </Link>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
           
           {/* Search results */}
           {isSearching ? (

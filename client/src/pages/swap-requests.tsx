@@ -445,7 +445,7 @@ function SwapRequestsContent() {
       <AutoMatchFinder
         isOpen={showAutoMatchFinder}
         onClose={() => setShowAutoMatchFinder(false)}
-        shiftId={selectedShift?.id || 5} // Use a default value if no shift is selected
+        shiftId={selectedShift?.id}
       />
     </>
   );
