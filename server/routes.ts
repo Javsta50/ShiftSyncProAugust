@@ -191,6 +191,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to get shifts" });
     }
   });
+  
+  // Get all shifts for the current user (for the Auto Match Finder)
+  app.get("/api/shifts/me", requireAuth, async (req, res) => {
+    try {
+      // Get shifts that are upcoming (today or in the future)
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const shifts = await storage.getShiftsByUserId(req.session.userId!);
+      
+      // Filter to only upcoming shifts and exclude rest days/holidays
+      const upcomingShifts = shifts.filter(shift => {
+        const shiftDate = new Date(shift.date);
+        return shiftDate >= today && 
+               shift.shiftType !== 'rest_day' && 
+               shift.shiftType !== 'holiday';
+      });
+      
+      // Sort by date (closest first)
+      upcomingShifts.sort((a, b) => 
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+      
+      res.status(200).json(upcomingShifts);
+    } catch (error) {
+      console.error("Error getting user shifts:", error);
+      res.status(500).json({ message: "Failed to get shifts" });
+    }
+  });
 
   app.post("/api/shifts", requireAuth, async (req, res) => {
     try {
