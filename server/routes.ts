@@ -16,7 +16,7 @@ import { importShifts } from "./controllers/import-controller";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
-import MemoryStore from "memorystore";
+import createMemoryStore from "memorystore";
 
 // Extend the Express session interface with our custom properties
 declare module 'express-session' {
@@ -40,22 +40,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     path: '/ws' 
   });
   
-  // Setup session store
-  const SessionStore = MemoryStore(session);
+  // Setup memory session store
+  const MemoryStore = createMemoryStore(session);
   
   // Configure sessions
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
-    resave: true,
+    resave: false,
     saveUninitialized: false, // Only save session when we have data
     cookie: { 
       secure: process.env.NODE_ENV === 'production', // Secure in production only
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for longer persistence
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days for longer persistence
       httpOnly: true,
       sameSite: "lax"
     },
-    store: new SessionStore({
-      checkPeriod: 86400000 // prune expired entries every 24h
+    store: new MemoryStore({
+      checkPeriod: 86400000 // Prune expired entries every 24h
     })
   }));
   
