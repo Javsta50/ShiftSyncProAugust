@@ -33,6 +33,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     refetchOnWindowFocus: true,  // Refetch when user returns to the app
     refetchOnMount: true,        // Refetch when component mounts
     gcTime: 10 * 60 * 1000,      // Keep cache for 10 minutes
+    queryFn: async ({ queryKey }) => {
+      try {
+        const res = await fetch(queryKey[0] as string, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+          }
+        });
+        
+        if (res.status === 401) {
+          // Not authenticated, return null instead of throwing
+          return null;
+        }
+        
+        if (!res.ok) {
+          throw new Error(`Server error: ${res.status}`);
+        }
+        
+        return res.json();
+      } catch (error) {
+        console.error("Error fetching user:", error);
+        // Return null on error instead of throwing
+        return null;
+      }
+    }
   });
   
   // Set authentication state based on user data
@@ -47,9 +72,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Login mutation
   const loginMutation = useMutation({
     mutationFn: async (data: Login) => {
-      const res = await apiRequest('POST', '/api/auth/login', data);
-      const userData = await res.json();
-      return userData;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(data),
+          credentials: 'include'
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
+          throw new Error(errorData.message || `Server error: ${res.status}`);
+        }
+        
+        return await res.json();
+      } catch (error: any) {
+        console.error("Login error details:", error);
+        throw error;
+      }
     },
     onSuccess: async (userData) => {
       console.log("Login successful:", userData);
@@ -74,9 +117,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Register mutation
   const registerMutation = useMutation({
     mutationFn: async (data: InsertUser) => {
-      const res = await apiRequest('POST', '/api/auth/register', data);
-      const userData = await res.json();
-      return userData;
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(data),
+          credentials: 'include'
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
+          throw new Error(errorData.message || `Server error: ${res.status}`);
+        }
+        
+        return await res.json();
+      } catch (error: any) {
+        console.error("Registration error details:", error);
+        throw error;
+      }
     },
     onSuccess: async (userData) => {
       console.log("Registration successful:", userData);
@@ -101,8 +162,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Logout mutation
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest('POST', '/api/auth/logout', {});
-      return res.json();
+      try {
+        const res = await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          credentials: 'include'
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
+          throw new Error(errorData.message || `Server error: ${res.status}`);
+        }
+        
+        return await res.json();
+      } catch (error: any) {
+        console.error("Logout error details:", error);
+        throw error;
+      }
     },
     onSuccess: () => {
       setIsAuthenticated(false);
@@ -113,6 +192,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     },
     onError: (error: any) => {
+      console.error("Logout error:", error);
       toast({
         variant: "destructive",
         title: "Logout failed",

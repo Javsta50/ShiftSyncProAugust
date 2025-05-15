@@ -47,9 +47,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
     resave: true,
-    saveUninitialized: true,
+    saveUninitialized: false, // Only save session when we have data
     cookie: { 
-      secure: false, // Set to false for development
+      secure: process.env.NODE_ENV === 'production', // Secure in production only
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for longer persistence
       httpOnly: true,
       sameSite: "lax"
@@ -58,6 +58,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       checkPeriod: 86400000 // prune expired entries every 24h
     })
   }));
+  
+  // Session debug middleware
+  app.use((req, res, next) => {
+    console.log(`Session ID: ${req.session.id}, User ID: ${req.session.userId || 'not logged in'}`);
+    next();
+  });
   
   // Middleware to check if user is authenticated
   const requireAuth = (req: Request, res: Response, next: Function) => {
@@ -70,17 +76,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
+      console.log("Registration attempt:", req.body.email);
       const userData = insertUserSchema.parse(req.body);
       
       // Check if user with email already exists
       const existingUserEmail = await storage.getUserByEmail(userData.email);
       if (existingUserEmail) {
+        console.log(`Registration failed: Email ${userData.email} already in use`);
         return res.status(400).json({ message: "Email already in use" });
       }
       
       // Check if paramedic ID already exists
       const existingParamedicId = await storage.getUserByParamedicId(userData.paramedicId);
       if (existingParamedicId) {
+        console.log(`Registration failed: Paramedic ID ${userData.paramedicId} already registered`);
         return res.status(400).json({ message: "Paramedic ID already registered" });
       }
       
@@ -95,15 +104,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         username: userData.email // Using email as username
       });
       
+      console.log(`User created with ID: ${user.id}`);
+      
       // Set user session
       req.session.userId = user.id;
       
-      // Return user data without password
-      const { password, ...userWithoutPassword } = user;
-      res.status(201).json(userWithoutPassword);
+      // Save session explicitly to ensure it's persisted
+      req.session.save((err) => {
+        if (err) {
+          console.error("Session save error:", err);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        // Return user data without password
+        const { password, ...userWithoutPassword } = user;
+        console.log("User registered successfully");
+        res.status(201).json(userWithoutPassword);
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
+        console.log("Validation error:", validationError.message);
         return res.status(400).json({ message: validationError.message });
       }
       console.error("Registration error details:", error);
@@ -113,27 +134,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/auth/login", async (req, res) => {
     try {
+      console.log("Login attempt:", req.body.email);
       const loginData = loginSchema.parse(req.body);
       
       const user = await storage.getUserByEmail(loginData.email);
       if (!user) {
+        console.log(`Login failed: No user found with email ${loginData.email}`);
         return res.status(401).json({ message: "Invalid email or password" });
       }
       
       const isPasswordValid = await bcrypt.compare(loginData.password, user.password);
       if (!isPasswordValid) {
+        console.log(`Login failed: Invalid password for ${loginData.email}`);
         return res.status(401).json({ message: "Invalid email or password" });
       }
+      
+      console.log(`User authenticated with ID: ${user.id}`);
       
       // Set user session
       req.session.userId = user.id;
       
-      // Return user data without password
-      const { password, ...userWithoutPassword } = user;
-      res.status(200).json(userWithoutPassword);
+      // Save session explicitly to ensure it's persisted
+      req.session.save((err) => {
+        if (err) {
+          console.error("Session save error:", err);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        // Return user data without password
+        const { password, ...userWithoutPassword } = user;
+        console.log("User logged in successfully");
+        res.status(200).json(userWithoutPassword);
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
+        console.log("Validation error:", validationError.message);
         return res.status(400).json({ message: validationError.message });
       }
       console.error("Login error details:", error);
@@ -153,13 +189,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/user", async (req, res) => {
     try {
       // If not authenticated, return 401
-      if (!req.session.userId) {
+      if (!req.session || !req.session.userId) {
+        console.log("User not authenticated, no session or userId");
         return res.status(401).json({ message: "Unauthorized" });
       }
       
       // Get the user data
       const user = await storage.getUser(req.session.userId);
       if (!user) {
+        console.log(`User with ID ${req.session.userId} not found in database`);
         return res.status(401).json({ message: "User not found" });
       }
       
@@ -167,6 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { password, ...userWithoutPassword } = user;
       res.status(200).json(userWithoutPassword);
     } catch (error) {
+      console.error("Error fetching user data:", error);
       res.status(500).json({ message: "Failed to get user data" });
     }
   });
