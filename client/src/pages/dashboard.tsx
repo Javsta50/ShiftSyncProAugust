@@ -90,8 +90,6 @@ function DashboardContent() {
                           >
                             {shift.shiftType === 'day' && 'Day Shift'}
                             {shift.shiftType === 'night' && 'Night Shift'}
-                            {shift.shiftType === 'study_leave' && 'Study Leave'}
-                            {shift.shiftType === 'holiday' && 'Holiday'}
                             {shift.shiftType === 'annual_leave' && 'A/L'}
                             {shift.shiftType === 'rest_day' && 'Rest Day'}
                           </div>

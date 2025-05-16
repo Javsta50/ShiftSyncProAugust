@@ -290,12 +290,12 @@ function CalendarPage() {
                 <div className="bg-white p-6 rounded-lg border text-center">
                   <p className="text-gray-500">
                     To mark days as protected, add a shift using the Calendar view and check the "Protected Date" option.
-                    Protected days include study leave, holidays, and other important dates.
+                    Protected days include annual leave and other important dates.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                    <span className="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">Study Leave</span>
-                    <span className="px-2 py-1 text-xs rounded-full bg-pink-100 text-pink-800">Holiday</span>
                     <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Annual Leave</span>
+                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Rest Day</span>
+                    <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Day Shift</span>
                   </div>
                 </div>
               </CardContent>
