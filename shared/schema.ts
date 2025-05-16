@@ -4,7 +4,7 @@ import { z } from "zod";
 
 // Define enums
 export const userRoleEnum = pgEnum("user_role", ["student_paramedic", "technician", "paramedic"]);
-export const shiftTypeEnum = pgEnum("shift_type", ["day", "night", "study_leave", "holiday", "rest_day", "annual_leave"]);
+export const shiftTypeEnum = pgEnum("shift_type", ["day", "night", "rest_day", "annual_leave"]);
 export const swapStatusEnum = pgEnum("swap_status", ["pending", "accepted", "declined", "completed", "cancelled"]);
 export const availabilityEnum = pgEnum("availability", ["available", "unavailable"]);
 export const swapUrgencyEnum = pgEnum("swap_urgency", ["urgent", "normal", "none"]);

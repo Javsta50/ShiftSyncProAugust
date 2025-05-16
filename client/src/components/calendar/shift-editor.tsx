@@ -87,7 +87,7 @@ export function ShiftEditor({
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
-    const newType = value as "day" | "night" | "rest_day" | "study_leave" | "annual_leave" | "holiday";
+    const newType = value as "day" | "night" | "rest_day" | "annual_leave";
     const newState = { ...formState, shiftType: newType };
     
     if (newType === 'day' || newType === 'night') {

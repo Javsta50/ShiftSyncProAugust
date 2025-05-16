@@ -90,13 +90,7 @@ export function CalendarDayCell({ date, shifts }: CalendarDayCellProps) {
           </div>
         ))}
         
-        {/* Post Night Shift Indicator */}
-        {isPostNightShift() && shifts.length === 0 && (
-          <div className="mt-1 text-xs p-1 rounded bg-orange-100 text-orange-800 flex items-center">
-            <Sunset className="h-3 w-3 mr-1" />
-            <em>Exiting a night shift</em>
-          </div>
-        )}
+        {/* Post Night Shift Indicator removed as requested */}
       </div>
       
       {/* Add Shift Modal */}
