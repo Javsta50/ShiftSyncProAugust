@@ -1,4 +1,4 @@
-import { Shift } from "@shared/schema";
+import { Shift, shiftTypeEnum } from "@shared/schema";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,12 +21,8 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
         return "bg-red-100 text-red-800"; // Red for night shifts
       case "rest_day":
         return "bg-blue-100 text-blue-800"; // Light blue for rest days
-      case "study_leave":
-        return "bg-purple-100 text-purple-800"; // Purple for study leave
       case "annual_leave":
         return "bg-yellow-100 text-yellow-800"; // Yellow for annual leave
-      case "holiday":
-        return "bg-pink-100 text-pink-800"; // Pink for holiday
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -40,12 +36,8 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
         return <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>; // Red for night shifts
       case "rest_day":
         return <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>; // Light blue for rest days
-      case "study_leave":
-        return <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>; // Purple for study leave
       case "annual_leave":
         return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for annual leave
-      case "holiday":
-        return <span className="w-2 h-2 rounded-full bg-pink-500 mr-1"></span>; // Pink for holiday
       default:
         return <span className="w-2 h-2 rounded-full bg-gray-500 mr-1"></span>;
     }
@@ -63,12 +55,8 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
           : `18:00-06:00 Night Shift`;
       case "rest_day":
         return "Rest Day";
-      case "study_leave":
-        return "Study Leave";
       case "annual_leave":
         return "A/L"; // Abbreviated as requested
-      case "holiday":
-        return "Holiday";
       default:
         return shift.shiftType;
     }

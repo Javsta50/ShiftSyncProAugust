@@ -198,8 +198,6 @@ export function ShiftEditor({
                 <SelectGroup>
                   <SelectLabel>Leave Types</SelectLabel>
                   <SelectItem value="annual_leave">Annual Leave (A/L)</SelectItem>
-                  <SelectItem value="study_leave">Study Leave</SelectItem>
-                  <SelectItem value="holiday">Holiday</SelectItem>
                   <SelectItem value="rest_day">Rest Day</SelectItem>
                 </SelectGroup>
               </SelectContent>

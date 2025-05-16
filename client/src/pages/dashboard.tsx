@@ -85,10 +85,6 @@ function DashboardContent() {
                                 ? 'bg-blue-100 text-blue-800'
                                 : shift.shiftType === 'annual_leave'
                                 ? 'bg-yellow-100 text-yellow-800'
-                                : shift.shiftType === 'study_leave'
-                                ? 'bg-purple-100 text-purple-800'
-                                : shift.shiftType === 'holiday'
-                                ? 'bg-pink-100 text-pink-800'
                                 : 'bg-gray-100 text-gray-800'
                             }`}
                           >
