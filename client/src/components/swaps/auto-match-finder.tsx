@@ -416,7 +416,7 @@ export default function AutoMatchFinder({
                   </p>
                 </div>
                 
-                <ScrollArea className="h-[300px]">
+                <div className="max-h-[400px] overflow-y-auto pr-1">
                   <div className="space-y-3">
                     {potentialMatches.map((match) => {
                       const statusInfo = getStatusInfo(match.user.swapUrgency || null);
@@ -464,7 +464,7 @@ export default function AutoMatchFinder({
                       );
                     })}
                   </div>
-                </ScrollArea>
+                </div>
               </div>
             ) : (
               <div className="text-center py-12 border rounded-lg bg-gray-50">
