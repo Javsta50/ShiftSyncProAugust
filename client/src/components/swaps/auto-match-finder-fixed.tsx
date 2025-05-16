@@ -46,6 +46,7 @@ export default function AutoMatchFinder({
   const [isSearching, setIsSearching] = useState(false);
   const [searchComplete, setSearchComplete] = useState(false);
   const [potentialMatches, setPotentialMatches] = useState<{ user: User, availability: Availability }[]>([]);
+  const [requestedMatches, setRequestedMatches] = useState<Set<number>>(new Set());
   
   // Filters
   const [filters, setFilters] = useState<MatchFilters>({
@@ -115,6 +116,7 @@ export default function AutoMatchFinder({
     setIsSearching(true);
     setSearchComplete(false);
     setPotentialMatches([]);
+    setRequestedMatches(new Set());
     
     try {
       // Show searching message first by delaying the actual search
@@ -193,12 +195,14 @@ export default function AutoMatchFinder({
         grsApproved: false
       });
       
+      // Add the user ID to the set of requested matches
+      setRequestedMatches(prev => new Set(prev).add(match.user.id));
+      
       toast({
         title: "Swap request created",
-        description: `Swap request sent to ${match.user.firstName} ${match.user.lastName}`
+        description: `Swap request sent to ${match.user.firstName} ${match.user.lastName}`,
+        duration: 3000
       });
-      
-      onClose();
     } catch (error) {
       console.error("Error creating swap request:", error);
       toast({
@@ -454,11 +458,14 @@ export default function AutoMatchFinder({
                           </div>
                           <Button 
                             size="sm" 
-                            className="bg-green-600 hover:bg-green-700"
+                            className={requestedMatches.has(match.user.id) 
+                              ? "bg-gray-400 hover:bg-gray-400 cursor-not-allowed" 
+                              : "bg-green-600 hover:bg-green-700"}
                             onClick={() => handleCreateSwapRequest(match)}
+                            disabled={requestedMatches.has(match.user.id)}
                           >
                             <UserCheck className="mr-1 h-4 w-4" />
-                            Request
+                            {requestedMatches.has(match.user.id) ? "Requested" : "Request"}
                           </Button>
                         </div>
                       );
@@ -487,12 +494,20 @@ export default function AutoMatchFinder({
         </div>
         
         <DialogFooter className="gap-2 sm:gap-0">
+          <div className="flex items-center mr-auto">
+            {requestedMatches.size > 0 && (
+              <Badge variant="secondary" className="mr-2">
+                {requestedMatches.size} {requestedMatches.size === 1 ? 'request' : 'requests'} made
+              </Badge>
+            )}
+          </div>
+          
           <Button 
             type="button" 
             variant="outline" 
             onClick={onClose}
           >
-            Cancel
+            {requestedMatches.size > 0 ? "Done" : "Cancel"}
           </Button>
           
           {searchComplete && potentialMatches.length > 0 && (

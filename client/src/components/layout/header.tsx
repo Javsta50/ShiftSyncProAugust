@@ -22,6 +22,20 @@ export default function Header() {
     return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`;
   };
   
+  // Get status indicator color based on swap urgency
+  const getStatusColor = () => {
+    if (!user?.swapUrgency) return "bg-gray-400"; // Default if no status
+    
+    switch (user.swapUrgency) {
+      case "urgent":
+        return "bg-green-500"; // Green for actively seeking swaps
+      case "normal":
+        return "bg-orange-500"; // Orange for open to swaps but not urgent
+      default:
+        return "bg-red-500"; // Red for not available
+    }
+  };
+  
   return (
     <header className="bg-primary-600 shadow-md fixed top-0 left-0 right-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -74,10 +88,15 @@ export default function Header() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full" size="icon">
-                  <Avatar className="h-8 w-8 bg-primary-700">
-                    <AvatarImage src="" alt={user?.firstName} />
-                    <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
-                  </Avatar>
+                  <div className="relative">
+                    <Avatar className="h-8 w-8 bg-primary-700">
+                      <AvatarImage src="" alt={user?.firstName} />
+                      <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
+                    </Avatar>
+                    {user && (
+                      <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
+                    )}
+                  </div>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
