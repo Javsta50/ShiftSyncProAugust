@@ -24,7 +24,7 @@ import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
-import AutoMatchFinder from "@/components/swaps/auto-match-finder";
+import AutoMatchFinder from "@/components/swaps/auto-match-finder-fixed";
 
 // Wrapper component to provide context
 export default function SwapRequests() {

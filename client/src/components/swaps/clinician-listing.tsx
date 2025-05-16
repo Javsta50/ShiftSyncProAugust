@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, UserCheck, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import AutoMatchFinder from "./auto-match-finder";
+import AutoMatchFinder from "./auto-match-finder-fixed";
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
 
 interface ClinicianListingProps {
