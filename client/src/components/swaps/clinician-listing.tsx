@@ -18,6 +18,11 @@ interface ClinicianListingProps {
   onBack: () => void;
 }
 
+interface ClinicianWithRestDays {
+  clinician: User;
+  restDays: Shift[];
+}
+
 export default function ClinicianListing({
   hub,
   onSelectClinician,
@@ -29,20 +34,58 @@ export default function ClinicianListing({
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
   const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
+  const [cliniciansWithRestDays, setClinicianWithRestDays] = useState<ClinicianWithRestDays[]>([]);
   
   // Fetch clinicians by hub
-  const { data: clinicians = [], isLoading } = useQuery<User[]>({
+  const { data: clinicians = [], isLoading: isLoadingClinicians } = useQuery<User[]>({
     queryKey: ['/api/users/hub', hub],
     queryFn: async () => {
       try {
         const res = await apiRequest('GET', `/api/users/hub/${encodeURIComponent(hub)}`, undefined);
         return res.json();
       } catch (error) {
-        // In case the API isn't implemented yet, we'll return an empty array
         console.error("Error fetching clinicians:", error);
         return [];
       }
     }
+  });
+  
+  // Filter out clinicians with "none" swap urgency or not actively seeking swaps
+  const availableClinicians = clinicians.filter(clinician => 
+    (clinician.swapUrgency && clinician.swapUrgency !== "none") || 
+    clinician.activelySeekingSwaps === true
+  );
+  
+  // Fetch rest days for each available clinician
+  const { isLoading: isLoadingShifts } = useQuery({
+    queryKey: ['clinicians-rest-days', availableClinicians.map(c => c.id)],
+    queryFn: async () => {
+      const results: ClinicianWithRestDays[] = [];
+      
+      for (const clinician of availableClinicians) {
+        try {
+          // Get shifts for each available clinician
+          const res = await apiRequest('GET', `/api/shifts/user/${clinician.id}`, undefined);
+          const shifts = await res.json();
+          
+          // Filter only rest days
+          const restDays = shifts.filter((shift: Shift) => shift.shiftType === 'rest_day');
+          
+          if (restDays.length > 0) {
+            results.push({
+              clinician,
+              restDays
+            });
+          }
+        } catch (error) {
+          console.error(`Error fetching shifts for clinician ${clinician.id}:`, error);
+        }
+      }
+      
+      setClinicianWithRestDays(results);
+      return results;
+    },
+    enabled: availableClinicians.length > 0
   });
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps

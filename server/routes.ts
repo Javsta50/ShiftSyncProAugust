@@ -257,6 +257,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to get shifts" });
     }
   });
+  
+  // Get shifts for a specific user (used for swap availability checking)
+  app.get("/api/shifts/user/:userId", requireAuth, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+      
+      // Get the user to check if they're in the same hub
+      const currentUser = await storage.getUser(req.session.userId!);
+      const targetUser = await storage.getUser(userId);
+      
+      if (!currentUser || !targetUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Only allow viewing shifts of users in the same hub or if hub is null/"all"
+      if (currentUser.hub !== targetUser.hub && 
+          currentUser.hub !== "all" && 
+          targetUser.hub !== null) {
+        return res.status(403).json({ message: "You can only view shifts of users in your hub" });
+      }
+      
+      // Only return upcoming shifts
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const shifts = await storage.getShiftsByUserId(userId);
+      
+      // Filter to only upcoming shifts
+      const upcomingShifts = shifts.filter(shift => {
+        const shiftDate = new Date(shift.date);
+        return shiftDate >= today;
+      });
+      
+      // Sort by date (closest first)
+      upcomingShifts.sort((a, b) => 
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+      
+      res.status(200).json(upcomingShifts);
+    } catch (error) {
+      console.error("Error fetching shifts by user ID:", error);
+      res.status(500).json({ message: "Failed to fetch shifts" });
+    }
+  });
 
   app.post("/api/shifts", requireAuth, async (req, res) => {
     try {
