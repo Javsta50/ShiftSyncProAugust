@@ -40,23 +40,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     path: '/ws' 
   });
   
-  // Setup memory session store
-  const MemoryStore = createMemoryStore(session);
-  
-  // Configure sessions
+  // Session configuration
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
     resave: false,
     saveUninitialized: false, // Only save session when we have data
-    cookie: { 
-      secure: process.env.NODE_ENV === 'production', // Secure in production only
+    store: storage.sessionStore, // Use database session store from storage
+    cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days for longer persistence
       httpOnly: true,
+      secure: process.env.NODE_ENV === 'production', // Secure in production only
       sameSite: "lax"
-    },
-    store: new MemoryStore({
-      checkPeriod: 86400000 // Prune expired entries every 24h
-    })
+    }
   }));
   
   // Session debug middleware
