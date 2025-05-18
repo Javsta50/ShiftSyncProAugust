@@ -830,16 +830,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // For now, we don't have a dedicated updateUser method in storage
-      // In a real app, you would implement this method
-      // This is a placeholder until you implement the actual method
+      // Update the user in the database
+      const updatedUser = await storage.updateUser(req.session.userId!, updateData);
+      
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update profile" });
+      }
       
       // Return user data without password
-      const { password, ...userWithoutPassword } = user;
-      res.status(200).json({
-        ...userWithoutPassword,
-        ...updateData
-      });
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.status(200).json(userWithoutPassword);
     } catch (error) {
       res.status(500).json({ message: "Failed to update profile" });
     }

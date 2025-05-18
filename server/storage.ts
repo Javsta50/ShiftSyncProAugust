@@ -16,6 +16,7 @@ export interface IStorage {
   getUserByParamedicId(paramedicId: string): Promise<User | undefined>;
   getUsersByHub(hub: string, excludeUserId?: number): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
   updateLastLogin(userId: number): Promise<void>;
   
   // Shift methods
@@ -124,6 +125,22 @@ export class MemStorage implements IStorage {
     const user: User = { ...insertUser, id, createdAt: now };
     this.users.set(id, user);
     return user;
+  }
+  
+  async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (!user) {
+      return undefined;
+    }
+    
+    // Remove fields that shouldn't be updated via this method
+    const { id: _, password, ...updateData } = userData;
+    
+    // Update the user with new data
+    const updatedUser = { ...user, ...updateData };
+    this.users.set(id, updatedUser);
+    
+    return updatedUser;
   }
 
   // Shift methods

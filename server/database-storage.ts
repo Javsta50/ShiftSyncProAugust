@@ -63,6 +63,19 @@ export class DatabaseStorage implements IStorage {
     const result = await db.insert(users).values(insertUser).returning();
     return result[0];
   }
+  
+  // Update user profile
+  async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
+    // Remove fields that shouldn't be updated via this method
+    const { id: _, password, ...updateData } = userData;
+    
+    const result = await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, id))
+      .returning();
+      
+    return result[0];
+  }
 
   // Shift methods
   async getShift(id: number): Promise<Shift | undefined> {
