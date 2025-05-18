@@ -818,7 +818,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'phoneNumber', 
         'clinicalGrade', 
         'experience', 
-        'activelySeekingSwaps'
+        'activelySeekingSwaps',
+        'swapUrgency'
       ];
       
       const updateData: any = {};

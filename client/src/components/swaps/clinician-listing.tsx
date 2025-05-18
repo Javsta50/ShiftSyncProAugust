@@ -53,19 +53,19 @@ export default function ClinicianListing({
       indicator: "bg-red-500" 
     };
 
-    // First check if there's a specific swapUrgency set
+    // First check for swap urgency (newer field)
     if (user.swapUrgency) {
       if (user.swapUrgency === "urgent") {
         return { 
           color: "bg-green-100 text-green-800 border-green-200", 
-          text: "Actively seeking swaps",
+          text: "Urgent - Actively seeking swaps",
           indicator: "bg-green-500" 
         };
       } else if (user.swapUrgency === "normal") {
         return { 
           color: "bg-orange-100 text-orange-800 border-orange-200", 
           text: "Open to swaps",
-          indicator: "bg-orange-500" 
+          indicator: "bg-orange-400" 
         };
       } else if (user.swapUrgency === "none") {
         return defaultStatus;
