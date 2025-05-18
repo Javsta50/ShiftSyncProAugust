@@ -135,12 +135,9 @@ export default function AutoMatchFinder({
         const gradeMatches = filters.clinicalGrade === "All Grades" || 
           match.user.clinicalGrade === gradeMapping[filters.clinicalGrade];
         
-        // Only include users with swapUrgency of "urgent" or "normal" (actively seeking or open to swaps)
-        const statusMatches = match.user.swapUrgency === "urgent" || match.user.swapUrgency === "normal";
-        
-        // Only include matches where the shift date has a REST DAY
-        // This logic would be handled on the server side in a real implementation
-        // Here we're simply using the matches returned from the API
+        // The server already filters for swapUrgency that isn't "none"
+        // We're just double-checking here
+        const statusMatches = match.user.swapUrgency !== "none";
         
         return hubMatches && gradeMatches && statusMatches;
       });

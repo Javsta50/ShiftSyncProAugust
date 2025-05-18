@@ -265,7 +265,7 @@ export class DatabaseStorage implements IStorage {
     // Get the shift date
     const shiftDate = new Date(shift.date);
     
-    // Get all available users who are actively seeking swaps
+    // Get all available users who are accepting swaps (based on swapUrgency)
     const allPotentialMatches = await db
       .select({
         user: users,
@@ -275,14 +275,14 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(availability.userId, users.id))
       .where(
         and(
-          // User is actively seeking swaps
-          eq(users.activelySeekingSwaps, true),
+          // User is accepting swaps (swapUrgency is not "none")
+          ne(users.swapUrgency, "none"),
           // User has availability on requested day
           eq(availability.status, "available"),
           // Match the day (ignoring time)
           sql`DATE(${availability.date}) = DATE(${sql.param(shiftDate)})`,
           // Not the same user
-          sql`${users.id} <> ${userId}`
+          ne(users.id, userId)
         )
       );
     
