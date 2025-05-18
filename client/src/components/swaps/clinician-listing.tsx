@@ -45,28 +45,40 @@ export default function ClinicianListing({
     }
   });
 
-  // Get status badge color and text based on swap urgency
-  const getStatusInfo = (urgency: string | null) => {
-    switch (urgency) {
-      case "urgent":
+  // Get status badge color and text based on swap urgency or activelySeekingSwaps
+  const getStatusInfo = (user: User) => {
+    const defaultStatus = { 
+      color: "bg-red-100 text-red-800 border-red-200", 
+      text: "Not seeking swaps",
+      indicator: "bg-red-500" 
+    };
+
+    // First check if there's a specific swapUrgency set
+    if (user.swapUrgency) {
+      if (user.swapUrgency === "urgent") {
         return { 
           color: "bg-green-100 text-green-800 border-green-200", 
           text: "Actively seeking swaps",
           indicator: "bg-green-500" 
         };
-      case "normal":
+      } else if (user.swapUrgency === "normal") {
         return { 
           color: "bg-orange-100 text-orange-800 border-orange-200", 
           text: "Open to swaps",
           indicator: "bg-orange-500" 
         };
-      default:
-        return { 
-          color: "bg-red-100 text-red-800 border-red-200", 
-          text: "Not seeking swaps",
-          indicator: "bg-red-500" 
-        };
+      } else if (user.swapUrgency === "none") {
+        return defaultStatus;
+      }
     }
+    
+    // Fall back to the activelySeekingSwaps boolean if swapUrgency isn't set
+    return user.activelySeekingSwaps ? 
+      { 
+        color: "bg-green-100 text-green-800 border-green-200", 
+        text: "Actively seeking swaps",
+        indicator: "bg-green-500" 
+      } : defaultStatus;
   };
 
   // Get initials for avatar
@@ -165,7 +177,7 @@ export default function ClinicianListing({
             <ScrollArea className="h-[500px]">
               <div className="space-y-3">
                 {clinicians.map((clinician) => {
-                  const statusInfo = getStatusInfo(clinician.swapUrgency || null);
+                  const statusInfo = getStatusInfo(clinician);
                   
                   return (
                     <div 
@@ -197,7 +209,10 @@ export default function ClinicianListing({
                         size="sm" 
                         className="bg-green-600 hover:bg-green-700"
                         onClick={() => handleRequestSwap(clinician)}
-                        disabled={clinician.swapUrgency === 'none'}
+                        disabled={
+                          (clinician.swapUrgency === 'none' || !clinician.swapUrgency) && 
+                          (clinician.activelySeekingSwaps === false || clinician.activelySeekingSwaps === null)
+                        }
                       >
                         <UserCheck className="mr-1 h-4 w-4" />
                         Request Swap
