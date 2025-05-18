@@ -774,6 +774,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User management routes
+  app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
+    try {
+      // Get the hub from the URL parameter
+      const hub = decodeURIComponent(req.params.hub);
+      
+      // Check if the hub is valid (this validation is optional)
+      if (!hub) {
+        return res.status(400).json({ message: "Hub parameter is required" });
+      }
+      
+      // Get users from the specified hub, excluding the current user
+      const users = await storage.getUsersByHub(hub, req.session.userId);
+      
+      // Remove sensitive data before sending to client
+      const sanitizedUsers = users.map(user => {
+        const { password, ...safeUser } = user;
+        return safeUser;
+      });
+      
+      res.status(200).json(sanitizedUsers);
+    } catch (error) {
+      console.error("Error fetching users by hub:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+  
   // Profile management
   app.patch("/api/profile", requireAuth, async (req, res) => {
     try {
