@@ -49,7 +49,18 @@ export class DatabaseStorage implements IStorage {
   
   // Fetch users by hub, excluding the current user
   async getUsersByHub(hub: string, excludeUserId?: number): Promise<User[]> {
-    let result = await db.select().from(users).where(eq(users.hub, hub));
+    let query;
+    
+    if (hub === "" || hub === "All Hubs") {
+      // Get all users if hub is empty or "All Hubs"
+      query = db.select().from(users);
+    } else {
+      // Get users from a specific hub
+      // Use SQL instead of eq to avoid type issues
+      query = db.select().from(users).where(sql`${users.hub} = ${hub}`);
+    }
+    
+    let result = await query;
     
     // If excludeUserId is provided, filter out that user
     if (excludeUserId) {

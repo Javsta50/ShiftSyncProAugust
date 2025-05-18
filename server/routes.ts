@@ -274,10 +274,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
-      // Only allow viewing shifts of users in the same hub or if hub is null/"all"
-      if (currentUser.hub !== targetUser.hub && 
-          currentUser.hub !== "all" && 
-          targetUser.hub !== null) {
+      // Only allow viewing shifts of users in the same hub or if viewing "All Hubs"
+      // Handling empty hub values with default strings
+      const currentUserHub = currentUser.hub || "";
+      const targetUserHub = targetUser.hub || "";
+      
+      if (currentUserHub !== targetUserHub && 
+          currentUserHub !== "All Hubs" && 
+          targetUserHub !== "All Hubs") {
         return res.status(403).json({ message: "You can only view shifts of users in your hub" });
       }
       

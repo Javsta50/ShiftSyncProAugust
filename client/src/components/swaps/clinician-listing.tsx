@@ -51,10 +51,9 @@ export default function ClinicianListing({
     }
   });
   
-  // Filter out clinicians with "none" swap urgency or not actively seeking swaps
+  // Filter out clinicians who aren't accepting swaps (swapUrgency = "none")
   const availableClinicians = clinicians.filter(clinician => 
-    (clinician.swapUrgency && clinician.swapUrgency !== "none") || 
-    clinician.activelySeekingSwaps === true
+    clinician.swapUrgency !== "none"
   );
   
   // Fetch rest days for each available clinician
