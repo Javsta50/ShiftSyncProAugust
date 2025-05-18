@@ -497,43 +497,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {
       const hub = decodeURIComponent(req.params.hub);
+      const currentUserId = req.session.userId!;
       
-      // In a real implementation, we would query the database for users with the specified hub
-      // For now, we'll create some sample data
-      const sampleClinicians = [
-        {
-          id: 101,
-          firstName: "John",
-          lastName: "Smith",
-          paramedicId: "P12345",
-          email: "john.smith@example.com",
-          clinicalGrade: "paramedic",
-          hub: hub,
-          swapUrgency: "urgent"
-        },
-        {
-          id: 102,
-          firstName: "Sarah",
-          lastName: "Johnson",
-          paramedicId: "P54321",
-          email: "sarah.j@example.com",
-          clinicalGrade: "technician",
-          hub: hub,
-          swapUrgency: "normal"
-        },
-        {
-          id: 103,
-          firstName: "Michael",
-          lastName: "Williams",
-          paramedicId: "P98765",
-          email: "m.williams@example.com",
-          clinicalGrade: "student_paramedic",
-          hub: hub,
-          swapUrgency: "none"
-        }
-      ];
-      
-      res.json(sampleClinicians);
+      if (hub === "All Hubs") {
+        // Get all users except the current user for "All Hubs" option
+        const allUsers = await storage.getUsersByHub("", currentUserId);
+        return res.json(allUsers);
+      } else {
+        // Get users from the selected hub, excluding the current user
+        const hubUsers = await storage.getUsersByHub(hub, currentUserId);
+        return res.json(hubUsers);
+      }
     } catch (error) {
       console.error("Error fetching clinicians by hub:", error);
       res.status(500).json({ message: "Error fetching clinicians" });
