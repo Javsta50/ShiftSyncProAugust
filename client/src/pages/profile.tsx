@@ -37,11 +37,15 @@ import {
   Pencil,
   User,
   Mail,
-  Phone
+  Phone,
+  AlertCircle,
+  Clock,
+  Check
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { format } from "date-fns";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
@@ -63,6 +67,9 @@ const profileFormSchema = z.object({
     required_error: "Please select a clinical grade",
   }),
   activelySeekingSwaps: z.boolean().default(false),
+  swapUrgency: z.enum(["urgent", "normal", "none"], {
+    required_error: "Please select swap urgency level",
+  }).default("none"),
   experience: z.string().optional(),
   phoneNumber: z.string().optional(),
   paramedicId: z.string().min(1, "Paramedic ID is required"),
@@ -84,6 +91,7 @@ export default function ProfilePage() {
     paramedicBase: user?.paramedicBase || "",
     clinicalGrade: user?.clinicalGrade || "paramedic",
     activelySeekingSwaps: user?.activelySeekingSwaps || false,
+    swapUrgency: user?.swapUrgency || "none",
     experience: user?.experience || "",
     phoneNumber: user?.phoneNumber || "",
     paramedicId: user?.paramedicId || "",
@@ -313,25 +321,82 @@ export default function ProfilePage() {
 
                   <FormField
                     control={form.control}
+                    name="swapUrgency"
+                    render={({ field }) => (
+                      <FormItem className="rounded-lg border p-4 shadow-sm">
+                        <FormLabel className="text-base">Swap Status</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="grid grid-cols-1 gap-3 pt-2"
+                            disabled={!isEditingPersonal}
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="urgent" />
+                              </FormControl>
+                              <div className="space-y-1">
+                                <FormLabel className="flex items-center">
+                                  <div className="w-3 h-3 rounded-full bg-green-500 mr-2"></div>
+                                  <span>Urgent - Actively Seeking Swaps</span>
+                                </FormLabel>
+                                <FormDescription className="pl-5">
+                                  Highest priority, displayed to all users as actively seeking swaps
+                                </FormDescription>
+                              </div>
+                            </FormItem>
+                            
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="normal" />
+                              </FormControl>
+                              <div className="space-y-1">
+                                <FormLabel className="flex items-center">
+                                  <div className="w-3 h-3 rounded-full bg-orange-400 mr-2"></div>
+                                  <span>Normal - Open to Swap Requests</span>
+                                </FormLabel>
+                                <FormDescription className="pl-5">
+                                  Open to considering swap requests but not actively seeking them
+                                </FormDescription>
+                              </div>
+                            </FormItem>
+                            
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="none" />
+                              </FormControl>
+                              <div className="space-y-1">
+                                <FormLabel className="flex items-center">
+                                  <div className="w-3 h-3 rounded-full bg-red-500 mr-2"></div>
+                                  <span>Not Available for Swaps</span>
+                                </FormLabel>
+                                <FormDescription className="pl-5">
+                                  Not currently interested in swap requests
+                                </FormDescription>
+                              </div>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
                     name="activelySeekingSwaps"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                          <FormLabel>Swap Status</FormLabel>
-                          <FormDescription>
-                            {field.value ? "Actively seeking swaps" : "Not seeking swaps"}
-                          </FormDescription>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-3 h-3 rounded-full ${field.value ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              disabled={!isEditingPersonal}
-                            />
-                          </FormControl>
-                        </div>
+                      <FormItem className="hidden">
+                        <FormControl>
+                          <Switch
+                            checked={form.getValues().swapUrgency !== "none"}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              form.setValue("swapUrgency", checked ? "normal" : "none");
+                            }}
+                          />
+                        </FormControl>
                       </FormItem>
                     )}
                   />
