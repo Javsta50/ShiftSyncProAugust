@@ -15,6 +15,7 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByParamedicId(paramedicId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateLastLogin(userId: number): Promise<void>;
   
   // Shift methods
   getShift(id: number): Promise<Shift | undefined>;
@@ -98,6 +99,14 @@ export class MemStorage implements IStorage {
 
   async getUserByParamedicId(paramedicId: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(user => user.paramedicId === paramedicId);
+  }
+  
+  async updateLastLogin(userId: number): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) {
+      user.lastLoginAt = new Date();
+      this.users.set(userId, user);
+    }
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {

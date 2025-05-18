@@ -151,8 +151,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`User authenticated with ID: ${user.id}`);
       
-      // Set user session
+      // Update last login timestamp
+      await storage.updateLastLogin(user.id);
+      
+      // Set user session with longer maxAge (30 days)
       req.session.userId = user.id;
+      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
       
       // Save session explicitly to ensure it's persisted
       req.session.save((err) => {

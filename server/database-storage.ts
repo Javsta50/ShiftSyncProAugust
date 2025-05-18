@@ -33,6 +33,12 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select().from(users).where(eq(users.email, email));
     return result[0];
   }
+  
+  async updateLastLogin(userId: number): Promise<void> {
+    await db.update(users)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(users.id, userId));
+  }
 
   async getUserByParamedicId(paramedicId: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.paramedicId, paramedicId));
