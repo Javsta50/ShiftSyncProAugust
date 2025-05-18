@@ -39,6 +39,7 @@ export const users = pgTable("users", {
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
   createdAt: timestamp("created_at").defaultNow(),
+  lastLoginAt: timestamp("last_login_at"),
 });
 
 // Shifts table
@@ -84,6 +85,13 @@ export const messages = pgTable("messages", {
   content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   isRead: boolean("is_read").default(false),
+});
+
+// Sessions table for persistent authentication
+export const sessions = pgTable("sessions", {
+  sid: text("sid").primaryKey(),
+  sess: text("sess").notNull(),
+  expire: timestamp("expire", { mode: 'date' }).notNull(),
 });
 
 // Create insert schemas
