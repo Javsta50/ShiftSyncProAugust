@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { User, Availability } from "@shared/schema";
+import { User, Availability, Shift } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AutoMatchFinder from "./auto-match-finder-fixed";
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
+import { format } from "date-fns";
 
 interface ClinicianListingProps {
   hub: string;
@@ -129,22 +130,8 @@ export default function ClinicianListing({
     return (firstName[0] + lastName[0]).toUpperCase();
   };
   
-  // Function to check if a clinician has a rest day that matches the user's shift
-  const checkRestDayAvailability = async (clinician: User, shiftId: number) => {
-    try {
-      // For demo purposes, we'll simulate a successful response
-      // In a real implementation, this would be an actual API call
-      return {
-        id: 999,
-        userId: clinician.id,
-        date: new Date(),
-        status: "available"
-      } as Availability;
-    } catch (error) {
-      console.error('Error checking rest day availability:', error);
-      return null;
-    }
-  };
+  // Selected rest day for swap
+  const [selectedRestDay, setSelectedRestDay] = useState<Shift | null>(null);
   
   // Handle opening the auto match finder
   const handleOpenAutoMatchFinder = () => {
@@ -162,21 +149,40 @@ export default function ClinicianListing({
     setShowConfirmationDialog(false);
     setSelectedClinician(null);
     setRestDayAvailability(null);
+    setSelectedRestDay(null);
   };
   
   // Called when a clinician's Request Swap button is clicked
-  const handleRequestSwap = async (clinician: User) => {
-    toast({
-      title: "Clinician selected",
-      description: "Opening confirmation dialog...",
-    });
+  const handleRequestSwap = async (clinician: User, restDay: Shift) => {
+    // Find the clinician in our data structure
+    const clinicianData = cliniciansWithRestDays.find(c => c.clinician.id === clinician.id);
     
+    if (!clinicianData) {
+      toast({
+        title: "Error",
+        description: "Could not find clinician data",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Set the selected rest day and clinician
+    setSelectedRestDay(restDay);
     setSelectedClinician(clinician);
     
-    // Check if the clinician has a rest day that matches our shift
-    // Using shift ID 5 for demo purposes - in a real app, use the actual selected shift
-    const availability = await checkRestDayAvailability(clinician, 5);
+    // Create availability from rest day
+    const availability: Availability = {
+      id: 0, // Will be assigned by the server
+      userId: clinician.id,
+      date: new Date(restDay.date),
+      status: "available"
+    };
     setRestDayAvailability(availability);
+    
+    toast({
+      title: "Rest day selected",
+      description: `Selected ${format(new Date(restDay.date), 'EEEE, MMMM do, yyyy')}`,
+    });
     
     // Show confirmation dialog
     setShowConfirmationDialog(true);
@@ -211,55 +217,72 @@ export default function ClinicianListing({
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {isLoadingClinicians || isLoadingShifts ? (
             <div className="flex justify-center items-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2">Loading clinicians...</span>
+              <span className="ml-2">Loading clinicians and shift data...</span>
             </div>
-          ) : clinicians.length > 0 ? (
+          ) : cliniciansWithRestDays.length > 0 ? (
             <ScrollArea className="h-[500px]">
-              <div className="space-y-3">
-                {clinicians.map((clinician) => {
+              <div className="space-y-5">
+                {cliniciansWithRestDays.map(({ clinician, restDays }) => {
                   const statusInfo = getStatusInfo(clinician);
                   
                   return (
                     <div 
                       key={clinician.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                      className="p-4 border rounded-lg hover:bg-gray-50"
                     >
-                      <div className="flex items-center space-x-4">
-                        <div className="relative">
-                          <Avatar className="h-12 w-12">
-                            <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
-                          </Avatar>
-                          <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
-                        </div>
-                        <div>
-                          <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
-                          <div className="flex items-center space-x-2 text-sm text-gray-500">
-                            <span>{clinician.paramedicId}</span>
-                            <span>•</span>
-                            <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
-                            <span>•</span>
-                            <span>{hub}</span>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center space-x-4">
+                          <div className="relative">
+                            <Avatar className="h-12 w-12">
+                              <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
+                            </Avatar>
+                            <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
                           </div>
-                          <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
-                            {statusInfo.text}
-                          </Badge>
+                          <div>
+                            <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
+                            <div className="flex items-center space-x-2 text-sm text-gray-500">
+                              <span>{clinician.paramedicId}</span>
+                              <span>•</span>
+                              <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
+                              <span>•</span>
+                              <span>{hub}</span>
+                            </div>
+                            <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
+                              {statusInfo.text}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
-                      <Button 
-                        size="sm" 
-                        className="bg-green-600 hover:bg-green-700"
-                        onClick={() => handleRequestSwap(clinician)}
-                        disabled={
-                          (clinician.swapUrgency === 'none' || !clinician.swapUrgency) && 
-                          (clinician.activelySeekingSwaps === false || clinician.activelySeekingSwaps === null)
-                        }
-                      >
-                        <UserCheck className="mr-1 h-4 w-4" />
-                        Request Swap
-                      </Button>
+                      
+                      <div className="mt-3">
+                        <div className="text-sm font-medium mb-2 flex items-center">
+                          <Calendar className="h-4 w-4 mr-1 text-green-600" />
+                          <span>Available Rest Days</span> 
+                          <span className="ml-2 text-gray-500">({restDays.length})</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                          {restDays.map(restDay => (
+                            <Button 
+                              key={restDay.id}
+                              variant="outline" 
+                              className="text-left justify-start p-2 h-auto"
+                              onClick={() => handleRequestSwap(clinician, restDay)}
+                            >
+                              <div>
+                                <div className="font-medium text-green-700">
+                                  {format(new Date(restDay.date), 'EEE, MMM d')}
+                                </div>
+                                <div className="text-xs text-gray-500">
+                                  {format(new Date(restDay.date), 'yyyy')}
+                                </div>
+                              </div>
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -267,9 +290,11 @@ export default function ClinicianListing({
             </ScrollArea>
           ) : (
             <div className="text-center py-12 border rounded-lg">
-              <UserCheck className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
-              <p className="text-gray-500 mt-1">There are no clinicians currently registered at {hub}</p>
+              <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-lg font-medium text-gray-900">No available rest days found</h3>
+              <p className="text-gray-500 mt-1">
+                There are no clinicians with available rest days at {hub} who are accepting swap requests
+              </p>
               <Button 
                 className="mt-4 bg-green-600 hover:bg-green-700"
                 onClick={handleOpenAutoMatchFinder}
@@ -294,7 +319,8 @@ export default function ClinicianListing({
         onClose={handleCloseConfirmationDialog}
         selectedUser={selectedClinician}
         restDayAvailability={restDayAvailability}
-        shiftId={selectedShiftId}
+        selectedRestDay={selectedRestDay}
+        shiftId={selectedShiftId || (selectedRestDay?.id ?? undefined)}
       />
     </>
   );

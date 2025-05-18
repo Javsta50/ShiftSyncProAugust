@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { User, Availability } from "@shared/schema";
+import { User, Availability, Shift } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { format } from "date-fns";
 
 import { 
   Dialog, 
@@ -19,6 +20,7 @@ interface SwapConfirmationDialogProps {
   selectedUser: User | null;
   restDayAvailability?: Availability | null;
   shiftId?: number;
+  selectedRestDay?: Shift | null;
 }
 
 export function SwapConfirmationDialog({
@@ -26,7 +28,8 @@ export function SwapConfirmationDialog({
   onClose,
   selectedUser,
   restDayAvailability,
-  shiftId
+  shiftId,
+  selectedRestDay
 }: SwapConfirmationDialogProps) {
   const { toast } = useToast();
   const [step, setStep] = useState<"initial" | "message">("initial");
@@ -95,23 +98,32 @@ export function SwapConfirmationDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {step === "initial" ? "Thank you for using ShiftSync" : "Connect with Clinician"}
+            {step === "initial" ? "Confirm Rest Day Selection" : "Request Swap with Clinician"}
           </DialogTitle>
           <DialogDescription>
             {step === "initial" 
-              ? "Would you like to connect with this clinician's calendar?" 
-              : "It appears this clinician has a rest day on the shift you have requested."}
+              ? `You've selected ${selectedUser?.firstName}'s rest day for a potential swap` 
+              : `You're requesting to swap with ${selectedUser?.firstName}'s rest day`}
           </DialogDescription>
         </DialogHeader>
         
         <div className="mt-4">
+          {selectedRestDay && (
+            <div className="p-3 bg-green-50 rounded-md border border-green-200 mb-4">
+              <div className="font-medium text-green-800">Selected Rest Day:</div>
+              <div className="text-green-700 mt-1">
+                {format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy')}
+              </div>
+            </div>
+          )}
+          
           {step === "initial" ? (
             <p className="text-sm text-gray-600">
-              Connecting will check for compatible rest days and availability for potential swaps.
+              Would you like to proceed with requesting this rest day for a swap?
             </p>
           ) : (
             <p className="text-sm text-gray-600">
-              Would you like to send them a message to request a swap?
+              Would you like to send a message to request this swap?
             </p>
           )}
         </div>
