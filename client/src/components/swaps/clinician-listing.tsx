@@ -171,32 +171,36 @@ export default function ClinicianListing({
     return allDemoUsers;
   }
   
-  // Always use demo data for testing
+  // Process clinician data from real database users
   useEffect(() => {
-    // Create demo data regardless of API response
-    const demoData = createDemoUsers();
-    console.log("Using demo users for testing:", demoData);
-    
-    // Map the demo data to our component's data structure
-    const formattedData = demoData.map((item: any) => ({
-      clinician: item.clinician,
-      restDays: item.restDays || []
-    }));
-    
-    setClinicianWithRestDays(formattedData);
-    setFilteredClinicianList(formattedData);
-    console.log("Formatted data:", formattedData);
-    
-    // Log detailed information about rest days for debugging
-    formattedData.forEach((data: any) => {
-      if (data.clinician && data.restDays) {
-        console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} (${data.clinician.paramedicId}) has ${data.restDays.length} rest days:`);
-        data.restDays.forEach((shift: any) => {
-          console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
-        });
-      }
-    });
-  }, [hub, dateRange]);
+    if (clinicianData && clinicianData.length > 0) {
+      console.log("Processing clinician data from database:", clinicianData);
+      
+      // Map the API response to our component's data structure
+      const formattedData = clinicianData.map((item: any) => ({
+        clinician: item.user,
+        restDays: item.restDays || []
+      }));
+      
+      setClinicianWithRestDays(formattedData);
+      setFilteredClinicianList(formattedData);
+      console.log("Formatted data:", formattedData);
+      
+      // Log detailed information about rest days for debugging
+      formattedData.forEach((data: any) => {
+        if (data.clinician && data.restDays) {
+          console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} (${data.clinician.paramedicId}) has ${data.restDays.length} rest days:`);
+          data.restDays.forEach((shift: any) => {
+            console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
+          });
+        }
+      });
+    } else {
+      console.log("No clinician data available from database");
+      setClinicianWithRestDays([]);
+      setFilteredClinicianList([]);
+    }
+  }, [clinicianData]);
   
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
