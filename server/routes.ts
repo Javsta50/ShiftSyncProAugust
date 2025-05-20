@@ -522,36 +522,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
-      // Find all users except the current user, filtered by hub if specified
+      // Find all users for the specified hub (or all hubs)
       let usersToCheck = [];
       
-      // Get all users for now and filter them in memory to debug the hub issue
-      const allUsers = await db.select().from(users).where(ne(users.id, currentUserId));
-      console.log(`Database has ${allUsers.length} total users excluding current user`);
-      
-      // Log available hubs for debugging
-      const availableHubs = new Set<string>();
-      allUsers.forEach(user => {
-        if (user.hub) availableHubs.add(user.hub);
-      });
-      console.log(`Available hubs in database: ${Array.from(availableHubs).join(', ')}`);
-      
-      // If hub is "All Hubs", include all users
       if (hub === "All Hubs") {
-        usersToCheck = allUsers;
-        console.log('Using all users since "All Hubs" was requested');
+        // Get all users except current user
+        usersToCheck = await storage.getUsersByHub("", currentUserId);
+        console.log(`Got ${usersToCheck.length} users from all hubs`);
       } else {
-        // Case-insensitive hub matching
-        usersToCheck = allUsers.filter(user => 
-          user.hub && user.hub.toLowerCase() === hub.toLowerCase()
-        );
-        console.log(`Filtered to ${usersToCheck.length} users in hub "${hub}"`);
+        // Get users from specific hub
+        usersToCheck = await storage.getUsersByHub(hub, currentUserId);
+        console.log(`Got ${usersToCheck.length} users from hub "${hub}"`);
         
-        // If no users found with the specified hub, include all users as fallback
+        // If no users found in specified hub, get all users as fallback
         if (usersToCheck.length === 0) {
-          console.log(`No users found in hub "${hub}", including all users`);
-          usersToCheck = allUsers;
+          console.log(`No users in hub "${hub}", fetching all users as fallback`);
+          usersToCheck = await storage.getUsersByHub("", currentUserId);
         }
+      }
+      
+      // Force include ALL users for testing
+      if (usersToCheck.length === 0) {
+        console.log("CRITICAL: No users found in database. Check database connection and data.");
       }
       
       // For each user, get their rest days from the database
@@ -575,26 +567,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days in date range`);
         
-        // Include all users regardless of whether they have rest days for debugging
-        usersWithRestDays.push({
-          // Ensure response matches client expectations by using 'clinician' property
-          clinician: {
-            id: user.id,
-            firstName: user.firstName || "",
-            lastName: user.lastName || "",
-            email: user.email || "",
-            username: user.username || "",
-            paramedicId: user.paramedicId || "",
-            clinicalGrade: user.clinicalGrade || "paramedic",
-            hub: user.hub || "",
-            swapUrgency: user.swapUrgency || "none",
-            activelySeekingSwaps: user.activelySeekingSwaps || false,
-            createdAt: user.createdAt || new Date()
-          },
-          restDays: restDays,
-          isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
-          restDayCount: restDays.length
-        });
+        // IMPORTANT: Include all users for testing, regardless of rest days
+        // Remove this condition when production-ready
+        // if (restDays.length > 0) {
+          usersWithRestDays.push({
+            // Ensure response matches client expectations by using 'clinician' property
+            clinician: {
+              id: user.id,
+              firstName: user.firstName || "",
+              lastName: user.lastName || "",
+              email: user.email || "",
+              username: user.username || "",
+              paramedicId: user.paramedicId || "",
+              clinicalGrade: user.clinicalGrade || "paramedic",
+              hub: user.hub || "",
+              swapUrgency: user.swapUrgency || "none",
+              activelySeekingSwaps: user.activelySeekingSwaps || false,
+              createdAt: user.createdAt || new Date()
+            },
+            restDays: restDays,
+            isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
+            restDayCount: restDays.length
+          });
+        // }
       }
       
       console.log(`Returning ${usersWithRestDays.length} real users for swap matching`);
