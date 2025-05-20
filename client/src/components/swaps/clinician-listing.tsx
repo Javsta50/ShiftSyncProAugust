@@ -176,6 +176,28 @@ export default function ClinicianListing({
       return;
     }
     
+    console.log("Filtering clinicians by date range:", dateRange);
+    console.log("Total clinicians before filtering:", cliniciansWithRestDays.length);
+    
+    // Count and log rest days to help with debugging
+    let totalRestDays = 0;
+    cliniciansWithRestDays.forEach(item => {
+      totalRestDays += item.restDays.length;
+      console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${item.restDays.length} rest days`);
+      
+      // Log each rest day date for this user
+      item.restDays.forEach(restDay => {
+        const restDate = new Date(restDay.date);
+        console.log(`  - Rest day on ${restDate.toLocaleDateString()} (${restDay.shiftType})`);
+      });
+    });
+    console.log(`Total rest days across all users: ${totalRestDays}`);
+    
+    // Show all clinicians regardless of date filter - temporary fix to debug the empty results
+    setFilteredClinicianList(cliniciansWithRestDays);
+    
+    // Uncomment original filtering once you can see valid user data:
+    /*
     // Filter to clinicians who have rest days within the selected date range
     const filtered = cliniciansWithRestDays.filter(item => {
       return item.restDays.some(restDay => {
@@ -199,6 +221,7 @@ export default function ClinicianListing({
     });
     
     setFilteredClinicianList(filtered);
+    */
   }, [dateRange, cliniciansWithRestDays]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
