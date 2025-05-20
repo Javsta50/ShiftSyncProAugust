@@ -524,19 +524,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Find all users except the current user, filtered by hub if specified
       let usersToCheck = [];
-      if (hub === "All Hubs") {
-        usersToCheck = await storage.getUsersByHub("", currentUserId);
-      } else {
-        usersToCheck = await storage.getUsersByHub(hub, currentUserId);
-      }
       
-      console.log(`Found ${usersToCheck.length} other users in hub selection`);
-
-      // TEMPORARILY add all users for testing, not just from the selected hub
-      if (usersToCheck.length === 0) {
-        // If no users found in the specified hub, get all users except current user
-        usersToCheck = await storage.getUsersByHub("", currentUserId);
-        console.log(`Added all users for testing: ${usersToCheck.length} users total`);
+      // Get all users for now and filter them in memory to debug the hub issue
+      const allUsers = await db.select().from(users).where(ne(users.id, currentUserId));
+      console.log(`Database has ${allUsers.length} total users excluding current user`);
+      
+      // Log available hubs for debugging
+      const availableHubs = new Set<string>();
+      allUsers.forEach(user => {
+        if (user.hub) availableHubs.add(user.hub);
+      });
+      console.log(`Available hubs in database: ${Array.from(availableHubs).join(', ')}`);
+      
+      // If hub is "All Hubs", include all users
+      if (hub === "All Hubs") {
+        usersToCheck = allUsers;
+        console.log('Using all users since "All Hubs" was requested');
+      } else {
+        // Case-insensitive hub matching
+        usersToCheck = allUsers.filter(user => 
+          user.hub && user.hub.toLowerCase() === hub.toLowerCase()
+        );
+        console.log(`Filtered to ${usersToCheck.length} users in hub "${hub}"`);
+        
+        // If no users found with the specified hub, include all users as fallback
+        if (usersToCheck.length === 0) {
+          console.log(`No users found in hub "${hub}", including all users`);
+          usersToCheck = allUsers;
+        }
       }
       
       // For each user, get their rest days from the database
