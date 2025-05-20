@@ -209,28 +209,7 @@ export default function ProfilePage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="phoneNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone</FormLabel>
-                          {isEditingPersonal ? (
-                            <FormControl>
-                              <Input placeholder="Phone number" {...field} />
-                            </FormControl>
-                          ) : (
-                            <div className="flex items-center gap-2 text-gray-700">
-                              <Phone className="h-4 w-4 text-gray-400" />
-                              {field.value || "—"}
-                            </div>
-                          )}
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
+                  <div className="grid grid-cols-1 gap-4">
                     <FormField
                       control={form.control}
                       name="email"
@@ -262,7 +241,17 @@ export default function ProfilePage() {
                           <FormLabel>Paramedic ID</FormLabel>
                           {isEditingPersonal ? (
                             <FormControl>
-                              <Input placeholder="Paramedic ID" {...field} />
+                              <Input 
+                                placeholder="8-digit Paramedic ID" 
+                                {...field}
+                                maxLength={8}
+                                pattern="\d{8}"
+                                onChange={(e) => {
+                                  // Allow only numbers and limit to 8 digits
+                                  const value = e.target.value.replace(/\D/g, '').slice(0, 8);
+                                  field.onChange(value);
+                                }}
+                              />
                             </FormControl>
                           ) : (
                             <div className="flex items-center gap-2 text-gray-700">
@@ -271,6 +260,9 @@ export default function ProfilePage() {
                             </div>
                           )}
                           <FormMessage />
+                          {isEditingPersonal && (
+                            <p className="text-xs text-gray-500 mt-1">Must be exactly 8 digits</p>
+                          )}
                         </FormItem>
                       )}
                     />
@@ -283,7 +275,23 @@ export default function ProfilePage() {
                           <FormLabel>Paramedic Base</FormLabel>
                           {isEditingPersonal ? (
                             <FormControl>
-                              <Input placeholder="Paramedic Base" {...field} />
+                              <Select
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select hub" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {ambulanceHubs.map((hub) => (
+                                    <SelectItem key={hub} value={hub}>
+                                      {hub}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </FormControl>
                           ) : (
                             <div className="flex items-center gap-2 text-gray-700">
@@ -415,67 +423,7 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
-            {/* Resume/Experience Card */}
-            <Card>
-              <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-xl">Resume</CardTitle>
-                <Button 
-                  type="button" 
-                  size="icon" 
-                  variant="ghost" 
-                  onClick={() => setIsEditingResume(!isEditingResume)}
-                >
-                  <Pencil className="h-5 w-5 text-purple-500" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="experience"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Experience</FormLabel>
-                        {isEditingResume ? (
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Describe your experience..." 
-                              className="min-h-[150px]" 
-                              {...field} 
-                              value={field.value || ""}
-                            />
-                          </FormControl>
-                        ) : (
-                          <div className="text-gray-700 whitespace-pre-wrap">
-                            {field.value || "No experience information provided."}
-                          </div>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Experience Examples (Static) */}
-                  {!isEditingResume && (
-                    <div className="border-t pt-4 mt-4">
-                      <div className="space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="font-medium text-sm">Paramedic</h4>
-                            <p className="text-xs text-gray-500">3 Shifts</p>
-                          </div>
-                          <div className="text-sm text-gray-600">
-                            {format(new Date(), "MMM yyyy")} - Present
-                          </div>
-                        </div>
-                        
-
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            {/* Resume section removed as requested */}
 
             {/* Save button when editing */}
             {(isEditingPersonal || isEditingResume) && (

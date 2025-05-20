@@ -39,7 +39,7 @@ export default function ClinicianListing({
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
   const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
   const [cliniciansWithRestDays, setClinicianWithRestDays] = useState<ClinicianWithRestDays[]>([]);
-  const [selectedSwapDate, setSelectedSwapDate] = useState<Date | undefined>(undefined);
+  const [selectedSwapDates, setSelectedSwapDates] = useState<Date[]>([]);
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const { shifts: myShifts } = useCalendar();
   
