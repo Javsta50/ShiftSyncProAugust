@@ -44,7 +44,7 @@ export default function ClinicianListing({
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const { shifts: myShifts } = useCalendar();
   
-  // Fetch clinicians by hub with their rest days
+  // Fetch clinicians by hub with their rest days - REAL USERS ONLY
   const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
     queryKey: ['/api/users/hub', hub, dateRange?.from?.toISOString(), dateRange?.to?.toISOString()],
     queryFn: async () => {
@@ -58,10 +58,11 @@ export default function ClinicianListing({
           url += `?fromDate=${encodeURIComponent(fromDateStr)}&toDate=${encodeURIComponent(toDateStr)}`;
         }
         
-        // If no real users found in database, return demo data for testing
-        const demoUsers = createDemoUsers();
-        console.log("Using demo users for testing:", demoUsers);
-        return demoUsers;
+        console.log(`Fetching real users for hub: ${hub} with date range: ${dateRange?.from?.toLocaleDateString()} - ${dateRange?.to?.toLocaleDateString()}`);
+        const res = await apiRequest("GET", url);
+        const data = await res.json();
+        console.log("Received users from database:", data);
+        return data;
       } catch (error) {
         console.error("Error fetching clinicians:", error);
         return [];
@@ -69,107 +70,7 @@ export default function ClinicianListing({
     }
   });
   
-  // Create demo users with rest days for testing
-  function createDemoUsers() {
-    const today = new Date();
-    
-    // Create rest day shifts for demo user 1
-    const restDays1 = [
-      {
-        id: 1001,
-        userId: 99,
-        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
-        shiftType: "rest_day",
-        startTime: "00:00",
-        endTime: "23:59",
-        location: "Off Duty",
-        isProtected: false,
-        notes: ""
-      },
-      {
-        id: 1002,
-        userId: 99,
-        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3),
-        shiftType: "rest_day",
-        startTime: "00:00",
-        endTime: "23:59",
-        location: "Off Duty",
-        isProtected: false,
-        notes: ""
-      }
-    ];
-    
-    // Create rest day shifts for demo user 2
-    const restDays2 = [
-      {
-        id: 2001,
-        userId: 100,
-        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
-        shiftType: "rest_day",
-        startTime: "00:00",
-        endTime: "23:59",
-        location: "Off Duty",
-        isProtected: false,
-        notes: ""
-      },
-      {
-        id: 2002,
-        userId: 100,
-        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4),
-        shiftType: "rest_day",
-        startTime: "00:00",
-        endTime: "23:59",
-        location: "Off Duty",
-        isProtected: false,
-        notes: ""
-      }
-    ];
-    
-    // Filter demo users based on hub if needed
-    const allDemoUsers = [
-      {
-        clinician: {
-          id: 99,
-          firstName: "John",
-          lastName: "Smith",
-          email: "demo1@example.com",
-          username: "demo1",
-          paramedicId: "12345678",
-          clinicalGrade: "paramedic",
-          hub: hub || "Erdington Hub",
-          swapUrgency: "urgent",
-          activelySeekingSwaps: true,
-          createdAt: new Date()
-        },
-        restDays: restDays1
-      },
-      {
-        clinician: {
-          id: 100,
-          firstName: "Jane",
-          lastName: "Doe",
-          email: "demo2@example.com",
-          username: "demo2",
-          paramedicId: "87654321",
-          clinicalGrade: "paramedic",
-          hub: hub || "Erdington Hub",
-          swapUrgency: "normal",
-          activelySeekingSwaps: true,
-          createdAt: new Date()
-        },
-        restDays: restDays2
-      }
-    ];
-    
-    // If filtering by specific hub and not "All Hubs", filter users
-    if (hub !== "All Hubs" && hub !== "") {
-      // Don't filter demo users - show them all regardless of hub
-      // This ensures we always see demo users for testing
-      return allDemoUsers;
-    }
-    
-    return allDemoUsers;
-  }
+  // No more demo users - all data comes from the database now
   
   // Process clinician data from real database users with proper structure handling
   useEffect(() => {
@@ -181,9 +82,8 @@ export default function ClinicianListing({
         const formattedData: ClinicianWithRestDays[] = [];
         
         for (const item of clinicianData) {
-          // Check if structure is correct - we need to handle both 'user' and 'clinician' property names
-          // The server may return either format depending on the implementation
-          const userData = item.user || item.clinician;
+          // Use the clinician property now that the server is consistently returning it
+          const userData = item.clinician;
           const restDaysData = item.restDays;
           
           if (!userData || !Array.isArray(restDaysData)) {
