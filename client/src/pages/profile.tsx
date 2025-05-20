@@ -59,10 +59,6 @@ const profileFormSchema = z.object({
     "student_paramedic", 
     "technician", 
     "paramedic",
-    "senior_paramedic",
-    "advanced_paramedic",
-    "consultant_paramedic",
-    "emergency_care_practitioner"
   ], {
     required_error: "Please select a clinical grade",
   }),
@@ -71,8 +67,9 @@ const profileFormSchema = z.object({
     required_error: "Please select swap urgency level",
   }).default("none"),
   experience: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  paramedicId: z.string().min(1, "Paramedic ID is required"),
+  paramedicId: z.string()
+    .length(8, "Paramedic ID must be exactly 8 digits")
+    .regex(/^\d+$/, "Paramedic ID must contain only numbers"),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -82,6 +79,21 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const [isEditingPersonal, setIsEditingPersonal] = useState(false);
   const [isEditingResume, setIsEditingResume] = useState(false);
+  
+  // List of West Midlands Ambulance Service hubs
+  const ambulanceHubs = [
+    "Bromsgrove Hub",
+    "Dudley Hub",
+    "Erdington Hub",
+    "Hollymoor Hub",
+    "Lichfield Hub",
+    "Sandwell Hub",
+    "Shrewsbury Hub",
+    "Stoke Hub",
+    "Warwick Hub",
+    "Willenhall Hub",
+    "Worcester Hub"
+  ];
 
   // Default form values
   const defaultValues: Partial<ProfileFormValues> = {
@@ -93,7 +105,6 @@ export default function ProfilePage() {
     activelySeekingSwaps: user?.activelySeekingSwaps || false,
     swapUrgency: user?.swapUrgency || "none",
     experience: user?.experience || "",
-    phoneNumber: user?.phoneNumber || "",
     paramedicId: user?.paramedicId || "",
   };
 
