@@ -171,36 +171,78 @@ export default function ClinicianListing({
     return allDemoUsers;
   }
   
-  // Process clinician data from real database users
+  // Process clinician data from real database users with extensive error handling
   useEffect(() => {
-    if (clinicianData && clinicianData.length > 0) {
-      console.log("Processing clinician data from database:", clinicianData);
-      
-      // Map the API response to our component's data structure
-      const formattedData = clinicianData.map((item: any) => ({
-        clinician: item.user,
-        restDays: item.restDays || []
-      }));
-      
-      setClinicianWithRestDays(formattedData);
-      setFilteredClinicianList(formattedData);
-      console.log("Formatted data:", formattedData);
-      
-      // Log detailed information about rest days for debugging
-      formattedData.forEach((data: any) => {
-        if (data.clinician && data.restDays) {
-          console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} (${data.clinician.paramedicId}) has ${data.restDays.length} rest days:`);
-          data.restDays.forEach((shift: any) => {
-            console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
+    try {
+      if (clinicianData && Array.isArray(clinicianData) && clinicianData.length > 0) {
+        console.log("Processing clinician data from database:", clinicianData);
+        
+        // Map the API response to our component's data structure with safety checks
+        const formattedData: ClinicianWithRestDays[] = [];
+        
+        for (const item of clinicianData) {
+          // Make sure we have valid user and restDays data
+          if (!item || !item.user) {
+            console.log("Skipping invalid user data:", item);
+            continue;
+          }
+          
+          const clinician: User = {
+            id: item.user.id || 0,
+            firstName: item.user.firstName || '',
+            lastName: item.user.lastName || '',
+            paramedicId: item.user.paramedicId || '',
+            email: item.user.email || '',
+            username: item.user.username || '',
+            clinicalGrade: (item.user.clinicalGrade as any) || 'paramedic',
+            hub: item.user.hub || '',
+            swapUrgency: (item.user.swapUrgency as any) || 'none',
+            activelySeekingSwaps: !!item.user.activelySeekingSwaps,
+            createdAt: item.user.createdAt ? new Date(item.user.createdAt) : new Date(),
+            password: '' // Required by the User type but not used here
+          };
+          
+          const restDays: Shift[] = Array.isArray(item.restDays) ? item.restDays : [];
+          
+          formattedData.push({
+            clinician,
+            restDays
           });
         }
+        
+        console.log("Successfully formatted user data:", formattedData);
+        setClinicianWithRestDays(formattedData);
+        setFilteredClinicianList(formattedData);
+        
+        // Log detailed information about rest days for debugging
+        formattedData.forEach((data: any) => {
+          if (data.clinician) {
+            console.log(`User ${data.clinician.firstName || 'Unknown'} ${data.clinician.lastName || 'User'} has ${data.restDays.length} rest days`);
+            if (Array.isArray(data.restDays)) {
+              data.restDays.forEach((shift: any) => {
+                if (shift && shift.date) {
+                  console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
+                }
+              });
+            }
+          }
+        });
+      } else {
+        console.log("No clinician data available from database or invalid data:", clinicianData);
+        setClinicianWithRestDays([]);
+        setFilteredClinicianList([]);
+      }
+    } catch (error) {
+      console.error("Error processing clinician data:", error);
+      toast({
+        title: "Error",
+        description: "There was a problem loading user data. Please try again.",
+        variant: "destructive"
       });
-    } else {
-      console.log("No clinician data available from database");
       setClinicianWithRestDays([]);
       setFilteredClinicianList([]);
     }
-  }, [clinicianData]);
+  }, [clinicianData, toast]);
   
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
@@ -239,12 +281,18 @@ export default function ClinicianListing({
   }, [dateRange, cliniciansWithRestDays]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
-  const getStatusInfo = (user: User) => {
+  const getStatusInfo = (user: any) => {
+    // Default status - used if user object is malformed or no status info available
     const defaultStatus = { 
       color: "bg-red-100 text-red-800 border-red-200", 
       text: "Not seeking swaps",
       indicator: "bg-red-500" 
     };
+
+    // Safety check - if user is undefined, return default status
+    if (!user) {
+      return defaultStatus;
+    }
 
     // First check for swap urgency (newer field)
     if (user.swapUrgency) {
@@ -274,9 +322,11 @@ export default function ClinicianListing({
       } : defaultStatus;
   };
 
-  // Get initials for avatar
-  const getInitials = (firstName: string, lastName: string) => {
-    return (firstName[0] + lastName[0]).toUpperCase();
+  // Get initials for avatar with safety checks
+  const getInitials = (firstName?: string, lastName?: string) => {
+    const firstInitial = firstName && firstName.length > 0 ? firstName[0] : '';
+    const lastInitial = lastName && lastName.length > 0 ? lastName[0] : '';
+    return (firstInitial + lastInitial).toUpperCase() || 'U'; // U for Unknown if no initials
   };
   
   // Selected rest day for swap

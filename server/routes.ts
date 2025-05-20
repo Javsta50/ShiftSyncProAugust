@@ -517,7 +517,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get all users that match the hub criteria
-      let usersToCheck: User[] = [];
+      let usersToCheck: any[] = [];
       
       if (hub === "All Hubs") {
         // Get all users except current user
