@@ -478,20 +478,25 @@ export default function ClinicianListing({
                   <p className="text-gray-500 mt-1">
                     No clinicians found with rest days in the selected date range
                   </p>
-                  <div className="flex justify-center gap-3 mt-4">
-                    <Button 
-                      variant="outline"
-                      onClick={() => setDateRange(undefined)}
-                    >
-                      Clear Date Filter
-                    </Button>
-                    <Button 
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={handleOpenAutoMatchFinder}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      Try Auto Match Finder
-                    </Button>
+                  <div className="flex flex-col gap-2 mt-4">
+                    <div className="flex justify-center gap-3">
+                      <Button 
+                        variant="outline"
+                        onClick={() => setDateRange(undefined)}
+                      >
+                        Clear Date Filter
+                      </Button>
+                      <Button 
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={handleOpenAutoMatchFinder}
+                      >
+                        <Search className="mr-2 h-4 w-4" />
+                        Try Auto Match Finder
+                      </Button>
+                    </div>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Remember to add rest days (type "rest_day") to your calendar first, and ensure other users have done the same.
+                    </p>
                   </div>
                 </>
               ) : (
@@ -499,13 +504,18 @@ export default function ClinicianListing({
                   <p className="text-gray-500 mt-1">
                     There are no clinicians with available rest days at {hub} who are accepting swap requests
                   </p>
-                  <Button 
-                    className="mt-4 bg-green-600 hover:bg-green-700"
-                    onClick={handleOpenAutoMatchFinder}
-                  >
-                    <Search className="mr-2 h-4 w-4" />
-                    Try Auto Match Finder
-                  </Button>
+                  <div className="flex flex-col gap-2 mt-4">
+                    <Button 
+                      className="bg-green-600 hover:bg-green-700"
+                      onClick={handleOpenAutoMatchFinder}
+                    >
+                      <Search className="mr-2 h-4 w-4" />
+                      Try Auto Match Finder
+                    </Button>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Make sure users have rest days added to their calendars and their hub selection matches yours.
+                    </p>
+                  </div>
                 </>
               )}
             </div>

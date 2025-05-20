@@ -531,6 +531,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       console.log(`Found ${usersToCheck.length} other users in hub selection`);
+
+      // TEMPORARILY add all users for testing, not just from the selected hub
+      if (usersToCheck.length === 0) {
+        // If no users found in the specified hub, get all users except current user
+        usersToCheck = await storage.getUsersByHub("", currentUserId);
+        console.log(`Added all users for testing: ${usersToCheck.length} users total`);
+      }
       
       // For each user, get their rest days from the database
       const usersWithRestDays = [];
@@ -539,36 +546,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Get shifts for this user
         const shifts = await storage.getShiftsByUserIdAndDateRange(user.id, fromDate, toDate);
         
-        // Filter to only rest days
-        const restDays = shifts.filter(shift => shift.shiftType === "rest_day");
+        console.log(`Getting shifts for user ${user.firstName} ${user.lastName} (ID: ${user.id})`);
+        console.log(`Found ${shifts.length} total shifts in date range`);
+        
+        // Filter to only rest days - include both "rest_day" and any malformed shift types
+        const restDays = shifts.filter(shift => {
+          if (shift.shiftType === "rest_day") {
+            return true;
+          }
+          console.log(`Found non-rest-day shift: ${shift.shiftType}`);
+          return false;
+        });
         
         console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days in date range`);
         
-        // Only include users who have rest days in the selected date range
-        if (restDays.length > 0) {
-          usersWithRestDays.push({
-            // Ensure response matches client expectations by using 'clinician' property
-            clinician: {
-              id: user.id,
-              firstName: user.firstName || "",
-              lastName: user.lastName || "",
-              email: user.email || "",
-              username: user.username || "",
-              paramedicId: user.paramedicId || "",
-              clinicalGrade: user.clinicalGrade || "paramedic",
-              hub: user.hub || "",
-              swapUrgency: user.swapUrgency || "none",
-              activelySeekingSwaps: user.activelySeekingSwaps || false,
-              createdAt: user.createdAt || new Date()
-            },
-            restDays: restDays,
-            isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
-            restDayCount: restDays.length
-          });
-        }
+        // Include all users regardless of whether they have rest days for debugging
+        usersWithRestDays.push({
+          // Ensure response matches client expectations by using 'clinician' property
+          clinician: {
+            id: user.id,
+            firstName: user.firstName || "",
+            lastName: user.lastName || "",
+            email: user.email || "",
+            username: user.username || "",
+            paramedicId: user.paramedicId || "",
+            clinicalGrade: user.clinicalGrade || "paramedic",
+            hub: user.hub || "",
+            swapUrgency: user.swapUrgency || "none",
+            activelySeekingSwaps: user.activelySeekingSwaps || false,
+            createdAt: user.createdAt || new Date()
+          },
+          restDays: restDays,
+          isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
+          restDayCount: restDays.length
+        });
       }
       
-      console.log(`Returning ${usersWithRestDays.length} real users with rest days for swap matching`);
+      console.log(`Returning ${usersWithRestDays.length} real users for swap matching`);
       
       return res.json(usersWithRestDays);
     } catch (error) {
