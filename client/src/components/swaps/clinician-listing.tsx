@@ -241,16 +241,64 @@ export default function ClinicianListing({
             </div>
           </div>
         </CardHeader>
+        
+        {/* Date filter for rest days */}
+        <div className="px-6 pb-4">
+          <div className="p-4 border rounded-lg bg-gray-50">
+            <div className="flex flex-col md:flex-row items-start gap-4">
+              <div className="w-full md:w-auto">
+                <h3 className="text-sm font-medium mb-2 flex items-center">
+                  <Filter className="w-4 h-4 mr-1" /> 
+                  Filter by Rest Day Date
+                </h3>
+                <CalendarComponent
+                  mode="single"
+                  selected={selectedSwapDate}
+                  onSelect={setSelectedSwapDate}
+                  className="border rounded-md bg-white"
+                />
+              </div>
+              
+              <div className="w-full md:w-auto flex-1">
+                {selectedSwapDate ? (
+                  <div className="h-full flex flex-col justify-between">
+                    <div className="p-3 bg-green-50 rounded-md border border-green-200">
+                      <p className="font-medium text-sm">Selected date:</p>
+                      <p className="text-green-700 font-bold">{format(selectedSwapDate, 'EEEE, MMMM do, yyyy')}</p>
+                      <p className="text-sm text-gray-600 mt-2">
+                        Showing {filteredClinicianList.length} clinicians with rest days on this date
+                      </p>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setSelectedSwapDate(undefined)}
+                      className="mt-2"
+                    >
+                      Show All Rest Days
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="h-full flex items-center justify-center p-4 border rounded-md bg-white">
+                    <p className="text-center text-gray-500">
+                      Select a date to filter clinicians with rest days on that specific date
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <CardContent>
           {isLoadingClinicians || isLoadingShifts ? (
             <div className="flex justify-center items-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <span className="ml-2">Loading clinicians and shift data...</span>
             </div>
-          ) : cliniciansWithRestDays.length > 0 ? (
+          ) : filteredClinicianList.length > 0 ? (
             <ScrollArea className="h-[500px]">
               <div className="space-y-5">
-                {cliniciansWithRestDays.map(({ clinician, restDays }) => {
+                {filteredClinicianList.map(({ clinician, restDays }) => {
                   const statusInfo = getStatusInfo(clinician);
                   
                   return (
@@ -317,16 +365,41 @@ export default function ClinicianListing({
             <div className="text-center py-12 border rounded-lg">
               <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
               <h3 className="text-lg font-medium text-gray-900">No available rest days found</h3>
-              <p className="text-gray-500 mt-1">
-                There are no clinicians with available rest days at {hub} who are accepting swap requests
-              </p>
-              <Button 
-                className="mt-4 bg-green-600 hover:bg-green-700"
-                onClick={handleOpenAutoMatchFinder}
-              >
-                <Search className="mr-2 h-4 w-4" />
-                Try Auto Match Finder
-              </Button>
+              {selectedSwapDate ? (
+                <>
+                  <p className="text-gray-500 mt-1">
+                    No clinicians found with rest days on {format(selectedSwapDate, 'EEEE, MMMM do, yyyy')}
+                  </p>
+                  <div className="flex justify-center gap-3 mt-4">
+                    <Button 
+                      variant="outline"
+                      onClick={() => setSelectedSwapDate(undefined)}
+                    >
+                      Clear Date Filter
+                    </Button>
+                    <Button 
+                      className="bg-green-600 hover:bg-green-700"
+                      onClick={handleOpenAutoMatchFinder}
+                    >
+                      <Search className="mr-2 h-4 w-4" />
+                      Try Auto Match Finder
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-gray-500 mt-1">
+                    There are no clinicians with available rest days at {hub} who are accepting swap requests
+                  </p>
+                  <Button 
+                    className="mt-4 bg-green-600 hover:bg-green-700"
+                    onClick={handleOpenAutoMatchFinder}
+                  >
+                    <Search className="mr-2 h-4 w-4" />
+                    Try Auto Match Finder
+                  </Button>
+                </>
+              )}
             </div>
           )}
         </CardContent>
