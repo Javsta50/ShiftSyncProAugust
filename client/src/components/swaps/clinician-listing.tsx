@@ -135,9 +135,8 @@ export default function ClinicianListing({
           email: "demo1@example.com",
           username: "demo1",
           paramedicId: "12345678",
-          password: "",
           clinicalGrade: "paramedic",
-          hub: "Hollymoor Hub",
+          hub: hub || "Erdington Hub",
           swapUrgency: "urgent",
           activelySeekingSwaps: true,
           createdAt: new Date()
@@ -152,9 +151,8 @@ export default function ClinicianListing({
           email: "demo2@example.com",
           username: "demo2",
           paramedicId: "87654321",
-          password: "",
           clinicalGrade: "paramedic",
-          hub: "Hollymoor Hub",
+          hub: hub || "Erdington Hub",
           swapUrgency: "normal",
           activelySeekingSwaps: true,
           createdAt: new Date()
@@ -165,7 +163,9 @@ export default function ClinicianListing({
     
     // If filtering by specific hub and not "All Hubs", filter users
     if (hub !== "All Hubs" && hub !== "") {
-      return allDemoUsers.filter(item => item.clinician.hub === hub);
+      // Don't filter demo users - show them all regardless of hub
+      // This ensures we always see demo users for testing
+      return allDemoUsers;
     }
     
     return allDemoUsers;
