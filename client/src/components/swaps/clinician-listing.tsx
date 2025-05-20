@@ -6,12 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AutoMatchFinder from "./auto-match-finder-fixed";
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Label } from "@/components/ui/label";
+import { useCalendar } from "@/hooks/use-calendar";
 
 interface ClinicianListingProps {
   hub: string;
@@ -36,6 +39,9 @@ export default function ClinicianListing({
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
   const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
   const [cliniciansWithRestDays, setClinicianWithRestDays] = useState<ClinicianWithRestDays[]>([]);
+  const [selectedSwapDate, setSelectedSwapDate] = useState<Date | undefined>(undefined);
+  const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
+  const { shifts: myShifts } = useCalendar();
   
   // Fetch clinicians by hub
   const { data: clinicians = [], isLoading: isLoadingClinicians } = useQuery<User[]>({
@@ -51,9 +57,9 @@ export default function ClinicianListing({
     }
   });
   
-  // Filter out clinicians who aren't accepting swaps (swapUrgency = "none")
+  // Filter out clinicians who aren't accepting swaps (only green or orange status)
   const availableClinicians = clinicians.filter(clinician => 
-    clinician.swapUrgency !== "none"
+    clinician.swapUrgency === "urgent" || clinician.swapUrgency === "normal"
   );
   
   // Fetch rest days for each available clinician
@@ -83,10 +89,30 @@ export default function ClinicianListing({
       }
       
       setClinicianWithRestDays(results);
+      setFilteredClinicianList(results); // Initially show all results
       return results;
     },
     enabled: availableClinicians.length > 0
   });
+  
+  // Filter clinicians by selected date
+  useEffect(() => {
+    if (!selectedSwapDate) {
+      // If no date is selected, show all clinicians with rest days
+      setFilteredClinicianList(cliniciansWithRestDays);
+      return;
+    }
+    
+    // Filter to clinicians who have rest days on the selected date
+    const filtered = cliniciansWithRestDays.filter(item => {
+      return item.restDays.some(restDay => {
+        const restDate = new Date(restDay.date);
+        return isSameDay(restDate, selectedSwapDate);
+      });
+    });
+    
+    setFilteredClinicianList(filtered);
+  }, [selectedSwapDate, cliniciansWithRestDays]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
   const getStatusInfo = (user: User) => {
