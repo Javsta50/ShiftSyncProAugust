@@ -171,34 +171,32 @@ export default function ClinicianListing({
     return allDemoUsers;
   }
   
-  // Process clinician data to format it properly for the UI
+  // Always use demo data for testing
   useEffect(() => {
-    if (clinicianData && clinicianData.length > 0) {
-      console.log("Processing clinician data:", clinicianData);
-      
-      // Map the API response to our component's data structure
-      const formattedData = clinicianData.map((item: any) => ({
-        clinician: item.user,
-        restDays: item.restDays || []
-      }));
-      
-      setClinicianWithRestDays(formattedData);
-      setFilteredClinicianList(formattedData);
-      console.log("Formatted data:", formattedData);
-      
-      // Log detailed information about rest days for debugging
-      formattedData.forEach((data: any) => {
+    // Create demo data regardless of API response
+    const demoData = createDemoUsers();
+    console.log("Using demo users for testing:", demoData);
+    
+    // Map the demo data to our component's data structure
+    const formattedData = demoData.map((item: any) => ({
+      clinician: item.clinician,
+      restDays: item.restDays || []
+    }));
+    
+    setClinicianWithRestDays(formattedData);
+    setFilteredClinicianList(formattedData);
+    console.log("Formatted data:", formattedData);
+    
+    // Log detailed information about rest days for debugging
+    formattedData.forEach((data: any) => {
+      if (data.clinician && data.restDays) {
         console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} (${data.clinician.paramedicId}) has ${data.restDays.length} rest days:`);
         data.restDays.forEach((shift: any) => {
           console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
         });
-      });
-    } else {
-      setClinicianWithRestDays([]);
-      setFilteredClinicianList([]);
-      console.log("No clinician data available or matching criteria");
-    }
-  }, [clinicianData]);
+      }
+    });
+  }, [hub, dateRange]);
   
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
