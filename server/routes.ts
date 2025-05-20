@@ -497,21 +497,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
 
 
-  // API endpoint for fetching clinicians by hub
+  // API endpoint for fetching clinicians by hub with their rest days
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {
       const hub = decodeURIComponent(req.params.hub);
       const currentUserId = req.session.userId!;
       
+      // Get date range from query parameters if provided
+      const fromDate = req.query.fromDate ? new Date(req.query.fromDate as string) : undefined;
+      const toDate = req.query.toDate ? new Date(req.query.toDate as string) : undefined;
+      
+      // Get users based on hub filter
+      let hubUsers;
       if (hub === "All Hubs") {
         // Get all users except the current user for "All Hubs" option
-        const allUsers = await storage.getUsersByHub("", currentUserId);
-        return res.json(allUsers);
+        hubUsers = await storage.getUsersByHub("", currentUserId);
       } else {
         // Get users from the selected hub, excluding the current user
-        const hubUsers = await storage.getUsersByHub(hub, currentUserId);
-        return res.json(hubUsers);
+        hubUsers = await storage.getUsersByHub(hub, currentUserId);
       }
+      
+      console.log(`Found ${hubUsers.length} users in hub "${hub}"`);
+      
+      // For each user, fetch their shifts within the date range
+      const result = await Promise.all(
+        hubUsers.map(async (user) => {
+          let shifts = [];
+          if (fromDate && toDate) {
+            shifts = await storage.getShiftsByUserIdAndDateRange(user.id, fromDate, toDate);
+          } else {
+            // If no date range is provided, get all shifts
+            shifts = await storage.getShiftsByUserId(user.id);
+          }
+          
+          console.log(`User ${user.id} (${user.firstName} ${user.lastName}) has ${shifts.length} total shifts`);
+          
+          // Filter for rest days
+          const restDays = shifts.filter(shift => shift.shiftType === "rest_day");
+          console.log(`User ${user.id} has ${restDays.length} rest days`);
+          
+          // Return user with their rest day shifts
+          return {
+            user,
+            restDays,
+            // Check if user is looking for swaps
+            isLookingForSwaps: user.swapUrgency !== "none",
+            // Count of rest days
+            restDayCount: restDays.length
+          };
+        })
+      );
+      
+      // Filter out users who aren't looking for swaps or don't have rest days
+      const availableUsers = result.filter(item => 
+        item.isLookingForSwaps && 
+        item.restDayCount > 0
+      );
+      
+      console.log(`Returning ${availableUsers.length} users with rest days who are looking for swaps`);
+      
+      return res.json(availableUsers);
     } catch (error) {
       console.error("Error fetching clinicians by hub:", error);
       res.status(500).json({ message: "Error fetching clinicians" });

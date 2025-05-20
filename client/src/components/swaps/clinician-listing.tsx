@@ -44,13 +44,24 @@ export default function ClinicianListing({
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const { shifts: myShifts } = useCalendar();
   
-  // Fetch clinicians by hub
-  const { data: clinicians = [], isLoading: isLoadingClinicians } = useQuery<User[]>({
-    queryKey: ['/api/users/hub', hub],
+  // Fetch clinicians by hub with their rest days
+  const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
+    queryKey: ['/api/users/hub', hub, dateRange?.from?.toISOString(), dateRange?.to?.toISOString()],
     queryFn: async () => {
       try {
-        const res = await apiRequest('GET', `/api/users/hub/${encodeURIComponent(hub)}`, undefined);
-        return res.json();
+        let url = `/api/users/hub/${encodeURIComponent(hub)}`;
+        
+        // Add date range parameters if they exist
+        if (dateRange?.from && dateRange?.to) {
+          const fromDateStr = dateRange.from.toISOString();
+          const toDateStr = dateRange.to.toISOString();
+          url += `?fromDate=${encodeURIComponent(fromDateStr)}&toDate=${encodeURIComponent(toDateStr)}`;
+        }
+        
+        const res = await apiRequest('GET', url, undefined);
+        const data = await res.json();
+        console.log("Fetched clinician data:", data);
+        return data;
       } catch (error) {
         console.error("Error fetching clinicians:", error);
         return [];
@@ -58,43 +69,28 @@ export default function ClinicianListing({
     }
   });
   
-  // Filter out clinicians who aren't accepting swaps (only green or orange status)
-  const availableClinicians = clinicians.filter(clinician => 
-    clinician.swapUrgency === "urgent" || clinician.swapUrgency === "normal"
-  );
+  // Process clinician data to format it properly for the UI
+  useEffect(() => {
+    if (clinicianData && clinicianData.length > 0) {
+      console.log("Processing clinician data:", clinicianData);
+      
+      // Map the API response to our component's data structure
+      const formattedData = clinicianData.map(item => ({
+        clinician: item.user,
+        restDays: item.restDays || []
+      }));
+      
+      setClinicianWithRestDays(formattedData);
+      setFilteredClinicianList(formattedData);
+      console.log("Formatted data:", formattedData);
+    } else {
+      setClinicianWithRestDays([]);
+      setFilteredClinicianList([]);
+    }
+  }, [clinicianData]);
   
-  // Fetch rest days for each available clinician
-  const { isLoading: isLoadingShifts } = useQuery({
-    queryKey: ['clinicians-rest-days', availableClinicians.map(c => c.id)],
-    queryFn: async () => {
-      const results: ClinicianWithRestDays[] = [];
-      
-      for (const clinician of availableClinicians) {
-        try {
-          // Get shifts for each available clinician
-          const res = await apiRequest('GET', `/api/shifts/user/${clinician.id}`, undefined);
-          const shifts = await res.json();
-          
-          // Filter only rest days
-          const restDays = shifts.filter((shift: Shift) => shift.shiftType === 'rest_day');
-          
-          if (restDays.length > 0) {
-            results.push({
-              clinician,
-              restDays
-            });
-          }
-        } catch (error) {
-          console.error(`Error fetching shifts for clinician ${clinician.id}:`, error);
-        }
-      }
-      
-      setClinicianWithRestDays(results);
-      setFilteredClinicianList(results); // Initially show all results
-      return results;
-    },
-    enabled: availableClinicians.length > 0
-  });
+  // The isLoadingShifts state is no longer needed since shifts are loaded with users
+  const isLoadingShifts = false;
   
   // Filter clinicians by date range
   useEffect(() => {
