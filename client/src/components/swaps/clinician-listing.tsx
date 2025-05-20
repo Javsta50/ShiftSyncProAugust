@@ -95,24 +95,24 @@ export default function ClinicianListing({
     enabled: availableClinicians.length > 0
   });
   
-  // Filter clinicians by selected date
+  // Filter clinicians by selected dates
   useEffect(() => {
-    if (!selectedSwapDate) {
-      // If no date is selected, show all clinicians with rest days
+    if (selectedSwapDates.length === 0) {
+      // If no dates are selected, show all clinicians with rest days
       setFilteredClinicianList(cliniciansWithRestDays);
       return;
     }
     
-    // Filter to clinicians who have rest days on the selected date
+    // Filter to clinicians who have rest days on any of the selected dates
     const filtered = cliniciansWithRestDays.filter(item => {
       return item.restDays.some(restDay => {
         const restDate = new Date(restDay.date);
-        return isSameDay(restDate, selectedSwapDate);
+        return selectedSwapDates.some(selectedDate => isSameDay(restDate, selectedDate));
       });
     });
     
     setFilteredClinicianList(filtered);
-  }, [selectedSwapDate, cliniciansWithRestDays]);
+  }, [selectedSwapDates, cliniciansWithRestDays]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
   const getStatusInfo = (user: User) => {
@@ -252,26 +252,37 @@ export default function ClinicianListing({
                   Filter by Rest Day Date
                 </h3>
                 <CalendarComponent
-                  mode="single"
-                  selected={selectedSwapDate}
-                  onSelect={setSelectedSwapDate}
+                  mode="multiple"
+                  selected={selectedSwapDates}
+                  onSelect={(date) => {
+                    if (!date) return;
+                    
+                    const dateArray = Array.isArray(date) ? date : [date];
+                    setSelectedSwapDates(dateArray);
+                  }}
                   className="border rounded-md bg-white"
                 />
               </div>
               
               <div className="w-full md:w-auto flex-1">
-                {selectedSwapDate ? (
+                {selectedSwapDates.length > 0 ? (
                   <div className="h-full flex flex-col justify-between">
                     <div className="p-3 bg-green-50 rounded-md border border-green-200">
-                      <p className="font-medium text-sm">Selected date:</p>
-                      <p className="text-green-700 font-bold">{format(selectedSwapDate, 'EEEE, MMMM do, yyyy')}</p>
+                      <p className="font-medium text-sm">Selected dates: {selectedSwapDates.length}</p>
+                      <div className="max-h-32 overflow-y-auto my-1">
+                        {selectedSwapDates.map((date, index) => (
+                          <p key={index} className="text-green-700 text-sm mb-1">
+                            {format(date, 'EEE, MMM do, yyyy')}
+                          </p>
+                        ))}
+                      </div>
                       <p className="text-sm text-gray-600 mt-2">
-                        Showing {filteredClinicianList.length} clinicians with rest days on this date
+                        Showing {filteredClinicianList.length} clinicians with rest days on selected dates
                       </p>
                     </div>
                     <Button 
                       variant="outline" 
-                      onClick={() => setSelectedSwapDate(undefined)}
+                      onClick={() => setSelectedSwapDates([])}
                       className="mt-2"
                     >
                       Show All Rest Days
@@ -280,7 +291,7 @@ export default function ClinicianListing({
                 ) : (
                   <div className="h-full flex items-center justify-center p-4 border rounded-md bg-white">
                     <p className="text-center text-gray-500">
-                      Select a date to filter clinicians with rest days on that specific date
+                      Select one or more dates to filter clinicians with rest days on those dates
                     </p>
                   </div>
                 )}
@@ -365,15 +376,15 @@ export default function ClinicianListing({
             <div className="text-center py-12 border rounded-lg">
               <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
               <h3 className="text-lg font-medium text-gray-900">No available rest days found</h3>
-              {selectedSwapDate ? (
+              {selectedSwapDates.length > 0 ? (
                 <>
                   <p className="text-gray-500 mt-1">
-                    No clinicians found with rest days on {format(selectedSwapDate, 'EEEE, MMMM do, yyyy')}
+                    No clinicians found with rest days on the selected dates
                   </p>
                   <div className="flex justify-center gap-3 mt-4">
                     <Button 
                       variant="outline"
-                      onClick={() => setSelectedSwapDate(undefined)}
+                      onClick={() => setSelectedSwapDates([])}
                     >
                       Clear Date Filter
                     </Button>
