@@ -547,7 +547,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Only include users who have rest days in the selected date range
         if (restDays.length > 0) {
           usersWithRestDays.push({
-            user: {
+            // Ensure response matches client expectations by using 'clinician' property
+            clinician: {
               id: user.id,
               firstName: user.firstName || "",
               lastName: user.lastName || "",

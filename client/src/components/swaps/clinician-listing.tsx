@@ -171,7 +171,7 @@ export default function ClinicianListing({
     return allDemoUsers;
   }
   
-  // Process clinician data from real database users with extensive error handling
+  // Process clinician data from real database users with proper structure handling
   useEffect(() => {
     try {
       if (clinicianData && Array.isArray(clinicianData) && clinicianData.length > 0) {
@@ -181,51 +181,57 @@ export default function ClinicianListing({
         const formattedData: ClinicianWithRestDays[] = [];
         
         for (const item of clinicianData) {
-          // Extra validation to ensure the data structure is correct
-          if (!item || !item.user || !Array.isArray(item.restDays)) {
-            console.log("Skipping invalid user data:", item);
+          // Check if structure is correct - we need to handle both 'user' and 'clinician' property names
+          // The server may return either format depending on the implementation
+          const userData = item.user || item.clinician;
+          const restDaysData = item.restDays;
+          
+          if (!userData || !Array.isArray(restDaysData)) {
+            console.log("Skipping invalid user data format:", item);
             continue;
           }
           
           try {
             // Create a properly typed User object from API response
             const clinician: User = {
-              id: item.user.id || 0,
-              firstName: item.user.firstName || '',
-              lastName: item.user.lastName || '',
-              paramedicId: item.user.paramedicId || '',
-              email: item.user.email || '',
-              username: item.user.username || '',
-              clinicalGrade: (item.user.clinicalGrade as "student_paramedic" | "technician" | "paramedic") || 'paramedic',
-              hub: item.user.hub || '',
-              swapUrgency: (item.user.swapUrgency as "urgent" | "normal" | "none") || 'none',
-              activelySeekingSwaps: !!item.user.activelySeekingSwaps,
-              createdAt: item.user.createdAt ? new Date(item.user.createdAt) : new Date(),
+              id: userData.id || 0,
+              firstName: userData.firstName || '',
+              lastName: userData.lastName || '',
+              paramedicId: userData.paramedicId || '',
+              email: userData.email || '',
+              username: userData.username || '',
+              clinicalGrade: (userData.clinicalGrade as "student_paramedic" | "technician" | "paramedic") || 'paramedic',
+              hub: userData.hub || '',
+              swapUrgency: (userData.swapUrgency as "urgent" | "normal" | "none") || 'none',
+              activelySeekingSwaps: !!userData.activelySeekingSwaps,
+              createdAt: userData.createdAt ? new Date(userData.createdAt) : new Date(),
               password: '', // Required by User type but not used here
               // Add null values for optional fields
-              paramedicBase: null,
+              paramedicBase: userData.paramedicBase || null,
               phoneNumber: null,
-              experience: null,
-              lastLoginAt: null
+              experience: userData.experience || null,
+              lastLoginAt: userData.lastLoginAt ? new Date(userData.lastLoginAt) : null
             };
             
             // Convert rest days to properly typed Shift objects
-            const restDays: Shift[] = item.restDays.map(shift => ({
+            const restDays: Shift[] = restDaysData.map(shift => ({
               id: shift.id,
               userId: shift.userId,
               date: new Date(shift.date),
-              shiftType: (shift.shiftType as "day" | "night" | "rest_day" | "annual_leave") || "rest_day",
-              startTime: shift.startTime,
-              endTime: shift.endTime,
-              location: shift.location,
-              isProtected: shift.isProtected,
-              notes: shift.notes
+              shiftType: (shift.shiftType as "day" | "night" | "rest_day" | "annual_leave"),
+              startTime: shift.startTime || "",
+              endTime: shift.endTime || "",
+              location: shift.location || "",
+              isProtected: !!shift.isProtected,
+              notes: shift.notes || ""
             }));
             
             formattedData.push({
               clinician,
               restDays
             });
+            
+            console.log(`Successfully processed user: ${clinician.firstName} ${clinician.lastName} with ${restDays.length} rest days`);
           } catch (err) {
             console.error("Error formatting user data:", err, item);
           }
