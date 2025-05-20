@@ -75,7 +75,7 @@ export default function ClinicianListing({
       console.log("Processing clinician data:", clinicianData);
       
       // Map the API response to our component's data structure
-      const formattedData = clinicianData.map(item => ({
+      const formattedData = clinicianData.map((item: any) => ({
         clinician: item.user,
         restDays: item.restDays || []
       }));
@@ -83,9 +83,18 @@ export default function ClinicianListing({
       setClinicianWithRestDays(formattedData);
       setFilteredClinicianList(formattedData);
       console.log("Formatted data:", formattedData);
+      
+      // Log detailed information about rest days for debugging
+      formattedData.forEach((data: any) => {
+        console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} (${data.clinician.paramedicId}) has ${data.restDays.length} rest days:`);
+        data.restDays.forEach((shift: any) => {
+          console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
+        });
+      });
     } else {
       setClinicianWithRestDays([]);
       setFilteredClinicianList([]);
+      console.log("No clinician data available or matching criteria");
     }
   }, [clinicianData]);
   
