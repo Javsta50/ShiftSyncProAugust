@@ -175,60 +175,75 @@ export default function ClinicianListing({
   useEffect(() => {
     try {
       if (clinicianData && Array.isArray(clinicianData) && clinicianData.length > 0) {
-        console.log("Processing clinician data from database:", clinicianData);
+        console.log("Processing real clinician data from database:", clinicianData);
         
         // Map the API response to our component's data structure with safety checks
         const formattedData: ClinicianWithRestDays[] = [];
         
         for (const item of clinicianData) {
-          // Make sure we have valid user and restDays data
-          if (!item || !item.user) {
+          // Extra validation to ensure the data structure is correct
+          if (!item || !item.user || !Array.isArray(item.restDays)) {
             console.log("Skipping invalid user data:", item);
             continue;
           }
           
-          const clinician: User = {
-            id: item.user.id || 0,
-            firstName: item.user.firstName || '',
-            lastName: item.user.lastName || '',
-            paramedicId: item.user.paramedicId || '',
-            email: item.user.email || '',
-            username: item.user.username || '',
-            clinicalGrade: (item.user.clinicalGrade as any) || 'paramedic',
-            hub: item.user.hub || '',
-            swapUrgency: (item.user.swapUrgency as any) || 'none',
-            activelySeekingSwaps: !!item.user.activelySeekingSwaps,
-            createdAt: item.user.createdAt ? new Date(item.user.createdAt) : new Date(),
-            password: '' // Required by the User type but not used here
-          };
-          
-          const restDays: Shift[] = Array.isArray(item.restDays) ? item.restDays : [];
-          
-          formattedData.push({
-            clinician,
-            restDays
-          });
+          try {
+            // Create a properly typed User object from API response
+            const clinician: User = {
+              id: item.user.id || 0,
+              firstName: item.user.firstName || '',
+              lastName: item.user.lastName || '',
+              paramedicId: item.user.paramedicId || '',
+              email: item.user.email || '',
+              username: item.user.username || '',
+              clinicalGrade: (item.user.clinicalGrade as "student_paramedic" | "technician" | "paramedic") || 'paramedic',
+              hub: item.user.hub || '',
+              swapUrgency: (item.user.swapUrgency as "urgent" | "normal" | "none") || 'none',
+              activelySeekingSwaps: !!item.user.activelySeekingSwaps,
+              createdAt: item.user.createdAt ? new Date(item.user.createdAt) : new Date(),
+              password: '', // Required by User type but not used here
+              // Add null values for optional fields
+              paramedicBase: null,
+              phoneNumber: null,
+              experience: null,
+              lastLoginAt: null
+            };
+            
+            // Convert rest days to properly typed Shift objects
+            const restDays: Shift[] = item.restDays.map(shift => ({
+              id: shift.id,
+              userId: shift.userId,
+              date: new Date(shift.date),
+              shiftType: (shift.shiftType as "day" | "night" | "rest_day" | "annual_leave") || "rest_day",
+              startTime: shift.startTime,
+              endTime: shift.endTime,
+              location: shift.location,
+              isProtected: shift.isProtected,
+              notes: shift.notes
+            }));
+            
+            formattedData.push({
+              clinician,
+              restDays
+            });
+          } catch (err) {
+            console.error("Error formatting user data:", err, item);
+          }
         }
         
-        console.log("Successfully formatted user data:", formattedData);
+        console.log(`Successfully formatted ${formattedData.length} real users with rest days`);
         setClinicianWithRestDays(formattedData);
         setFilteredClinicianList(formattedData);
         
-        // Log detailed information about rest days for debugging
-        formattedData.forEach((data: any) => {
-          if (data.clinician) {
-            console.log(`User ${data.clinician.firstName || 'Unknown'} ${data.clinician.lastName || 'User'} has ${data.restDays.length} rest days`);
-            if (Array.isArray(data.restDays)) {
-              data.restDays.forEach((shift: any) => {
-                if (shift && shift.date) {
-                  console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
-                }
-              });
-            }
-          }
+        // Log information about rest days for debugging
+        formattedData.forEach(data => {
+          console.log(`User ${data.clinician.firstName} ${data.clinician.lastName} has ${data.restDays.length} rest days`);
+          data.restDays.forEach(shift => {
+            console.log(`  - Rest day on ${new Date(shift.date).toLocaleDateString()}`);
+          });
         });
       } else {
-        console.log("No clinician data available from database or invalid data:", clinicianData);
+        console.log("No clinician data available from database:", clinicianData);
         setClinicianWithRestDays([]);
         setFilteredClinicianList([]);
       }

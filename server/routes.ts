@@ -497,11 +497,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
 
 
-  // Simple API endpoint for users by hub with their rest days
+  // API endpoint for users by hub with their rest days - using REAL DATABASE users
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {
       const hub = decodeURIComponent(req.params.hub);
       const currentUserId = req.session.userId!;
+      
+      console.log(`Finding clinicians with rest days for hub: ${hub}, requested by user ${currentUserId}`);
       
       // Get current user information
       const currentUser = await storage.getUser(currentUserId);
@@ -509,76 +511,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Current user not found" });
       }
       
-      // Create a simplified response with one test user per hub for testing
-      // This ensures the app functions while working on the real database implementation
-      const otherUsers = [
-        {
-          id: 888,
-          firstName: "Test",
-          lastName: "User",
-          email: "test@example.com",
-          username: "testuser",
-          paramedicId: "12345678",
-          clinicalGrade: "paramedic",
-          hub: hub,
-          swapUrgency: "urgent",
-          activelySeekingSwaps: true,
-          createdAt: new Date()
-        }
-      ];
+      // Get date range from query parameters if provided
+      const fromDateStr = req.query.fromDate as string;
+      const toDateStr = req.query.toDate as string;
       
-      // For each user, create rest days for the next week
+      // Set default date range if not provided (current date to 30 days in future)
       const today = new Date();
+      const fromDate = fromDateStr ? new Date(fromDateStr) : today;
+      const toDate = toDateStr ? new Date(toDateStr) : new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
       
-      const usersWithRestDays = otherUsers.map(user => {
-        // Create rest days for the next 3 days
-        const restDays = [
-          {
-            id: 10001,
-            userId: user.id,
-            date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
-            shiftType: "rest_day",
-            startTime: "00:00",
-            endTime: "23:59",
-            location: "Off Duty",
-            isProtected: false,
-            notes: ""
-          },
-          {
-            id: 10002,
-            userId: user.id,
-            date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3),
-            shiftType: "rest_day",
-            startTime: "00:00",
-            endTime: "23:59",
-            location: "Off Duty",
-            isProtected: false,
-            notes: ""
-          },
-          {
-            id: 10003,
-            userId: user.id,
-            date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5),
-            shiftType: "rest_day",
-            startTime: "00:00",
-            endTime: "23:59",
-            location: "Off Duty",
-            isProtected: false,
-            notes: ""
-          }
-        ];
+      console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
+      
+      // Find all users except the current user, filtered by hub if specified
+      let usersToCheck = [];
+      if (hub === "All Hubs") {
+        usersToCheck = await storage.getUsersByHub("", currentUserId);
+      } else {
+        usersToCheck = await storage.getUsersByHub(hub, currentUserId);
+      }
+      
+      console.log(`Found ${usersToCheck.length} other users in hub selection`);
+      
+      // For each user, get their rest days from the database
+      const usersWithRestDays = [];
+      
+      for (const user of usersToCheck) {
+        // Get shifts for this user
+        const shifts = await storage.getShiftsByUserIdAndDateRange(user.id, fromDate, toDate);
         
-        return {
-          user,
-          restDays,
-          isLookingForSwaps: true,
-          restDayCount: restDays.length
-        };
-      });
+        // Filter to only rest days
+        const restDays = shifts.filter(shift => shift.shiftType === "rest_day");
+        
+        console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days in date range`);
+        
+        // Only include users who have rest days in the selected date range
+        if (restDays.length > 0) {
+          usersWithRestDays.push({
+            user: {
+              id: user.id,
+              firstName: user.firstName || "",
+              lastName: user.lastName || "",
+              email: user.email || "",
+              username: user.username || "",
+              paramedicId: user.paramedicId || "",
+              clinicalGrade: user.clinicalGrade || "paramedic",
+              hub: user.hub || "",
+              swapUrgency: user.swapUrgency || "none",
+              activelySeekingSwaps: user.activelySeekingSwaps || false,
+              createdAt: user.createdAt || new Date()
+            },
+            restDays: restDays,
+            isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
+            restDayCount: restDays.length
+          });
+        }
+      }
       
-      console.log(`Returning test users with rest days to enable testing`);
+      console.log(`Returning ${usersWithRestDays.length} real users with rest days for swap matching`);
+      
       return res.json(usersWithRestDays);
-      
     } catch (error) {
       console.error("Error fetching clinicians by hub:", error);
       res.status(500).json({ message: "Error fetching clinicians" });
