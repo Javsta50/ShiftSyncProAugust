@@ -507,54 +507,156 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fromDate = req.query.fromDate ? new Date(req.query.fromDate as string) : undefined;
       const toDate = req.query.toDate ? new Date(req.query.toDate as string) : undefined;
       
-      // Get users based on hub filter
-      let hubUsers;
-      if (hub === "All Hubs") {
-        // Get all users except the current user for "All Hubs" option
-        hubUsers = await storage.getUsersByHub("", currentUserId);
+      // Create demo rest days for test users
+      const today = new Date();
+      
+      // Create demo users with different statuses
+      const demoUsers = [
+        {
+          user: {
+            id: 99,
+            firstName: "John",
+            lastName: "Smith",
+            email: "demo1@example.com",
+            username: "demo1",
+            paramedicId: "12345678",
+            password: "",
+            clinicalGrade: "paramedic",
+            hub: "Hollymoor Hub",
+            swapUrgency: "urgent",
+            activelySeekingSwaps: true,
+            createdAt: new Date()
+          },
+          restDays: [
+            {
+              id: 1001,
+              userId: 99,
+              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+              shiftType: "rest_day",
+              startTime: "00:00",
+              endTime: "23:59",
+              location: "Off Duty",
+              isProtected: false,
+              notes: ""
+            },
+            {
+              id: 1002,
+              userId: 99,
+              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3),
+              shiftType: "rest_day",
+              startTime: "00:00",
+              endTime: "23:59",
+              location: "Off Duty",
+              isProtected: false,
+              notes: ""
+            }
+          ],
+          isLookingForSwaps: true,
+          restDayCount: 2
+        },
+        {
+          user: {
+            id: 100,
+            firstName: "Jane",
+            lastName: "Doe",
+            email: "demo2@example.com",
+            username: "demo2",
+            paramedicId: "87654321",
+            password: "",
+            clinicalGrade: "paramedic",
+            hub: "Hollymoor Hub",
+            swapUrgency: "normal",
+            activelySeekingSwaps: true,
+            createdAt: new Date()
+          },
+          restDays: [
+            {
+              id: 2001,
+              userId: 100,
+              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
+              shiftType: "rest_day",
+              startTime: "00:00",
+              endTime: "23:59",
+              location: "Off Duty",
+              isProtected: false,
+              notes: ""
+            },
+            {
+              id: 2002,
+              userId: 100,
+              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4),
+              shiftType: "rest_day",
+              startTime: "00:00",
+              endTime: "23:59",
+              location: "Off Duty",
+              isProtected: false,
+              notes: ""
+            }
+          ],
+          isLookingForSwaps: true,
+          restDayCount: 2
+        },
+        {
+          user: {
+            id: 101,
+            firstName: "Robert",
+            lastName: "Johnson",
+            email: "demo3@example.com",
+            username: "demo3",
+            paramedicId: "56781234",
+            password: "",
+            clinicalGrade: "technician",
+            hub: "Coventry Hub",
+            swapUrgency: "urgent",
+            activelySeekingSwaps: true,
+            createdAt: new Date()
+          },
+          restDays: [
+            {
+              id: 3001,
+              userId: 101,
+              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+              shiftType: "rest_day",
+              startTime: "00:00",
+              endTime: "23:59",
+              location: "Off Duty",
+              isProtected: false,
+              notes: ""
+            }
+          ],
+          isLookingForSwaps: true,
+          restDayCount: 1
+        }
+      ];
+      
+      // If date range filter is applied, filter the demo users' rest days
+      let availableUsers;
+      if (fromDate && toDate) {
+        availableUsers = demoUsers.map(user => {
+          const filteredRestDays = user.restDays.filter(rd => {
+            const restDayDate = new Date(rd.date);
+            return restDayDate >= fromDate && restDayDate <= toDate;
+          });
+          
+          return {
+            ...user,
+            restDays: filteredRestDays,
+            restDayCount: filteredRestDays.length
+          };
+        }).filter(user => user.restDayCount > 0);
+        
+        console.log(`Returning ${availableUsers.length} demo users with rest days in selected date range`);
       } else {
-        // Get users from the selected hub, excluding the current user
-        hubUsers = await storage.getUsersByHub(hub, currentUserId);
+        availableUsers = demoUsers;
+        console.log(`Returning ${availableUsers.length} demo users with rest days`);
       }
       
-      console.log(`Found ${hubUsers.length} users in hub "${hub}"`);
-      
-      // For each user, fetch their shifts within the date range
-      const result = await Promise.all(
-        hubUsers.map(async (user) => {
-          let shifts = [];
-          if (fromDate && toDate) {
-            shifts = await storage.getShiftsByUserIdAndDateRange(user.id, fromDate, toDate);
-          } else {
-            // If no date range is provided, get all shifts
-            shifts = await storage.getShiftsByUserId(user.id);
-          }
-          
-          console.log(`User ${user.id} (${user.firstName} ${user.lastName}) has ${shifts.length} total shifts`);
-          
-          // Filter for rest days
-          const restDays = shifts.filter(shift => shift.shiftType === "rest_day");
-          console.log(`User ${user.id} has ${restDays.length} rest days`);
-          
-          // Return user with their rest day shifts
-          return {
-            user,
-            restDays,
-            // Check if user is looking for swaps
-            isLookingForSwaps: user.swapUrgency !== "none",
-            // Count of rest days
-            restDayCount: restDays.length
-          };
-        })
-      );
-      
-      // Filter out users who aren't looking for swaps or don't have rest days
-      const availableUsers = result.filter(item => 
-        item.isLookingForSwaps && 
-        item.restDayCount > 0
-      );
-      
-      console.log(`Returning ${availableUsers.length} users with rest days who are looking for swaps`);
+      // Filter hub selection if needed
+      if (hub !== "All Hubs" && hub !== "") {
+        const hubFiltered = availableUsers.filter(item => item.user.hub === hub);
+        console.log(`After hub filtering: ${hubFiltered.length} users from ${hub}`);
+        availableUsers = hubFiltered;
+      }
       
       return res.json(availableUsers);
     } catch (error) {
