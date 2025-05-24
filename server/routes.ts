@@ -546,22 +546,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("CRITICAL: No users found in database. Check database connection and data.");
       }
       
-      // For each user, get their rest days from the database
+      // For each user, get their rest days from the user_availability table
       const usersWithRestDays = [];
       
       for (const user of usersToCheck) {
-        // Get shifts for this user
-        const shifts = await storage.getShiftsByUserIdAndDateRange(user.id, fromDate, toDate);
+        // Get availability records with "rest" status for this user in the date range
+        const restDayAvailability = await storage.getAvailabilityByUserIdAndDateRange(user.id, fromDate, toDate);
         
-        console.log(`Getting shifts for user ${user.firstName} ${user.lastName} (ID: ${user.id})`);
-        console.log(`Found ${shifts.length} total shifts in date range`);
+        console.log(`Getting availability for user ${user.firstName} ${user.lastName} (ID: ${user.id})`);
+        console.log(`Found ${restDayAvailability.length} total availability records in date range`);
         
-        // Filter to only rest days - include both "rest_day" and any malformed shift types
-        const restDays = shifts.filter(shift => {
-          if (shift.shiftType === "rest_day") {
+        // Filter to only "rest" status availability records
+        const restDays = restDayAvailability.filter(availability => {
+          if (availability.status === "rest") {
             return true;
           }
-          console.log(`Found non-rest-day shift: ${shift.shiftType}`);
+          console.log(`Found non-rest availability: ${availability.status}`);
           return false;
         });
         
