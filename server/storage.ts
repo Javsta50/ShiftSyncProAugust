@@ -334,7 +334,7 @@ export class MemStorage implements IStorage {
           const availDate = new Date(availability.date);
           return (
             availability.userId === user.id && 
-            availability.status === "available" &&
+            availability.status === "rest" &&
             availDate.getFullYear() === shiftDate.getFullYear() &&
             availDate.getMonth() === shiftDate.getMonth() &&
             availDate.getDate() === shiftDate.getDate()

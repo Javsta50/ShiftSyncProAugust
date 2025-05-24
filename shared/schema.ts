@@ -6,7 +6,7 @@ import { z } from "zod";
 export const userRoleEnum = pgEnum("user_role", ["student_paramedic", "technician", "paramedic"]);
 export const shiftTypeEnum = pgEnum("shift_type", ["day", "night", "rest_day", "annual_leave"]);
 export const swapStatusEnum = pgEnum("swap_status", ["pending", "accepted", "declined", "completed", "cancelled"]);
-export const availabilityEnum = pgEnum("availability", ["available", "unavailable"]);
+export const availabilityEnum = pgEnum("availability", ["available", "unavailable", "rest"]);
 export const swapUrgencyEnum = pgEnum("swap_urgency", ["urgent", "normal", "none"]);
 export const hubEnum = pgEnum("hub", [
   "Coventry Hub",
