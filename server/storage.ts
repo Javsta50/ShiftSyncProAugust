@@ -350,7 +350,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-// Use Database storage in production, MemStorage in development
-export const storage = process.env.NODE_ENV === 'production' 
-  ? new DatabaseStorage() 
-  : new MemStorage();
+// Use Database storage always to ensure we're querying the database for rest days
+export const storage = new DatabaseStorage();
