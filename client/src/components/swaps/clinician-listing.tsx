@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { User, Availability, Shift } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,29 @@ export default function ClinicianListing({
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const { shifts: myShifts } = useCalendar();
+  
+  // Sync rest days mutation
+  const syncRestDaysMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/sync-rest-days");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Success",
+        description: data.message,
+      });
+      // Refresh the data after sync
+      queryClient.invalidateQueries({ queryKey: ['/api/users/hub'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to sync rest days",
+        variant: "destructive"
+      });
+    }
+  });
   
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
   const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
@@ -348,6 +371,18 @@ export default function ClinicianListing({
                 onClick={onBack}
               >
                 Back to Hubs
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={() => syncRestDaysMutation.mutate()}
+                disabled={syncRestDaysMutation.isPending}
+              >
+                {syncRestDaysMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Calendar className="mr-2 h-4 w-4" />
+                )}
+                Sync Rest Days
               </Button>
               <Button 
                 className="bg-green-600 hover:bg-green-700"
