@@ -531,16 +531,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Paramedics can only see and match with other Paramedics at ANY hub
         console.log("Current user is Paramedic - searching for other Paramedics at any hub");
         const allUsers = await storage.getUsersByHub("", currentUserId);
-        usersToCheck = allUsers.filter(user => user.clinicalGrade === "paramedic");
-        console.log(`Found ${usersToCheck.length} Paramedics across all hubs`);
+        usersToCheck = allUsers.filter(user => 
+          user.clinicalGrade === "paramedic" && 
+          user.swapUrgency === "urgent" &&
+          user.swapUrgency !== "not_available"
+        );
+        console.log(`Found ${usersToCheck.length} Paramedics who are actively seeking swaps`);
       } else {
         // Technicians and Student Paramedics can see each other from any hub
         console.log("Current user is Technician/Student Paramedic - searching for Technicians and Student Paramedics at any hub");
         const allUsers = await storage.getUsersByHub("", currentUserId);
         usersToCheck = allUsers.filter(user => 
-          user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic"
+          (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
+          user.swapUrgency === "urgent" &&
+          user.swapUrgency !== "not_available"
         );
-        console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics across all hubs`);
+        console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics who are actively seeking swaps`);
       }
       
       // For each user, get their rest days from the shifts table (shiftType = 'rest_day')
