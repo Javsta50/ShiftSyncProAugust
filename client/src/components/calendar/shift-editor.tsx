@@ -88,11 +88,26 @@ export function ShiftEditor({
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
-    const newType = value as "day" | "night" | "rest_day" | "annual_leave";
-    const newState = { ...formState, shiftType: newType };
+    let actualShiftType: "day" | "night" | "rest_day" | "annual_leave";
+    let restDayShiftInterest = false;
     
-    if (newType === 'day' || newType === 'night') {
-      const times = getDefaultTimes(newType);
+    // Handle the special "rest_day_shift_interest" option
+    if (value === "rest_day_shift_interest") {
+      actualShiftType = "rest_day";
+      restDayShiftInterest = true;
+    } else {
+      actualShiftType = value as "day" | "night" | "rest_day" | "annual_leave";
+      restDayShiftInterest = value === "rest_day" ? false : formState.restDayShiftInterest;
+    }
+    
+    const newState = { 
+      ...formState, 
+      shiftType: actualShiftType, 
+      restDayShiftInterest 
+    };
+    
+    if (actualShiftType === 'day' || actualShiftType === 'night') {
+      const times = getDefaultTimes(actualShiftType);
       newState.startTime = times.start;
       newState.endTime = times.end;
     } else {
@@ -109,12 +124,22 @@ export function ShiftEditor({
       console.log("Submitting shift with date:", date);
       
       // Convert date to ISO string format for API compatibility
+      // Handle the special "rest_day_shift_interest" case
+      let actualShiftType = formState.shiftType;
+      let restDayShiftInterest = formState.restDayShiftInterest;
+      
+      if (formState.shiftType === "rest_day_shift_interest") {
+        actualShiftType = "rest_day";
+        restDayShiftInterest = true;
+      }
+      
       const formDataWithDateObject = {
         ...formState,
+        shiftType: actualShiftType,
         date: date.toISOString(), // Convert to ISO string for consistency with CalendarDayCell
         location: "",  // Empty string for location since we removed the field
         notes: "",     // Empty string for notes since we removed the field
-        restDayShiftInterest: formState.restDayShiftInterest || false
+        restDayShiftInterest
       };
       
       console.log("Form data being sent:", formDataWithDateObject);
