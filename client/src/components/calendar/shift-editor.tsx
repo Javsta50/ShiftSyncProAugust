@@ -83,6 +83,7 @@ export function ShiftEditor({
     startTime: shift?.startTime || getDefaultTimes('day').start,
     endTime: shift?.endTime || getDefaultTimes('day').end,
     isProtected: shift?.isProtected || false,
+    restDayShiftInterest: shift?.restDayShiftInterest || false,
   });
   
   // Update times when shift type changes
@@ -256,6 +257,17 @@ export function ShiftEditor({
             />
             <Label htmlFor="protected">Protected Date (cannot be swapped)</Label>
           </div>
+          
+          {formState.shiftType === 'rest_day' && (
+            <div className="flex items-center space-x-2">
+              <Switch 
+                id="rest-day-interest" 
+                checked={formState.restDayShiftInterest} 
+                onCheckedChange={(checked) => setFormState({...formState, restDayShiftInterest: checked})}
+              />
+              <Label htmlFor="rest-day-interest">Rest Day Shift Interest (available for swaps)</Label>
+            </div>
+          )}
         </div>
         
         <DialogFooter className="flex justify-between">

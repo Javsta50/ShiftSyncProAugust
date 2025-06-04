@@ -53,6 +53,7 @@ export const shifts = pgTable("shifts", {
   location: text("location"),
   isProtected: boolean("is_protected").default(false),
   notes: text("notes"),
+  restDayShiftInterest: boolean("rest_day_shift_interest").default(false),
 });
 
 // Availability table

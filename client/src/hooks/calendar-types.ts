@@ -8,4 +8,5 @@ export interface ShiftFormData {
   location: string;
   isProtected: boolean;
   notes: string;
+  restDayShiftInterest?: boolean;
 }

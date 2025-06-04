@@ -146,7 +146,8 @@ export default function ClinicianListing({
               endTime: shift.endTime || "",
               location: shift.location || "",
               isProtected: !!shift.isProtected,
-              notes: shift.notes || ""
+              notes: shift.notes || "",
+              restDayShiftInterest: shift.restDayShiftInterest || false
             }));
             
             formattedData.push({
