@@ -201,6 +201,7 @@ export function ShiftEditor({
                   <SelectLabel>Leave Types</SelectLabel>
                   <SelectItem value="annual_leave">Annual Leave (A/L)</SelectItem>
                   <SelectItem value="rest_day">Rest Day</SelectItem>
+                  <SelectItem value="rest_day_shift_interest">Rest Day Shift Interest</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
