@@ -533,7 +533,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allUsers = await storage.getUsersByHub("", currentUserId);
         usersToCheck = allUsers.filter(user => 
           user.clinicalGrade === "paramedic" && 
-          user.swapUrgency === "urgent"
+          user.swapUrgency === "urgent" &&
+          user.swapUrgency !== "not_available"
         );
         console.log(`Found ${usersToCheck.length} Paramedics who are actively seeking swaps`);
       } else {
@@ -542,7 +543,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allUsers = await storage.getUsersByHub("", currentUserId);
         usersToCheck = allUsers.filter(user => 
           (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
-          user.swapUrgency === "urgent"
+          user.swapUrgency === "urgent" &&
+          user.swapUrgency !== "not_available"
         );
         console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics who are actively seeking swaps`);
       }
