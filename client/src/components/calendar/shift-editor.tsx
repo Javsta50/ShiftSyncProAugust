@@ -113,7 +113,8 @@ export function ShiftEditor({
         ...formState,
         date: date.toISOString(), // Convert to ISO string for consistency with CalendarDayCell
         location: "",  // Empty string for location since we removed the field
-        notes: ""      // Empty string for notes since we removed the field
+        notes: "",     // Empty string for notes since we removed the field
+        restDayShiftInterest: formState.restDayShiftInterest || false
       };
       
       console.log("Form data being sent:", formDataWithDateObject);
