@@ -48,7 +48,7 @@ function SwapRequestsContent() {
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
-  const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
+
   const [isCreatingSwap, setIsCreatingSwap] = useState(false);
   
   // Hub selection and clinician listing state
@@ -151,13 +151,7 @@ function SwapRequestsContent() {
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
           <div className="space-x-2">
-            <Button 
-              onClick={() => setShowAutoMatchFinder(true)}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              <Search className="mr-2 h-4 w-4" /> 
-              Auto Match Finder
-            </Button>
+
             <Button onClick={handleOpenHubSelection}>
               <Users className="mr-2 h-4 w-4" /> 
               Browse by Hub

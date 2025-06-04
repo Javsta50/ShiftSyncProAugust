@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import AutoMatchFinder from "./auto-match-finder-fixed";
+
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
 import { format, isSameDay, isWithinInterval, parseISO, addDays } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -34,7 +34,7 @@ export default function ClinicianListing({
   onBack
 }: ClinicianListingProps) {
   const { toast } = useToast();
-  const [showAutoMatchFinder, setShowAutoMatchFinder] = useState(false);
+
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
@@ -299,17 +299,7 @@ export default function ClinicianListing({
   // Selected rest day for swap
   const [selectedRestDay, setSelectedRestDay] = useState<Shift | null>(null);
   
-  // Handle opening the auto match finder
-  const handleOpenAutoMatchFinder = () => {
-    // Don't set a selectedShiftId, which will make the Auto Match Finder
-    // load and show the user's shifts for selection
-    setSelectedShiftId(undefined);
-    setShowAutoMatchFinder(true);
-  };
-  
-  const handleCloseAutoMatchFinder = () => {
-    setShowAutoMatchFinder(false);
-  };
+
   
   const handleCloseConfirmationDialog = () => {
     setShowConfirmationDialog(false);
@@ -384,13 +374,7 @@ export default function ClinicianListing({
                 )}
                 Sync Rest Days
               </Button>
-              <Button 
-                className="bg-green-600 hover:bg-green-700"
-                onClick={handleOpenAutoMatchFinder}
-              >
-                <Search className="mr-2 h-4 w-4" />
-                Auto Match Finder
-              </Button>
+
             </div>
           </div>
         </CardHeader>
@@ -563,15 +547,9 @@ export default function ClinicianListing({
                     There are no clinicians with available rest days at {hub} who are accepting swap requests
                   </p>
                   <div className="flex flex-col gap-2 mt-4">
-                    <Button 
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={handleOpenAutoMatchFinder}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      Try Auto Match Finder
-                    </Button>
                     <p className="text-sm text-gray-500 mt-1">
                       Make sure users have rest days added to their calendars and their hub selection matches yours.
+                      Use the "Sync Rest Days" button to update from the latest calendar data.
                     </p>
                   </div>
                 </>
@@ -581,11 +559,7 @@ export default function ClinicianListing({
         </CardContent>
       </Card>
       
-      <AutoMatchFinder 
-        isOpen={showAutoMatchFinder} 
-        onClose={handleCloseAutoMatchFinder} 
-        shiftId={selectedShiftId}
-      />
+
       
       {/* The new swap confirmation dialog */}
       <SwapConfirmationDialog
