@@ -9,7 +9,8 @@ import {
   insertShiftSchema,
   insertAvailabilitySchema,
   insertSwapRequestSchema,
-  insertMessageSchema
+  insertMessageSchema,
+  User
 } from "@shared/schema";
 import { upload } from "./middlewares/upload";
 import { importShifts } from "./controllers/import-controller";
@@ -520,28 +521,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
-      // Find all users for the specified hub (or all hubs)
-      let usersToCheck = [];
+      // Clinical grade matching rules:
+      // - Paramedics can only match with Paramedics (regardless of hub)
+      // - Technicians can match with Student Paramedics but NOT with Paramedics
+      // - Student Paramedics can match with Technicians but NOT with Paramedics
+      // - Hub matching: Users must be from the same paramedic base (hub)
       
-      if (hub === "All Hubs") {
-        // Get all users except current user
-        usersToCheck = await storage.getUsersByHub("", currentUserId);
-        console.log(`Got ${usersToCheck.length} users from all hubs`);
+      let usersToCheck: User[] = [];
+      
+      if (currentUser.clinicalGrade === "paramedic") {
+        // Paramedics can only see and match with other Paramedics at ANY hub
+        console.log("Current user is Paramedic - searching for other Paramedics at any hub");
+        const allUsers = await storage.getUsersByHub("", currentUserId);
+        usersToCheck = allUsers.filter(user => user.clinicalGrade === "paramedic");
+        console.log(`Found ${usersToCheck.length} Paramedics across all hubs`);
       } else {
-        // Get users from specific hub
-        usersToCheck = await storage.getUsersByHub(hub, currentUserId);
-        console.log(`Got ${usersToCheck.length} users from hub "${hub}"`);
-        
-        // If no users found in specified hub, get all users as fallback
-        if (usersToCheck.length === 0) {
-          console.log(`No users in hub "${hub}", fetching all users as fallback`);
-          usersToCheck = await storage.getUsersByHub("", currentUserId);
+        // Technicians and Student Paramedics are restricted to their specific hub
+        if (hub === "All Hubs") {
+          return res.status(400).json({ 
+            message: "Technicians and Student Paramedics must select a specific hub" 
+          });
         }
-      }
-      
-      // Force include ALL users for testing
-      if (usersToCheck.length === 0) {
-        console.log("CRITICAL: No users found in database. Check database connection and data.");
+        
+        // Get users from the same specific hub
+        const hubUsers = await storage.getUsersByHub(hub, currentUserId);
+        
+        if (currentUser.clinicalGrade === "technician") {
+          // Technicians can match with Student Paramedics only
+          usersToCheck = hubUsers.filter(user => 
+            user.clinicalGrade === "student_paramedic"
+          );
+          console.log(`Technician searching for Student Paramedics in hub "${hub}": found ${usersToCheck.length}`);
+        } else if (currentUser.clinicalGrade === "student_paramedic") {
+          // Student Paramedics can match with Technicians only
+          usersToCheck = hubUsers.filter(user => 
+            user.clinicalGrade === "technician"
+          );
+          console.log(`Student Paramedic searching for Technicians in hub "${hub}": found ${usersToCheck.length}`);
+        } else {
+          // Unknown clinical grade - no matches allowed
+          console.log(`Unknown clinical grade: ${currentUser.clinicalGrade}`);
+          usersToCheck = [];
+        }
       }
       
       // For each user, get their rest days from the shifts table (shiftType = 'rest_day')
