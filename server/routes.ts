@@ -279,9 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentUserHub = currentUser.hub || "";
       const targetUserHub = targetUser.hub || "";
       
-      if (currentUserHub !== targetUserHub && 
-          currentUserHub !== "All Hubs" && 
-          targetUserHub !== "All Hubs") {
+      if (currentUserHub !== targetUserHub) {
         return res.status(403).json({ message: "You can only view shifts of users in your hub" });
       }
       
