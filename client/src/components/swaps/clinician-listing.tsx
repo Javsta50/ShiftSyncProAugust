@@ -528,13 +528,7 @@ export default function ClinicianListing({
                       >
                         Clear Date Filter
                       </Button>
-                      <Button 
-                        className="bg-green-600 hover:bg-green-700"
-                        onClick={handleOpenAutoMatchFinder}
-                      >
-                        <Search className="mr-2 h-4 w-4" />
-                        Try Auto Match Finder
-                      </Button>
+
                     </div>
                     <p className="text-sm text-gray-500 mt-2">
                       Remember to add rest days (type "rest_day") to your calendar first, and ensure other users have done the same.

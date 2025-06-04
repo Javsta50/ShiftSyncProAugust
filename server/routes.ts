@@ -243,7 +243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const shiftDate = new Date(shift.date);
         return shiftDate >= today && 
                shift.shiftType !== 'rest_day' && 
-               shift.shiftType !== 'holiday';
+               shift.shiftType !== 'annual_leave';
       });
       
       // Sort by date (closest first)
