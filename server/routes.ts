@@ -522,10 +522,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
       // Clinical grade matching rules:
-      // - Paramedics can only match with Paramedics (regardless of hub)
-      // - Technicians can match with Student Paramedics but NOT with Paramedics
-      // - Student Paramedics can match with Technicians but NOT with Paramedics
-      // - Hub matching: Users must be from the same paramedic base (hub)
+      // - Paramedics can only match with other Paramedics (from any hub)
+      // - Technicians and Student Paramedics can match with each other (from any hub)
       
       let usersToCheck: User[] = [];
       
@@ -536,33 +534,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         usersToCheck = allUsers.filter(user => user.clinicalGrade === "paramedic");
         console.log(`Found ${usersToCheck.length} Paramedics across all hubs`);
       } else {
-        // Technicians and Student Paramedics are restricted to their specific hub
-        if (hub === "All Hubs") {
-          return res.status(400).json({ 
-            message: "Technicians and Student Paramedics must select a specific hub" 
-          });
-        }
-        
-        // Get users from the same specific hub
-        const hubUsers = await storage.getUsersByHub(hub, currentUserId);
-        
-        if (currentUser.clinicalGrade === "technician") {
-          // Technicians can match with Student Paramedics only
-          usersToCheck = hubUsers.filter(user => 
-            user.clinicalGrade === "student_paramedic"
-          );
-          console.log(`Technician searching for Student Paramedics in hub "${hub}": found ${usersToCheck.length}`);
-        } else if (currentUser.clinicalGrade === "student_paramedic") {
-          // Student Paramedics can match with Technicians only
-          usersToCheck = hubUsers.filter(user => 
-            user.clinicalGrade === "technician"
-          );
-          console.log(`Student Paramedic searching for Technicians in hub "${hub}": found ${usersToCheck.length}`);
-        } else {
-          // Unknown clinical grade - no matches allowed
-          console.log(`Unknown clinical grade: ${currentUser.clinicalGrade}`);
-          usersToCheck = [];
-        }
+        // Technicians and Student Paramedics can see each other from any hub
+        console.log("Current user is Technician/Student Paramedic - searching for Technicians and Student Paramedics at any hub");
+        const allUsers = await storage.getUsersByHub("", currentUserId);
+        usersToCheck = allUsers.filter(user => 
+          user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic"
+        );
+        console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics across all hubs`);
       }
       
       // For each user, get their rest days from the shifts table (shiftType = 'rest_day')

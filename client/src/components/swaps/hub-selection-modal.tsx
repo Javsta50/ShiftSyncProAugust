@@ -30,32 +30,21 @@ export default function HubSelectionModal({
   const { toast } = useToast();
   const { user } = useAuth();
 
-  // Filter hub options based on clinical grade
-  const getAvailableHubs = () => {
-    const baseHubs = [
-      "Coventry Hub",
-      "Dudley Hub", 
-      "Erdington Hub",
-      "Hollymoor Hub",
-      "Lichfield Hub",
-      "Sandwell Hub",
-      "Shrewsbury Hub",
-      "Stafford Hub",
-      "Stoke Hub",
-      "Warwick Hub",
-      "Willenhall Hub"
-    ];
-    
-    // Paramedics can search all hubs
-    if (user?.clinicalGrade === "paramedic") {
-      return ["All Hubs", ...baseHubs];
-    }
-    
-    // Technicians and Student Paramedics must select specific hub
-    return baseHubs;
-  };
-  
-  const hubOptions = getAvailableHubs();
+  // All users can now search all hubs - no restrictions
+  const hubOptions = [
+    "All Hubs",
+    "Coventry Hub",
+    "Dudley Hub", 
+    "Erdington Hub",
+    "Hollymoor Hub",
+    "Lichfield Hub",
+    "Sandwell Hub",
+    "Shrewsbury Hub",
+    "Stafford Hub",
+    "Stoke Hub",
+    "Warwick Hub",
+    "Willenhall Hub"
+  ];
 
   const handleSubmit = () => {
     if (!selectedHub) {
@@ -89,13 +78,10 @@ export default function HubSelectionModal({
             <AlertDescription>
               <strong>Matching Rules:</strong>
               {user?.clinicalGrade === "paramedic" && (
-                <span> Paramedics can only match with other Paramedics at any hub.</span>
+                <span> Paramedics can only locate other Paramedics from any hub.</span>
               )}
-              {user?.clinicalGrade === "technician" && (
-                <span> Technicians can only match with Student Paramedics at the same hub.</span>
-              )}
-              {user?.clinicalGrade === "student_paramedic" && (
-                <span> Student Paramedics can only match with Technicians at the same hub.</span>
+              {(user?.clinicalGrade === "technician" || user?.clinicalGrade === "student_paramedic") && (
+                <span> Student Paramedics and Technicians can locate each other from any hub.</span>
               )}
             </AlertDescription>
           </Alert>
