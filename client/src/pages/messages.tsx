@@ -4,6 +4,7 @@ import { CalendarProvider } from "@/hooks/use-calendar";
 import { SwapProvider } from "@/hooks/use-swaps";
 import { useSwaps } from "@/hooks/use-swaps";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,8 +26,31 @@ export default function Messages() {
 
 function MessagesContent() {
   const [match, params] = useRoute("/messages/:id");
-  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading } = useSwaps();
+  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed } = useSwaps();
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [isAgreeing, setIsAgreeing] = useState(false);
+
+  const handleDealAgreed = async () => {
+    if (!selectedSwapRequest) return;
+    
+    setIsAgreeing(true);
+    try {
+      await markSwapAgreed(selectedSwapRequest.id);
+      toast({
+        title: "Deal agreed",
+        description: "You have agreed to this swap deal.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to agree to deal",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAgreeing(false);
+    }
+  };
 
   useEffect(() => {
     // Check for URL query parameter for new swap requests
@@ -225,27 +249,79 @@ function MessagesContent() {
                     
                     <div>
                       <h3 className="text-sm font-medium text-gray-500">Deal Agreement</h3>
-                      <div className="mt-2 space-y-2">
-                        <div className="flex items-center text-sm">
-                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.requesterAgreed ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                      <div className="mt-2 space-y-3">
+                        <div className="flex items-center justify-between text-sm">
                           <span>
                             {selectedSwapRequest.requesterId === user?.id 
-                              ? "You agreed" 
-                              : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'} agreed`}
+                              ? "You" 
+                              : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'}`}
                           </span>
+                          {selectedSwapRequest.requesterAgreed ? (
+                            <div className="flex items-center text-green-600">
+                              <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center mr-2">
+                                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                              <span className="font-medium">Agreed</span>
+                            </div>
+                          ) : selectedSwapRequest.requesterId === user?.id ? (
+                            <Button
+                              size="sm"
+                              onClick={handleDealAgreed}
+                              disabled={isAgreeing || selectedSwapRequest.status === 'completed'}
+                              className="bg-green-600 hover:bg-green-700 text-white h-8 px-3"
+                            >
+                              {isAgreeing ? "Agreeing..." : "Agree"}
+                            </Button>
+                          ) : (
+                            <div className="flex items-center text-gray-500">
+                              <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-2"></div>
+                              <span>Pending</span>
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center text-sm">
-                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.responderAgreed ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        
+                        <div className="flex items-center justify-between text-sm">
                           <span>
                             {selectedSwapRequest.responderId === user?.id 
-                              ? "You agreed" 
-                              : `${(selectedSwapRequest as any).responderUser?.firstName || 'Responder'} agreed`}
+                              ? "You" 
+                              : `${(selectedSwapRequest as any).responderUser?.firstName || 'Responder'}`}
                           </span>
+                          {selectedSwapRequest.responderAgreed ? (
+                            <div className="flex items-center text-green-600">
+                              <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center mr-2">
+                                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                              <span className="font-medium">Agreed</span>
+                            </div>
+                          ) : selectedSwapRequest.responderId === user?.id ? (
+                            <Button
+                              size="sm"
+                              onClick={handleDealAgreed}
+                              disabled={isAgreeing || selectedSwapRequest.status === 'completed'}
+                              className="bg-green-600 hover:bg-green-700 text-white h-8 px-3"
+                            >
+                              {isAgreeing ? "Agreeing..." : "Agree"}
+                            </Button>
+                          ) : (
+                            <div className="flex items-center text-gray-500">
+                              <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-2"></div>
+                              <span>Pending</span>
+                            </div>
+                          )}
                         </div>
+                        
                         {selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed && (
-                          <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md">
+                          <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-md">
                             <div className="flex items-center text-sm text-green-800">
-                              <div className="w-4 h-4 rounded-full bg-green-500 mr-2"></div>
+                              <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center mr-2">
+                                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              </div>
                               <span className="font-medium">Deal completed!</span>
                             </div>
                           </div>
