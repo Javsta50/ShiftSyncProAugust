@@ -150,263 +150,129 @@ function SwapRequestsContent() {
             <h1 className="text-2xl font-bold text-gray-900">Shift Swap Requests</h1>
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
-          <div className="space-x-2">
+        </div>
 
-            <Button onClick={handleOpenHubSelection}>
-              <Users className="mr-2 h-4 w-4" /> 
+        {/* Browse by Hub Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Users className="mr-2 h-5 w-5" />
               Browse by Hub
+            </CardTitle>
+            <CardDescription>
+              Select a hub to browse available clinicians and create swap requests
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={handleOpenHubSelection} className="w-full sm:w-auto">
+              <MapPin className="mr-2 h-4 w-4" />
+              Select Hub & Browse Clinicians
             </Button>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center">
-                <div className="h-8 w-8 rounded-full bg-yellow-100 flex items-center justify-center mr-2">
-                  <RefreshCw className="h-4 w-4 text-yellow-600" />
+        {/* Swap Requests Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <RefreshCw className="mr-2 h-5 w-5" />
+              Swap Requests
+            </CardTitle>
+            <CardDescription>
+              Active and pending requests
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex items-center">
+                  <div className="h-8 w-8 rounded-full bg-yellow-100 flex items-center justify-center mr-3">
+                    <RefreshCw className="h-4 w-4 text-yellow-600" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-yellow-800">{pendingRequests.length}</div>
+                    <div className="text-sm text-yellow-600">Pending</div>
+                  </div>
                 </div>
-                Pending
-              </CardTitle>
-              <CardDescription>Awaiting response or match</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{pendingRequests.length}</div>
-            </CardContent>
-          </Card>
+              </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center">
-                <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center mr-2">
-                  <Check className="h-4 w-4 text-blue-600" />
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-center">
+                  <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                    <Check className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-blue-800">{acceptedRequests.length}</div>
+                    <div className="text-sm text-blue-600">Accepted</div>
+                  </div>
                 </div>
-                Accepted
-              </CardTitle>
-              <CardDescription>Ready for GRS submission</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{acceptedRequests.length}</div>
-            </CardContent>
-          </Card>
+              </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center">
-                <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center mr-2">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-center">
+                  <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center mr-3">
+                    <CheckCircle className="h-4 w-4 text-green-600" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-green-800">{completedRequests.length}</div>
+                    <div className="text-sm text-green-600">Completed</div>
+                  </div>
                 </div>
-                Completed
-              </CardTitle>
-              <CardDescription>Fully processed swaps</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{completedRequests.length}</div>
-            </CardContent>
-          </Card>
-        </div>
+              </div>
+            </div>
 
-        <Tabs defaultValue="all" className="mb-6">
-          <TabsList>
-            <TabsTrigger value="all">All Requests</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="accepted">Accepted</TabsTrigger>
-            <TabsTrigger value="completed">Completed</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="all" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>All Swap Requests</CardTitle>
-                <CardDescription>Complete history of your swap requests</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {swapRequests.length > 0 ? (
-                  <div className="space-y-4">
-                    {swapRequests.map(request => {
-                      const requesterShift = (request as any).requesterShift;
-                      return (
-                        <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
-                          <div>
-                            <div className="flex items-center">
-                              <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                              <span className="font-medium">
-                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
-                              </span>
-                              <span className="text-gray-500 text-sm ml-2">
-                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-sm text-gray-500">
-                              Request #{request.id} • Created {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown'}
-                            </div>
-                          </div>
-                          <div className="flex items-center">
-                            {getStatusBadge(request.status)}
-                            <Link href={`/messages/${request.id}`}>
-                              <Button variant="ghost" size="icon" className="ml-2">
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                          </div>
+            {swapRequests.length > 0 ? (
+              <div className="space-y-3">
+                {swapRequests.slice(0, 3).map(request => {
+                  const requesterShift = (request as any).requesterShift;
+                  return (
+                    <div key={request.id} className="flex justify-between items-center border border-gray-200 p-3 rounded-lg hover:bg-gray-50">
+                      <div>
+                        <div className="flex items-center">
+                          <Calendar className="h-4 w-4 text-gray-500 mr-2" />
+                          <span className="font-medium text-sm">
+                            {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
+                          </span>
+                          <span className="text-gray-500 text-xs ml-2">
+                            {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <RefreshCcw className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <h3 className="text-lg font-medium text-gray-900">No swap requests yet</h3>
-                    <p className="text-gray-500 mt-1">Create a new swap request to get started</p>
-                    <Button className="mt-4" onClick={handleOpenHubSelection}>
-                      Create Swap Request
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="pending" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Pending Requests</CardTitle>
-                <CardDescription>Requests awaiting approval or match</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {pendingRequests.length > 0 ? (
-                  <div className="space-y-4">
-                    {pendingRequests.map(request => {
-                      const requesterShift = (request as any).requesterShift;
-                      return (
-                        <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
-                          <div>
-                            <div className="flex items-center">
-                              <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                              <span className="font-medium">
-                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
-                              </span>
-                              <span className="text-gray-500 text-sm ml-2">
-                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-sm text-gray-500">
-                              {request.responderId ? 'Awaiting response' : 'Looking for matches'}
-                            </div>
-                          </div>
-                          <Link href={`/messages/${request.id}`}>
-                            <Button size="sm">View Details</Button>
-                          </Link>
+                        <div className="mt-1 text-xs text-gray-500">
+                          Request #{request.id}
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <RefreshCw className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <h3 className="text-lg font-medium text-gray-900">No pending requests</h3>
-                    <p className="text-gray-500 mt-1">All your requests have been processed</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        {getStatusBadge(request.status)}
+                        <Link href={`/messages/${request.id}`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <ChevronRight className="h-3 w-3" />
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <RefreshCcw className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                <h3 className="text-sm font-medium text-gray-900">No active swap requests</h3>
+                <p className="text-gray-500 text-xs mt-1">Create a new swap request to get started</p>
+                <Button className="mt-3" size="sm" onClick={handleOpenHubSelection}>
+                  Create Swap Request
+                </Button>
+              </div>
+            )}
 
-          <TabsContent value="accepted" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Accepted Requests</CardTitle>
-                <CardDescription>Requests that have been accepted but not yet completed</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {acceptedRequests.length > 0 ? (
-                  <div className="space-y-4">
-                    {acceptedRequests.map(request => {
-                      const requesterShift = (request as any).requesterShift;
-                      return (
-                        <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
-                          <div>
-                            <div className="flex items-center">
-                              <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                              <span className="font-medium">
-                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
-                              </span>
-                              <span className="text-gray-500 text-sm ml-2">
-                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-sm text-gray-500">
-                              {request.grsSubmitted ? 'GRS submitted, awaiting approval' : 'Needs GRS submission'}
-                            </div>
-                          </div>
-                          <div className="flex space-x-2">
-                            {!request.grsSubmitted && (
-                              <Button size="sm" variant="outline">Mark as Submitted</Button>
-                            )}
-                            <Link href={`/messages/${request.id}`}>
-                              <Button size="sm">View Details</Button>
-                            </Link>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <Check className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <h3 className="text-lg font-medium text-gray-900">No accepted requests</h3>
-                    <p className="text-gray-500 mt-1">No swaps currently in progress</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <Button variant="outline" className="w-full">
+                Manage Swap Requests
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
-          <TabsContent value="completed" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Completed Requests</CardTitle>
-                <CardDescription>Successfully processed swap requests</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {completedRequests.length > 0 ? (
-                  <div className="space-y-4">
-                    {completedRequests.map(request => {
-                      const requesterShift = (request as any).requesterShift;
-                      return (
-                        <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
-                          <div>
-                            <div className="flex items-center">
-                              <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                              <span className="font-medium">
-                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
-                              </span>
-                              <span className="text-gray-500 text-sm ml-2">
-                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-sm text-gray-500">
-                              Completed on {request.updatedAt ? format(new Date(request.updatedAt), 'MMM d, yyyy') : 'Unknown'}
-                            </div>
-                          </div>
-                          <Link href={`/messages/${request.id}`}>
-                            <Button size="sm" variant="outline">View Details</Button>
-                          </Link>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <CheckCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <h3 className="text-lg font-medium text-gray-900">No completed requests</h3>
-                    <p className="text-gray-500 mt-1">You haven't completed any swaps yet</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+
       </div>
 
       {/* Hub Selection Modal */}
