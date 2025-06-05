@@ -22,6 +22,7 @@ interface SwapContextType {
   isLoadingMessages: boolean;
   sendMessage: (swapRequestId: number, content: string) => Promise<void>;
   markMessageAsRead: (messageId: number) => Promise<void>;
+  markSwapAgreed: (swapRequestId: number) => Promise<void>;
   refreshSwapRequests: () => void;
   refreshMessages: () => void;
 }
@@ -154,6 +155,28 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
       queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
     }
   });
+
+  // Mark swap as agreed mutation
+  const markSwapAgreedMutation = useMutation({
+    mutationFn: async (swapRequestId: number) => {
+      const res = await apiRequest('POST', `/api/swap-requests/${swapRequestId}/agree`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      toast({
+        title: "Deal agreed",
+        description: "You have agreed to this swap deal.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to agree to deal",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
   
   // Create a new swap request
   const createSwapRequest = async (data: Omit<InsertSwapRequest, 'requesterId'>) => {
@@ -179,6 +202,11 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
   const markMessageAsRead = async (messageId: number) => {
     await markMessageAsReadMutation.mutateAsync(messageId);
   };
+
+  // Mark swap as agreed
+  const markSwapAgreed = async (swapRequestId: number) => {
+    await markSwapAgreedMutation.mutateAsync(swapRequestId);
+  };
   
   return (
     <SwapContext.Provider
@@ -194,6 +222,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
         isLoadingMessages,
         sendMessage,
         markMessageAsRead,
+        markSwapAgreed,
         refreshSwapRequests: () => { refreshSwapRequests(); },
         refreshMessages: () => { refreshMessages(); }
       }}

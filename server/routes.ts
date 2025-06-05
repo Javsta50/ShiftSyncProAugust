@@ -836,6 +836,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mark deal as agreed
+  app.post("/api/swap-requests/:id/agree", requireAuth, async (req, res) => {
+    try {
+      const swapRequestId = parseInt(req.params.id);
+      
+      // Check if swap request exists and user is part of it
+      const swapRequest = await storage.getSwapRequest(swapRequestId);
+      if (!swapRequest) {
+        return res.status(404).json({ message: "Swap request not found" });
+      }
+      
+      if (swapRequest.requesterId !== req.session.userId && 
+          swapRequest.responderId !== req.session.userId) {
+        return res.status(403).json({ message: "You are not part of this swap request" });
+      }
+      
+      const updatedSwapRequest = await storage.markSwapAgreed(swapRequestId, req.session.userId!);
+      if (!updatedSwapRequest) {
+        return res.status(400).json({ message: "Failed to mark swap as agreed" });
+      }
+      
+      res.status(200).json(updatedSwapRequest);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark swap as agreed" });
+    }
+  });
+
   // Message routes
   app.get("/api/messages/:swapRequestId", requireAuth, async (req, res) => {
     try {

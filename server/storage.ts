@@ -285,6 +285,37 @@ export class MemStorage implements IStorage {
     return updatedSwapRequest;
   }
 
+  async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+    const swapRequest = this.swapRequests.get(swapRequestId);
+    if (!swapRequest) return undefined;
+
+    const now = new Date();
+    let updateData: any = { updatedAt: now };
+
+    // Check if user is requester or responder and set appropriate agreed field
+    if (swapRequest.requesterId === userId) {
+      updateData.requesterAgreed = true;
+      updateData.requesterAgreedAt = now;
+    } else if (swapRequest.responderId === userId) {
+      updateData.responderAgreed = true;
+      updateData.responderAgreedAt = now;
+    } else {
+      return undefined; // User is not part of this swap
+    }
+
+    const updatedSwapRequest = { ...swapRequest, ...updateData };
+    this.swapRequests.set(swapRequestId, updatedSwapRequest);
+
+    // If both users have agreed, mark the swap as completed
+    if (updatedSwapRequest.requesterAgreed && updatedSwapRequest.responderAgreed) {
+      const finalSwapRequest = { ...updatedSwapRequest, status: 'completed' as const, updatedAt: now };
+      this.swapRequests.set(swapRequestId, finalSwapRequest);
+      return finalSwapRequest;
+    }
+
+    return updatedSwapRequest;
+  }
+
   // Message methods
   async getMessage(id: number): Promise<Message | undefined> {
     return this.messages.get(id);

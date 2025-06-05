@@ -8,7 +8,7 @@ import { useSwaps } from "@/hooks/use-swaps";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Check, CheckCheck } from "lucide-react";
+import { Send, Check, CheckCheck, Handshake } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SwapMessagesProps {
@@ -25,11 +25,12 @@ export function SwapMessages({
   responderUser 
 }: SwapMessagesProps) {
   const { user } = useAuth();
-  const { sendMessage, markMessageAsRead } = useSwaps();
+  const { sendMessage, markMessageAsRead, markSwapAgreed } = useSwaps();
   const { toast } = useToast();
   
   const [messageText, setMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isAgreeing, setIsAgreeing] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   // Initialize chat context
