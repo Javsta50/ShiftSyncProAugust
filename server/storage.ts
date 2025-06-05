@@ -41,6 +41,7 @@ export interface IStorage {
   getSwapRequestsByUserId(userId: number): Promise<SwapRequest[]>;
   createSwapRequest(swapRequest: InsertSwapRequest): Promise<SwapRequest>;
   updateSwapRequest(id: number, swapRequest: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined>;
+  markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   
   // Message methods
   getMessage(id: number): Promise<Message | undefined>;

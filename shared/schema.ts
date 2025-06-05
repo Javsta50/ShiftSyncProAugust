@@ -76,6 +76,10 @@ export const swapRequests = pgTable("swap_requests", {
   updatedAt: timestamp("updated_at"),
   grsSubmitted: boolean("grs_submitted").default(false),
   grsApproved: boolean("grs_approved").default(false),
+  requesterAgreed: boolean("requester_agreed").default(false),
+  responderAgreed: boolean("responder_agreed").default(false),
+  requesterAgreedAt: timestamp("requester_agreed_at"),
+  responderAgreedAt: timestamp("responder_agreed_at"),
 });
 
 // Messages table

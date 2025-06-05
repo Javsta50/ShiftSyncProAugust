@@ -274,6 +274,48 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+    // First get the swap request to check if user is requester or responder
+    const swapRequest = await this.getSwapRequest(swapRequestId);
+    if (!swapRequest) {
+      return undefined;
+    }
+
+    const now = new Date();
+    let updateData: any = { updatedAt: now };
+
+    // Check if user is requester or responder and set appropriate agreed field
+    if (swapRequest.requesterId === userId) {
+      updateData.requesterAgreed = true;
+      updateData.requesterAgreedAt = now;
+    } else if (swapRequest.responderId === userId) {
+      updateData.responderAgreed = true;
+      updateData.responderAgreedAt = now;
+    } else {
+      return undefined; // User is not part of this swap
+    }
+
+    const result = await db
+      .update(swapRequests)
+      .set(updateData)
+      .where(eq(swapRequests.id, swapRequestId))
+      .returning();
+
+    const updatedSwap = result[0];
+
+    // If both users have agreed, mark the swap as completed
+    if (updatedSwap && updatedSwap.requesterAgreed && updatedSwap.responderAgreed) {
+      const finalResult = await db
+        .update(swapRequests)
+        .set({ status: 'completed', updatedAt: now })
+        .where(eq(swapRequests.id, swapRequestId))
+        .returning();
+      return finalResult[0];
+    }
+
+    return updatedSwap;
+  }
+
   // Message methods
   async getMessage(id: number): Promise<Message | undefined> {
     const result = await db.select().from(messages).where(eq(messages.id, id));
