@@ -127,7 +127,7 @@ export default function ClinicianListing({
               username: userData.username || '',
               clinicalGrade: (userData.clinicalGrade as "student_paramedic" | "technician" | "paramedic") || 'paramedic',
               hub: userData.hub || '',
-              swapUrgency: (userData.swapUrgency as "urgent" | "normal" | "none") || 'none',
+              swapUrgency: (userData.swapUrgency === "normal" ? "none" : userData.swapUrgency as "urgent" | "none" | "not_available") || 'none',
               activelySeekingSwaps: !!userData.activelySeekingSwaps,
               createdAt: userData.createdAt ? new Date(userData.createdAt) : new Date(),
               password: '', // Required by User type but not used here

@@ -63,7 +63,7 @@ const profileFormSchema = z.object({
     required_error: "Please select a clinical grade",
   }),
   activelySeekingSwaps: z.boolean().default(false),
-  swapUrgency: z.enum(["urgent", "normal", "none"], {
+  swapUrgency: z.enum(["urgent", "none", "not_available"], {
     required_error: "Please select swap urgency level",
   }).default("none"),
   experience: z.string().optional(),
@@ -103,7 +103,7 @@ export default function ProfilePage() {
     paramedicBase: user?.paramedicBase || "",
     clinicalGrade: user?.clinicalGrade || "paramedic",
     activelySeekingSwaps: user?.activelySeekingSwaps || false,
-    swapUrgency: user?.swapUrgency || "none",
+    swapUrgency: (user?.swapUrgency === "urgent" || user?.swapUrgency === "not_available" ? user.swapUrgency : "none"),
     experience: user?.experience || "",
     paramedicId: user?.paramedicId || "",
   };
@@ -366,20 +366,7 @@ export default function ProfilePage() {
                               </div>
                             </FormItem>
                             
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="normal" />
-                              </FormControl>
-                              <div className="space-y-1">
-                                <FormLabel className="flex items-center">
-                                  <div className="w-3 h-3 rounded-full bg-orange-400 mr-2"></div>
-                                  <span>Normal - Open to Swap Requests</span>
-                                </FormLabel>
-                                <FormDescription className="pl-5">
-                                  Open to considering swap requests but not actively seeking them
-                                </FormDescription>
-                              </div>
-                            </FormItem>
+
                             
                             <FormItem className="flex items-center space-x-3 space-y-0">
                               <FormControl>
@@ -412,7 +399,7 @@ export default function ProfilePage() {
                             checked={form.getValues().swapUrgency !== "none"}
                             onCheckedChange={(checked) => {
                               field.onChange(checked);
-                              form.setValue("swapUrgency", checked ? "normal" : "none");
+                              form.setValue("swapUrgency", checked ? "urgent" : "none");
                             }}
                           />
                         </FormControl>
