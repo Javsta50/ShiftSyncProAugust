@@ -53,7 +53,7 @@ function DashboardContent() {
           <p className="text-gray-600">Here's an overview of your upcoming shifts and swap requests</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Upcoming Shifts Card */}
           <Card>
             <CardHeader className="pb-2">
@@ -160,34 +160,10 @@ function DashboardContent() {
             </CardContent>
           </Card>
 
-          {/* Quick Actions Card */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg">Quick Actions</CardTitle>
-              <CardDescription>Common tasks and tools</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Button className="w-full flex justify-start" variant="outline">
-                <CalendarIcon className="h-4 w-4 mr-2" />
-                Add New Shift
-              </Button>
-              <Button className="w-full flex justify-start" variant="outline">
-                <Clock className="h-4 w-4 mr-2" />
-                Update Availability
-              </Button>
-              <Button className="w-full flex justify-start" variant="outline">
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Request New Swap
-              </Button>
-              <Button className="w-full flex justify-start" variant="outline">
-                <MessageSquare className="h-4 w-4 mr-2" />
-                View Messages
-              </Button>
-            </CardContent>
-          </Card>
+
 
           {/* Notifications Card */}
-          <Card className="md:col-span-2 lg:col-span-3">
+          <Card className="md:col-span-2">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg">Notifications & Alerts</CardTitle>
             </CardHeader>
