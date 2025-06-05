@@ -224,17 +224,17 @@ function SwapRequestsContent() {
                 {swapRequests.length > 0 ? (
                   <div className="space-y-4">
                     {swapRequests.map(request => {
-                      const shift = shifts.find(s => s.id === request.requesterShiftId);
+                      const requesterShift = (request as any).requesterShift;
                       return (
                         <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
                           <div>
                             <div className="flex items-center">
                               <Calendar className="h-4 w-4 text-gray-500 mr-2" />
                               <span className="font-medium">
-                                {shift ? format(new Date(shift.date), 'MMM d, yyyy') : 'Unknown date'}
+                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
                               </span>
                               <span className="text-gray-500 text-sm ml-2">
-                                {shift?.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
                               </span>
                             </div>
                             <div className="mt-1 text-sm text-gray-500">
@@ -277,17 +277,17 @@ function SwapRequestsContent() {
                 {pendingRequests.length > 0 ? (
                   <div className="space-y-4">
                     {pendingRequests.map(request => {
-                      const shift = shifts.find(s => s.id === request.requesterShiftId);
+                      const requesterShift = (request as any).requesterShift;
                       return (
                         <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
                           <div>
                             <div className="flex items-center">
                               <Calendar className="h-4 w-4 text-gray-500 mr-2" />
                               <span className="font-medium">
-                                {shift ? format(new Date(shift.date), 'MMM d, yyyy') : 'Unknown date'}
+                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
                               </span>
                               <span className="text-gray-500 text-sm ml-2">
-                                {shift?.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
                               </span>
                             </div>
                             <div className="mt-1 text-sm text-gray-500">
@@ -322,17 +322,17 @@ function SwapRequestsContent() {
                 {acceptedRequests.length > 0 ? (
                   <div className="space-y-4">
                     {acceptedRequests.map(request => {
-                      const shift = shifts.find(s => s.id === request.requesterShiftId);
+                      const requesterShift = (request as any).requesterShift;
                       return (
                         <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
                           <div>
                             <div className="flex items-center">
                               <Calendar className="h-4 w-4 text-gray-500 mr-2" />
                               <span className="font-medium">
-                                {shift ? format(new Date(shift.date), 'MMM d, yyyy') : 'Unknown date'}
+                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
                               </span>
                               <span className="text-gray-500 text-sm ml-2">
-                                {shift?.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
                               </span>
                             </div>
                             <div className="mt-1 text-sm text-gray-500">
@@ -372,17 +372,17 @@ function SwapRequestsContent() {
                 {completedRequests.length > 0 ? (
                   <div className="space-y-4">
                     {completedRequests.map(request => {
-                      const shift = shifts.find(s => s.id === request.requesterShiftId);
+                      const requesterShift = (request as any).requesterShift;
                       return (
                         <div key={request.id} className="flex justify-between items-center border p-4 rounded-md hover:bg-gray-50">
                           <div>
                             <div className="flex items-center">
                               <Calendar className="h-4 w-4 text-gray-500 mr-2" />
                               <span className="font-medium">
-                                {shift ? format(new Date(shift.date), 'MMM d, yyyy') : 'Unknown date'}
+                                {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
                               </span>
                               <span className="text-gray-500 text-sm ml-2">
-                                {shift?.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                                {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
                               </span>
                             </div>
                             <div className="mt-1 text-sm text-gray-500">
