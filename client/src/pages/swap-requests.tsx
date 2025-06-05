@@ -24,6 +24,7 @@ import { format } from "date-fns";
 import { SwapFinder } from "@/components/swaps/swap-finder";
 import { SwapStatus } from "@/components/swaps/swap-status";
 import { SwapMessages } from "@/components/swaps/swap-messages";
+import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
 
 
 // Wrapper component to provide context
@@ -243,6 +244,14 @@ function SwapRequestsContent() {
                       </div>
                       <div className="flex items-center space-x-2">
                         {getStatusBadge(request.status)}
+                        {request.requesterId === user?.id && (
+                          <DeleteSwapRequestDialog 
+                            swapRequest={request} 
+                            variant="ghost" 
+                            size="sm"
+                            className="h-8 px-2 text-xs"
+                          />
+                        )}
                         <Link href={`/messages/${request.id}`}>
                           <Button variant="ghost" size="icon" className="h-8 w-8">
                             <ChevronRight className="h-3 w-3" />

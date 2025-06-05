@@ -13,6 +13,7 @@ import { format } from "date-fns";
 import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
 import { ChevronLeft, MessageSquare, Calendar, User, Clock } from "lucide-react";
+import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
 
 export default function Messages() {
   return (

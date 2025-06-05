@@ -201,6 +201,30 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
       });
     }
   });
+
+  // Delete swap request mutation
+  const deleteSwapRequestMutation = useMutation({
+    mutationFn: async (swapRequestId: number) => {
+      const res = await apiRequest('DELETE', `/api/swap-requests/${swapRequestId}`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
+      setSelectedSwapRequest(null);
+      toast({
+        title: "Request deleted",
+        description: "The swap request and all conversations have been deleted.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete request",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
   
   // Create a new swap request
   const createSwapRequest = async (data: Omit<InsertSwapRequest, 'requesterId'>) => {
@@ -236,6 +260,11 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
   const markSwapUnAgreed = async (swapRequestId: number) => {
     await markSwapUnAgreedMutation.mutateAsync(swapRequestId);
   };
+
+  // Delete swap request
+  const deleteSwapRequest = async (swapRequestId: number) => {
+    await deleteSwapRequestMutation.mutateAsync(swapRequestId);
+  };
   
   return (
     <SwapContext.Provider
@@ -246,6 +275,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
         setSelectedSwapRequest,
         createSwapRequest,
         updateSwapRequest,
+        deleteSwapRequest,
         findPotentialSwaps,
         messages,
         isLoadingMessages,
