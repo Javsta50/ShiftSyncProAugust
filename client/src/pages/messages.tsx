@@ -131,7 +131,7 @@ function MessagesContent() {
                   <CardContent className="space-y-4">
                     <div>
                       <h3 className="text-sm font-medium text-gray-500">Status</h3>
-                      <p className="mt-1">{getStatusBadge(selectedSwapRequest.status)}</p>
+                      <div className="mt-1">{getStatusBadge(selectedSwapRequest.status)}</div>
                     </div>
                     
                     <Separator />
@@ -224,24 +224,34 @@ function MessagesContent() {
                     <Separator />
                     
                     <div>
-                      <h3 className="text-sm font-medium text-gray-500">GRS Status</h3>
+                      <h3 className="text-sm font-medium text-gray-500">Deal Agreement</h3>
                       <div className="mt-2 space-y-2">
                         <div className="flex items-center text-sm">
-                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.grsSubmitted ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                          <span>Submitted to GRS</span>
+                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.requesterAgreed ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                          <span>
+                            {selectedSwapRequest.requesterId === user?.id 
+                              ? "You agreed" 
+                              : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'} agreed`}
+                          </span>
                         </div>
                         <div className="flex items-center text-sm">
-                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.grsApproved ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                          <span>Approved by management</span>
+                          <div className={`w-4 h-4 rounded-full mr-2 ${selectedSwapRequest.responderAgreed ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                          <span>
+                            {selectedSwapRequest.responderId === user?.id 
+                              ? "You agreed" 
+                              : `${(selectedSwapRequest as any).responderUser?.firstName || 'Responder'} agreed`}
+                          </span>
                         </div>
+                        {selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed && (
+                          <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md">
+                            <div className="flex items-center text-sm text-green-800">
+                              <div className="w-4 h-4 rounded-full bg-green-500 mr-2"></div>
+                              <span className="font-medium">Deal completed!</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
-                    
-                    {selectedSwapRequest.status === "accepted" && !selectedSwapRequest.grsSubmitted && (
-                      <Button className="w-full mt-4">
-                        Mark as Submitted to GRS
-                      </Button>
-                    )}
                   </CardContent>
                 </Card>
               </div>
