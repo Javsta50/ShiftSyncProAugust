@@ -235,7 +235,7 @@ export function ShiftEditor({
             </Select>
           </div>
           
-          {(formState.shiftType === 'day' || formState.shiftType === 'night') && (
+          {(formState.shiftType === 'day' || formState.shiftType === 'night' || formState.shiftType === 'seeking_coverage') && (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">

@@ -19,13 +19,15 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
         return "bg-green-100 text-green-800"; // Green for day shifts
       case "night":
         return "bg-red-100 text-red-800"; // Red for night shifts
+      case "seeking_coverage":
+        return "bg-yellow-100 text-yellow-800"; // Yellow for seeking coverage
       case "rest_day":
         // Purple for rest days with shift interest, blue for regular rest days
         return shift.restDayShiftInterest 
           ? "bg-purple-100 text-purple-800" 
           : "bg-blue-100 text-blue-800";
       case "annual_leave":
-        return "bg-yellow-100 text-yellow-800"; // Yellow for annual leave
+        return "bg-orange-100 text-orange-800"; // Orange for annual leave
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -37,13 +39,15 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
         return <span className="w-2 h-2 rounded-full bg-green-500 mr-1"></span>; // Green for day shifts
       case "night":
         return <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>; // Red for night shifts
+      case "seeking_coverage":
+        return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for seeking coverage
       case "rest_day":
         // Purple for rest days with shift interest, blue for regular rest days
         return shift.restDayShiftInterest 
           ? <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>
           : <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>;
       case "annual_leave":
-        return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for annual leave
+        return <span className="w-2 h-2 rounded-full bg-orange-500 mr-1"></span>; // Orange for annual leave
       default:
         return <span className="w-2 h-2 rounded-full bg-gray-500 mr-1"></span>;
     }
@@ -59,6 +63,10 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
         return shift.startTime && shift.endTime 
           ? `${shift.startTime}-${shift.endTime} Night Shift`
           : `18:00-06:00 Night Shift`;
+      case "seeking_coverage":
+        return shift.startTime && shift.endTime 
+          ? `${shift.startTime}-${shift.endTime} Seeking Coverage`
+          : `Seeking Coverage`;
       case "rest_day":
         return shift.restDayShiftInterest ? "Rest Day Shift Interest" : "Rest Day";
       case "annual_leave":
