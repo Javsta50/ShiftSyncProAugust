@@ -149,10 +149,7 @@ export default function CalendarView() {
               <Filter className="h-4 w-4 mr-1" />
               Filters
             </Button>
-            <Button variant="outline" size="sm">
-              <Settings className="h-4 w-4 mr-1" />
-              Settings
-            </Button>
+
             <Button size="sm">
               <Calendar className="h-4 w-4 mr-1" />
               View Month
