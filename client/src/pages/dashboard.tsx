@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { format, addDays, isSameDay } from "date-fns";
-import { Calendar as CalendarIcon, RefreshCw, MessageSquare, Clock, AlertTriangle } from "lucide-react";
+import { Calendar as CalendarIcon, RefreshCw, MessageSquare, Clock, AlertTriangle, Users, MapPin, Search } from "lucide-react";
 
 export default function Dashboard() {
   return (
@@ -160,7 +160,54 @@ function DashboardContent() {
             </CardContent>
           </Card>
 
-
+          {/* Browse by Hub Card */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center">
+                <Users className="h-5 w-5 mr-2 text-primary-500" />
+                Browse by Hub
+              </CardTitle>
+              <CardDescription>Find colleagues and create swap requests</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <Link href="/swap-requests">
+                    <Button variant="outline" size="sm" className="w-full text-xs">
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Willenhall
+                    </Button>
+                  </Link>
+                  <Link href="/swap-requests">
+                    <Button variant="outline" size="sm" className="w-full text-xs">
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Coventry
+                    </Button>
+                  </Link>
+                  <Link href="/swap-requests">
+                    <Button variant="outline" size="sm" className="w-full text-xs">
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Dudley
+                    </Button>
+                  </Link>
+                  <Link href="/swap-requests">
+                    <Button variant="outline" size="sm" className="w-full text-xs">
+                      <MapPin className="h-3 w-3 mr-1" />
+                      Erdington
+                    </Button>
+                  </Link>
+                </div>
+                <div className="text-center">
+                  <Link href="/swap-requests">
+                    <Button className="w-full">
+                      <Search className="h-4 w-4 mr-2" />
+                      Browse All Hubs
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Notifications Card */}
           <Card className="md:col-span-2">
