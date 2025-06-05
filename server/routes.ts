@@ -496,6 +496,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
 
 
+  // API endpoint to get all shifts with "seeking_coverage" type from all users
+  app.get("/api/shifts/seeking-coverage", requireAuth, async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      
+      // Get all users to fetch their seeking coverage shifts
+      const allUsers = await storage.getUsersByHub("", req.session.userId!);
+      const seekingCoverageShifts = [];
+      
+      for (const user of allUsers) {
+        let shifts;
+        if (startDate && endDate) {
+          shifts = await storage.getShiftsByUserIdAndDateRange(
+            user.id,
+            new Date(startDate as string),
+            new Date(endDate as string)
+          );
+        } else {
+          shifts = await storage.getShiftsByUserId(user.id);
+        }
+        
+        // Filter for seeking_coverage shifts
+        const coverageShifts = shifts.filter(shift => 
+          shift.shiftType === "seeking_coverage" && 
+          new Date(shift.date) > new Date() // Only future shifts
+        );
+        
+        // Add user info to each shift
+        for (const shift of coverageShifts) {
+          seekingCoverageShifts.push({
+            ...shift,
+            user: {
+              id: user.id,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              paramedicId: user.paramedicId,
+              clinicalGrade: user.clinicalGrade,
+              hub: user.hub
+            }
+          });
+        }
+      }
+      
+      // Sort by date
+      seekingCoverageShifts.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      
+      res.status(200).json(seekingCoverageShifts);
+    } catch (error) {
+      console.error("Error fetching seeking coverage shifts:", error);
+      res.status(500).json({ message: "Failed to fetch seeking coverage shifts" });
+    }
+  });
+
   // API endpoint for users by hub with their rest days - using REAL DATABASE users
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {

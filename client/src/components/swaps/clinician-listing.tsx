@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
+import CoverageRequired from "./coverage-required";
 import { format, isSameDay, isWithinInterval, parseISO, addDays } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
@@ -438,6 +439,11 @@ export default function ClinicianListing({
               </div>
             </div>
           </div>
+        </div>
+        
+        {/* Coverage Required Section */}
+        <div className="px-6 pb-4">
+          <CoverageRequired dateRange={dateRange} />
         </div>
         
         <CardContent>
