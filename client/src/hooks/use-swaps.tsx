@@ -17,6 +17,7 @@ interface SwapContextType {
   setSelectedSwapRequest: (swapRequest: SwapRequest | null) => void;
   createSwapRequest: (data: Omit<InsertSwapRequest, 'requesterId'>) => Promise<void>;
   updateSwapRequest: (id: number, data: Partial<InsertSwapRequest>) => Promise<void>;
+  deleteSwapRequest: (id: number) => Promise<void>;
   findPotentialSwaps: (shiftId: number) => Promise<SwapMatch[]>;
   messages: Message[];
   isLoadingMessages: boolean;

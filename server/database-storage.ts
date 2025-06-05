@@ -274,6 +274,21 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async deleteSwapRequest(id: number): Promise<boolean> {
+    try {
+      // First delete all messages associated with this swap request
+      await db.delete(messages).where(eq(messages.swapRequestId, id));
+      
+      // Then delete the swap request itself
+      const result = await db.delete(swapRequests).where(eq(swapRequests.id, id)).returning();
+      
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting swap request:", error);
+      return false;
+    }
+  }
+
   async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
     // First get the swap request to check if user is requester or responder
     const swapRequest = await this.getSwapRequest(swapRequestId);

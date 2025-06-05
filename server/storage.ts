@@ -41,6 +41,7 @@ export interface IStorage {
   getSwapRequestsByUserId(userId: number): Promise<SwapRequest[]>;
   createSwapRequest(swapRequest: InsertSwapRequest): Promise<SwapRequest>;
   updateSwapRequest(id: number, swapRequest: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined>;
+  deleteSwapRequest(id: number): Promise<boolean>;
   markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   
@@ -284,6 +285,20 @@ export class MemStorage implements IStorage {
     };
     this.swapRequests.set(id, updatedSwapRequest);
     return updatedSwapRequest;
+  }
+
+  async deleteSwapRequest(id: number): Promise<boolean> {
+    // First delete all messages associated with this swap request
+    const messagesToDelete = Array.from(this.messages.values()).filter(
+      message => message.swapRequestId === id
+    );
+    
+    messagesToDelete.forEach(message => {
+      this.messages.delete(message.id);
+    });
+    
+    // Then delete the swap request itself
+    return this.swapRequests.delete(id);
   }
 
   async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {

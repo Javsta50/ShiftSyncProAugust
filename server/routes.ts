@@ -890,6 +890,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete swap request
+  app.delete("/api/swap-requests/:id", requireAuth, async (req, res) => {
+    try {
+      const swapRequestId = parseInt(req.params.id);
+      
+      // Check if swap request exists and user is part of it
+      const swapRequest = await storage.getSwapRequest(swapRequestId);
+      if (!swapRequest) {
+        return res.status(404).json({ message: "Swap request not found" });
+      }
+      
+      // Only allow the requester to delete the swap request
+      if (swapRequest.requesterId !== req.session.userId) {
+        return res.status(403).json({ message: "Only the requester can delete a swap request" });
+      }
+      
+      const deleted = await storage.deleteSwapRequest(swapRequestId);
+      if (!deleted) {
+        return res.status(400).json({ message: "Failed to delete swap request" });
+      }
+      
+      res.status(200).json({ message: "Swap request and conversation deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting swap request:", error);
+      res.status(500).json({ message: "Failed to delete swap request" });
+    }
+  });
+
   // Message routes
   app.get("/api/messages/:swapRequestId", requireAuth, async (req, res) => {
     try {
