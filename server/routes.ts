@@ -822,59 +822,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // API endpoint to sync rest days from shifts to availability
-  app.post("/api/sync-rest-days", requireAuth, async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      
-      // Get all shifts for the user that are rest days
-      const allShifts = await storage.getShiftsByUserId(userId);
-      const restDayShifts = allShifts.filter(shift => shift.shiftType === "rest_day");
-      
-      console.log(`Found ${restDayShifts.length} rest day shifts for user ${userId}`);
-      
-      // For each rest day shift, create or update availability record
-      const syncedRestDays = [];
-      
-      for (const restShift of restDayShifts) {
-        // Check if availability record already exists for this date
-        const existingAvailability = await storage.getAvailabilityByUserIdAndDateRange(
-          userId, 
-          restShift.date, 
-          restShift.date
-        );
-        
-        if (existingAvailability.length === 0) {
-          // Create new availability record with "rest" status
-          const newAvailability = await storage.createAvailability({
-            userId: userId,
-            date: restShift.date,
-            status: "rest"
-          });
-          syncedRestDays.push(newAvailability);
-          console.log(`Created availability record for rest day: ${restShift.date.toDateString()}`);
-        } else {
-          // Update existing record to "rest" status
-          const updatedAvailability = await storage.updateAvailability(
-            existingAvailability[0].id,
-            { status: "rest" }
-          );
-          if (updatedAvailability) {
-            syncedRestDays.push(updatedAvailability);
-            console.log(`Updated availability record for rest day: ${restShift.date.toDateString()}`);
-          }
-        }
-      }
-      
-      res.status(200).json({
-        message: `Synced ${syncedRestDays.length} rest days to availability`,
-        syncedRestDays: syncedRestDays
-      });
-    } catch (error) {
-      console.error("Error syncing rest days:", error);
-      res.status(500).json({ message: "Failed to sync rest days" });
-    }
-  });
+
 
   app.post("/api/messages", requireAuth, async (req, res) => {
     try {
