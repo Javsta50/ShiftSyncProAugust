@@ -154,7 +154,16 @@ function MessagesContent() {
                     Request #{selectedSwapRequest.id} • Created {selectedSwapRequest.createdAt ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') : 'Unknown date'}
                   </p>
                 </div>
-                {getStatusBadge(selectedSwapRequest.status)}
+                <div className="flex items-center gap-2">
+                  {getStatusBadge(selectedSwapRequest.status)}
+                  {selectedSwapRequest.requesterId === user?.id && (
+                    <DeleteSwapRequestDialog 
+                      swapRequest={selectedSwapRequest} 
+                      variant="outline" 
+                      size="sm"
+                    />
+                  )}
+                </div>
               </div>
             </div>
 
@@ -459,6 +468,16 @@ function MessagesContent() {
                               </div>
                             </div>
                           </div>
+                          {request.requesterId === user?.id && (
+                            <div className="ml-2" onClick={(e) => e.stopPropagation()}>
+                              <DeleteSwapRequestDialog 
+                                swapRequest={request} 
+                                variant="ghost" 
+                                size="sm"
+                                className="h-8 px-2"
+                              />
+                            </div>
+                          )}
                         </a>
                       </Link>
                     ))}
