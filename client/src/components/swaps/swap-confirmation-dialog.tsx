@@ -5,6 +5,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useCalendar } from "@/hooks/use-calendar";
 
 import { 
   Dialog, 
@@ -15,6 +16,8 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface SwapConfirmationDialogProps {
   isOpen: boolean;
@@ -35,27 +38,45 @@ export function SwapConfirmationDialog({
 }: SwapConfirmationDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { shifts } = useCalendar();
   const [, setLocation] = useLocation();
-  const [step, setStep] = useState<"initial" | "message">("initial");
+  const [step, setStep] = useState<"selectShift" | "confirm" | "message">("selectShift");
+  const [selectedMyShift, setSelectedMyShift] = useState<string>("");
   const [isSending, setIsSending] = useState(false);
 
+  // Get user's swappable shifts (future shifts that aren't protected)
+  const swappableShifts = shifts.filter(shift => 
+    shift.userId === user?.id &&
+    !shift.isProtected && 
+    new Date(shift.date) > new Date() &&
+    shift.shiftType !== "rest_day" &&
+    shift.shiftType !== "annual_leave"
+  );
+
   const handleConnect = () => {
-    setStep("message");
+    if (step === "selectShift" && selectedMyShift) {
+      setStep("confirm");
+    } else if (step === "confirm") {
+      setStep("message");
+    }
   };
 
   const handleClose = () => {
-    setStep("initial");
+    setStep("selectShift");
+    setSelectedMyShift("");
     onClose();
   };
 
   const handleSendMessage = async () => {
-    if (!selectedUser || !shiftId || !selectedRestDay || !user) return;
+    if (!selectedUser || !selectedMyShift || !selectedRestDay || !user) return;
     
     setIsSending(true);
     try {
-      // First create a swap request
+      const myShiftId = parseInt(selectedMyShift);
+      
+      // First create a swap request using the user's selected shift
       const swapRequestResponse = await apiRequest("POST", "/api/swap-requests", {
-        requesterShiftId: shiftId,
+        requesterShiftId: myShiftId,
         responderId: selectedUser.id,
         responderAvailabilityId: restDayAvailability?.id || null
       });
@@ -66,11 +87,15 @@ export function SwapConfirmationDialog({
       
       const swapRequest = await swapRequestResponse.json();
       
+      // Get the selected shift details for the message
+      const myShift = swappableShifts.find(s => s.id === myShiftId);
+      const myShiftDate = myShift ? format(new Date(myShift.date), 'EEEE, MMMM do, yyyy') : "";
+      const restDayDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
+      
       // Create the pre-filled message with specific details
-      const formattedDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
       const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well. 
 
-I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${formattedDate}, and I saw you're potentially available to work a swap that date. I see that you urgently need to get a shift covered on a date which I am free and willing to cover that for you! 
+I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate}, and I saw you're potentially available to work a swap that date. I see that you urgently need to get a shift covered on ${restDayDate} which I am free and willing to cover that for you! 
 
 Let me know and we can arrange this swap.`;
       
@@ -108,22 +133,73 @@ Let me know and we can arrange this swap.`;
     }
   };
 
+  const getStepTitle = () => {
+    switch (step) {
+      case "selectShift":
+        return "Select Your Shift to Swap";
+      case "confirm":
+        return "Confirm Rest Day Selection";
+      case "message":
+        return "Request Swap with Clinician";
+      default:
+        return "Request Swap";
+    }
+  };
+
+  const getStepDescription = () => {
+    switch (step) {
+      case "selectShift":
+        return `Choose which of your shifts you'd like to swap with ${selectedUser?.firstName}`;
+      case "confirm":
+        return `You've selected ${selectedUser?.firstName}'s rest day for a potential swap`;
+      case "message":
+        return `You're requesting to swap with ${selectedUser?.firstName}'s rest day`;
+      default:
+        return "";
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {step === "initial" ? "Confirm Rest Day Selection" : "Request Swap with Clinician"}
-          </DialogTitle>
-          <DialogDescription>
-            {step === "initial" 
-              ? `You've selected ${selectedUser?.firstName}'s rest day for a potential swap` 
-              : `You're requesting to swap with ${selectedUser?.firstName}'s rest day`}
-          </DialogDescription>
+          <DialogTitle>{getStepTitle()}</DialogTitle>
+          <DialogDescription>{getStepDescription()}</DialogDescription>
         </DialogHeader>
         
         <div className="mt-4">
-          {selectedRestDay && (
+          {step === "selectShift" && (
+            <div className="space-y-4">
+              <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
+                <div className="font-medium text-blue-800">Their Available Rest Day:</div>
+                <div className="text-blue-700 mt-1">
+                  {selectedRestDay && format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy')}
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="shift-select">Select your shift to swap:</Label>
+                <Select value={selectedMyShift} onValueChange={setSelectedMyShift}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a shift to swap" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {swappableShifts.length === 0 ? (
+                      <SelectItem value="none" disabled>No swappable shifts available</SelectItem>
+                    ) : (
+                      swappableShifts.map((shift) => (
+                        <SelectItem key={shift.id} value={shift.id.toString()}>
+                          {format(new Date(shift.date), 'EEE, MMM d, yyyy')} - {shift.shiftType === "day" ? "Day" : "Night"} ({shift.location})
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+
+          {(step === "confirm" || step === "message") && selectedRestDay && (
             <div className="p-3 bg-green-50 rounded-md border border-green-200 mb-4">
               <div className="font-medium text-green-800">Selected Rest Day:</div>
               <div className="text-green-700 mt-1">
@@ -132,11 +208,13 @@ Let me know and we can arrange this swap.`;
             </div>
           )}
           
-          {step === "initial" ? (
+          {step === "confirm" && (
             <p className="text-sm text-gray-600">
               Would you like to proceed with requesting this rest day for a swap?
             </p>
-          ) : (
+          )}
+          
+          {step === "message" && (
             <p className="text-sm text-gray-600">
               Would you like to send a message to request this swap?
             </p>
@@ -148,11 +226,23 @@ Let me know and we can arrange this swap.`;
             No, Cancel
           </Button>
           
-          {step === "initial" ? (
+          {step === "selectShift" && (
+            <Button 
+              onClick={handleConnect} 
+              className="bg-green-600 hover:bg-green-700"
+              disabled={!selectedMyShift}
+            >
+              Next
+            </Button>
+          )}
+          
+          {step === "confirm" && (
             <Button onClick={handleConnect} className="bg-green-600 hover:bg-green-700">
               Yes, Connect
             </Button>
-          ) : (
+          )}
+          
+          {step === "message" && (
             <Button 
               onClick={handleSendMessage} 
               className="bg-green-600 hover:bg-green-700"
