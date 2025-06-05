@@ -128,7 +128,7 @@ export function ShiftEditor({
       let actualShiftType = formState.shiftType;
       let restDayShiftInterest = formState.restDayShiftInterest;
       
-      if (formState.shiftType === "rest_day_shift_interest") {
+      if ((formState.shiftType as string) === "rest_day_shift_interest") {
         actualShiftType = "rest_day";
         restDayShiftInterest = true;
       }

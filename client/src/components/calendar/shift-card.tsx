@@ -20,7 +20,10 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "night":
         return "bg-red-100 text-red-800"; // Red for night shifts
       case "rest_day":
-        return "bg-blue-100 text-blue-800"; // Light blue for rest days
+        // Purple for rest days with shift interest, blue for regular rest days
+        return shift.restDayShiftInterest 
+          ? "bg-purple-100 text-purple-800" 
+          : "bg-blue-100 text-blue-800";
       case "annual_leave":
         return "bg-yellow-100 text-yellow-800"; // Yellow for annual leave
       default:
@@ -35,7 +38,10 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "night":
         return <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>; // Red for night shifts
       case "rest_day":
-        return <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>; // Light blue for rest days
+        // Purple for rest days with shift interest, blue for regular rest days
+        return shift.restDayShiftInterest 
+          ? <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>
+          : <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>;
       case "annual_leave":
         return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for annual leave
       default:
@@ -54,7 +60,7 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
           ? `${shift.startTime}-${shift.endTime} Night Shift`
           : `18:00-06:00 Night Shift`;
       case "rest_day":
-        return "Rest Day";
+        return shift.restDayShiftInterest ? "Rest Day Shift Interest" : "Rest Day";
       case "annual_leave":
         return "A/L"; // Abbreviated as requested
       default:
