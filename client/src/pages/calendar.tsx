@@ -231,7 +231,7 @@ function CalendarPage() {
                 <div>
                   <p className="text-sm text-primary-700">
                     <span className="font-medium">Tip:</span> Use the "+" button on any day to manually add shifts to your calendar.
-                    Set rest days as available for swapping or mark specific days as protected.
+                    Import shifts from Excel files or manage your schedule directly on the calendar.
                   </p>
                 </div>
               </div>
@@ -243,8 +243,6 @@ function CalendarPage() {
           <TabsList>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="import">Import Excel</TabsTrigger>
-            <TabsTrigger value="availability">Availability</TabsTrigger>
-            <TabsTrigger value="protected-dates">Protected Dates</TabsTrigger>
           </TabsList>
           <TabsContent value="calendar" className="mt-4">
             <EditableCalendarView />
@@ -260,44 +258,6 @@ function CalendarPage() {
                   The system will automatically extract shift times from the "Shift" column and add them to your calendar.
                 </p>
                 <FileImport />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="availability" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Availability Settings</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-gray-600 mb-4">
-                  Indicate which days you're available to work for shift swaps.
-                </p>
-                <div className="bg-white p-6 rounded-lg border text-center">
-                  <p className="text-gray-500">Switch to the Calendar view and click on any day cell to toggle availability or add new shifts.</p>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="protected-dates" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Protected Dates</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-gray-600 mb-4">
-                  Mark specific dates as protected to prevent them from being available for shift swaps.
-                </p>
-                <div className="bg-white p-6 rounded-lg border text-center">
-                  <p className="text-gray-500">
-                    To mark days as protected, add a shift using the Calendar view and check the "Protected Date" option.
-                    Protected days include annual leave and other important dates.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                    <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Annual Leave</span>
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Rest Day</span>
-                    <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Day Shift</span>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </TabsContent>
