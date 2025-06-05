@@ -165,12 +165,44 @@ export function SwapMessages({
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="px-4 py-3 border-b">
-        <CardTitle className="text-lg">
-          Chat with {otherUser ? `${otherUser.firstName} ${otherUser.lastName}` : 'Swap Partner'}
-        </CardTitle>
-        <CardDescription>
-          Discuss and coordinate your shift swap
-        </CardDescription>
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="text-lg">
+              Chat with {otherUser ? `${otherUser.firstName} ${otherUser.lastName}` : 'Swap Partner'}
+            </CardTitle>
+            <CardDescription>
+              Discuss and coordinate your shift swap
+            </CardDescription>
+          </div>
+          
+          {/* Action buttons */}
+          <div className="flex gap-2">
+            {/* Reject button for responders of pending requests */}
+            {!isRequester && swapRequest.status === 'pending' && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleRejectRequest}
+                disabled={isRejecting}
+              >
+                <X className="h-4 w-4 mr-1" />
+                {isRejecting ? "Rejecting..." : "Reject"}
+              </Button>
+            )}
+            
+            {/* Delete conversation button for all participants */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteConversation}
+              disabled={isDeleting}
+              className="text-gray-500 hover:text-red-600"
+            >
+              <Trash2 className="h-4 w-4 mr-1" />
+              {isDeleting ? "Deleting..." : "Delete"}
+            </Button>
+          </div>
+        </div>
       </CardHeader>
       
       <CardContent className="flex-grow p-0 overflow-hidden">
