@@ -76,6 +76,21 @@ export function SwapMessages({
       setIsSending(false);
     }
   };
+
+  const handleDealAgreed = async () => {
+    setIsAgreeing(true);
+    try {
+      await markSwapAgreed(swapRequest.id);
+    } catch (error) {
+      toast({
+        title: "Failed to agree to deal",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAgreeing(false);
+    }
+  };
   
   // Get user initials for avatar
   const getUserInitials = (userId: number) => {
@@ -176,6 +191,61 @@ export function SwapMessages({
         </ScrollArea>
       </CardContent>
       
+      {/* Deal Agreed Section - Only show if swap is pending or accepted and not completed */}
+      {(swapRequest.status === 'pending' || swapRequest.status === 'accepted') && (
+        <div className="px-4 py-3 border-t bg-muted/20">
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-muted-foreground">
+              Ready to finalize this swap?
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Show agreement status */}
+              <div className="flex items-center gap-2 text-xs">
+                {isRequester ? (
+                  <>
+                    <span className={swapRequest.requesterAgreed ? "text-green-600" : "text-muted-foreground"}>
+                      You: {swapRequest.requesterAgreed ? "✓ Agreed" : "Pending"}
+                    </span>
+                    <span className={swapRequest.responderAgreed ? "text-green-600" : "text-muted-foreground"}>
+                      {otherUser?.firstName}: {swapRequest.responderAgreed ? "✓ Agreed" : "Pending"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={swapRequest.requesterAgreed ? "text-green-600" : "text-muted-foreground"}>
+                      {requesterUser?.firstName}: {swapRequest.requesterAgreed ? "✓ Agreed" : "Pending"}
+                    </span>
+                    <span className={swapRequest.responderAgreed ? "text-green-600" : "text-muted-foreground"}>
+                      You: {swapRequest.responderAgreed ? "✓ Agreed" : "Pending"}
+                    </span>
+                  </>
+                )}
+              </div>
+              
+              {/* Deal Agreed Button */}
+              {((isRequester && !swapRequest.requesterAgreed) || (!isRequester && !swapRequest.responderAgreed)) && (
+                <Button
+                  size="sm"
+                  onClick={handleDealAgreed}
+                  disabled={isAgreeing}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Handshake className="h-4 w-4 mr-1" />
+                  {isAgreeing ? "Agreeing..." : "Deal Agreed"}
+                </Button>
+              )}
+              
+              {/* Show completion message if both agreed */}
+              {swapRequest.requesterAgreed && swapRequest.responderAgreed && (
+                <div className="text-sm font-medium text-green-600">
+                  🎉 Deal completed!
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
       <CardFooter className="p-3 border-t bg-card">
         <form 
           className="flex w-full gap-2"
@@ -189,12 +259,12 @@ export function SwapMessages({
             onChange={(e) => setMessageText(e.target.value)}
             placeholder="Type your message here..."
             className="flex-grow min-h-[60px] max-h-[120px]"
-            disabled={isSending || swapRequest.status === 'declined' || swapRequest.status === 'cancelled'}
+            disabled={isSending || swapRequest.status === 'declined' || swapRequest.status === 'cancelled' || swapRequest.status === 'completed'}
           />
           <Button 
             type="submit" 
             size="icon"
-            disabled={isSending || !messageText.trim() || swapRequest.status === 'declined' || swapRequest.status === 'cancelled'}
+            disabled={isSending || !messageText.trim() || swapRequest.status === 'declined' || swapRequest.status === 'cancelled' || swapRequest.status === 'completed'}
           >
             <Send className="h-4 w-4" />
           </Button>
