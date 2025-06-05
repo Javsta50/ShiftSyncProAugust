@@ -37,6 +37,14 @@ export function SwapMessages({
   const otherUser = user?.id === requesterUser?.id ? responderUser : requesterUser;
   const isRequester = user?.id === requesterUser?.id;
   
+  // Debug logging
+  console.log('SwapRequest data:', swapRequest);
+  console.log('User ID:', user?.id);
+  console.log('Is Requester:', isRequester);
+  console.log('Swap Status:', swapRequest.status);
+  console.log('Requester Agreed:', swapRequest.requesterAgreed);
+  console.log('Responder Agreed:', swapRequest.responderAgreed);
+  
   // Scroll to bottom of messages whenever messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
