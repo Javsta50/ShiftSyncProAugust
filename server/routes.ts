@@ -623,7 +623,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return false;
         });
         
-        console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days in date range`);
+        // Filter to only seeking coverage shifts
+        const seekingCoverageShifts = allShifts.filter(shift => 
+          shift.shiftType === "seeking_coverage" && 
+          new Date(shift.date) > new Date() // Only future shifts
+        );
+        
+        console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days and ${seekingCoverageShifts.length} seeking coverage shifts in date range`);
         
         // IMPORTANT: Include all users for testing, regardless of rest days
         // Remove this condition when production-ready
@@ -644,6 +650,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               createdAt: user.createdAt || new Date()
             },
             restDays: restDays,
+            seekingCoverageShifts: seekingCoverageShifts,
             isLookingForSwaps: user.activelySeekingSwaps || (user.swapUrgency !== "none"),
             restDayCount: restDays.length
           });

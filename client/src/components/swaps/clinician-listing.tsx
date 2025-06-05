@@ -27,6 +27,7 @@ interface ClinicianListingProps {
 interface ClinicianWithRestDays {
   clinician: User;
   restDays: Shift[];
+  seekingCoverageShifts: Shift[];
 }
 
 export default function ClinicianListing({
@@ -150,10 +151,25 @@ export default function ClinicianListing({
               notes: shift.notes || "",
               restDayShiftInterest: shift.restDayShiftInterest || false
             }));
+
+            // Convert seeking coverage shifts to properly typed Shift objects
+            const seekingCoverageShifts: Shift[] = (item.seekingCoverageShifts || []).map((shift: any) => ({
+              id: shift.id,
+              userId: shift.userId,
+              date: new Date(shift.date),
+              shiftType: (shift.shiftType as "seeking_coverage"),
+              startTime: shift.startTime || "",
+              endTime: shift.endTime || "",
+              location: shift.location || "",
+              isProtected: !!shift.isProtected,
+              notes: shift.notes || "",
+              restDayShiftInterest: shift.restDayShiftInterest || false
+            }));
             
             formattedData.push({
               clinician,
-              restDays
+              restDays,
+              seekingCoverageShifts
             });
             
             console.log(`Successfully processed user: ${clinician.firstName} ${clinician.lastName} with ${restDays.length} rest days`);
@@ -441,10 +457,7 @@ export default function ClinicianListing({
           </div>
         </div>
         
-        {/* Coverage Required Section */}
-        <div className="px-6 pb-4">
-          <CoverageRequired dateRange={dateRange} />
-        </div>
+
         
         <CardContent>
           {isLoadingClinicians || isLoadingShifts ? (
@@ -455,7 +468,7 @@ export default function ClinicianListing({
           ) : filteredClinicianList.length > 0 ? (
             <ScrollArea className="h-[500px]">
               <div className="space-y-5">
-                {filteredClinicianList.map(({ clinician, restDays }) => {
+                {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
                   
                   return (
@@ -487,6 +500,45 @@ export default function ClinicianListing({
                         </div>
                       </div>
                       
+                      {/* Seeking Coverage Shifts Section */}
+                      {seekingCoverageShifts && seekingCoverageShifts.length > 0 && (
+                        <div className="mt-3">
+                          <div className="text-sm font-medium mb-2 flex items-center">
+                            <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                            <span className="ml-2 text-gray-500">({seekingCoverageShifts.length})</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+                            {seekingCoverageShifts.map((shift: any) => (
+                              <div 
+                                key={shift.id}
+                                className="border border-orange-200 bg-orange-50 rounded-lg p-2"
+                              >
+                                <div className="font-medium text-orange-700">
+                                  {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
+                                </div>
+                                <div className="text-xs text-orange-600">
+                                  {shift.startTime && shift.endTime 
+                                    ? `${shift.startTime} - ${shift.endTime}`
+                                    : "Time TBD"
+                                  }
+                                </div>
+                                {shift.location && (
+                                  <div className="text-xs text-gray-600 mt-1">
+                                    {shift.location}
+                                  </div>
+                                )}
+                                {shift.notes && (
+                                  <div className="text-xs text-gray-600 mt-1 italic">
+                                    {shift.notes}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Available Rest Days Section */}
                       <div className="mt-3">
                         <div className="text-sm font-medium mb-2 flex items-center">
                           <Calendar className="h-4 w-4 mr-1 text-green-600" />
