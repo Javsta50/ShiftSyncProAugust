@@ -3,6 +3,8 @@ import { useToast } from "@/hooks/use-toast";
 import { User, Availability, Shift } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 
 import { 
   Dialog, 
@@ -32,6 +34,8 @@ export function SwapConfirmationDialog({
   selectedRestDay
 }: SwapConfirmationDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const [step, setStep] = useState<"initial" | "message">("initial");
   const [isSending, setIsSending] = useState(false);
 
@@ -45,7 +49,7 @@ export function SwapConfirmationDialog({
   };
 
   const handleSendMessage = async () => {
-    if (!selectedUser || !shiftId) return;
+    if (!selectedUser || !shiftId || !selectedRestDay || !user) return;
     
     setIsSending(true);
     try {
@@ -62,10 +66,18 @@ export function SwapConfirmationDialog({
       
       const swapRequest = await swapRequestResponse.json();
       
-      // Then send an automatic message
+      // Create the pre-filled message with specific details
+      const formattedDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
+      const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well. 
+
+I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${formattedDate}, and I saw you're potentially available to work a swap that date. I see that you urgently need to get a shift covered on a date which I am free and willing to cover that for you! 
+
+Let me know and we can arrange this swap.`;
+      
+      // Send the pre-filled message
       const messageResponse = await apiRequest("POST", "/api/messages", {
         swapRequestId: swapRequest.id,
-        content: "Hello, it appears you are also searching for a swap and your rest day aligns with my potential swap day, are you willing to swap?"
+        content: prefilledMessage
       });
       
       if (!messageResponse.ok) {
@@ -82,6 +94,9 @@ export function SwapConfirmationDialog({
       });
       
       handleClose();
+      
+      // Navigate to the messages page with the new swap request
+      setLocation(`/messages?request=${swapRequest.id}`);
     } catch (error) {
       toast({
         title: "Error",

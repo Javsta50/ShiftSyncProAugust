@@ -29,7 +29,19 @@ function MessagesContent() {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (match && params?.id) {
+    // Check for URL query parameter for new swap requests
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestId = urlParams.get('request');
+    
+    if (requestId) {
+      const swapId = parseInt(requestId);
+      const swap = swapRequests.find(s => s.id === swapId);
+      if (swap) {
+        setSelectedSwapRequest(swap);
+        // Clear the query parameter from URL
+        window.history.replaceState({}, '', '/messages');
+      }
+    } else if (match && params?.id) {
       const swapId = parseInt(params.id);
       const swap = swapRequests.find(s => s.id === swapId);
       if (swap) {
