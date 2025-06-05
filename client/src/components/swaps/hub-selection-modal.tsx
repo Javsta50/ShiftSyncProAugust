@@ -76,13 +76,7 @@ export default function HubSelectionModal({
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              <strong>Matching Rules:</strong>
-              {user?.clinicalGrade === "paramedic" && (
-                <span> Paramedics can only locate other Paramedics from any hub.</span>
-              )}
-              {(user?.clinicalGrade === "technician" || user?.clinicalGrade === "student_paramedic") && (
-                <span> Student Paramedics and Technicians can locate each other from any hub.</span>
-              )}
+              <em>Note: Paramedics can only request Paramedics & Technicians and Student Paramedics can request each other.</em>
             </AlertDescription>
           </Alert>
 
