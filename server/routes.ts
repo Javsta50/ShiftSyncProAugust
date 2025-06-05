@@ -890,6 +890,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reject swap request (for responders)
+  app.post("/api/swap-requests/:id/reject", requireAuth, async (req, res) => {
+    try {
+      const swapRequestId = parseInt(req.params.id);
+      
+      // Check if swap request exists
+      const swapRequest = await storage.getSwapRequest(swapRequestId);
+      if (!swapRequest) {
+        return res.status(404).json({ message: "Swap request not found" });
+      }
+      
+      // Only allow the responder to reject the request
+      if (swapRequest.responderId !== req.session.userId) {
+        return res.status(403).json({ message: "Only the responder can reject a swap request" });
+      }
+      
+      // Can only reject pending requests
+      if (swapRequest.status !== "pending") {
+        return res.status(400).json({ message: "Can only reject pending swap requests" });
+      }
+      
+      const updatedSwapRequest = await storage.updateSwapRequest(swapRequestId, { 
+        status: "declined" as any,
+        updatedAt: new Date()
+      });
+      
+      if (!updatedSwapRequest) {
+        return res.status(400).json({ message: "Failed to reject swap request" });
+      }
+      
+      res.status(200).json(updatedSwapRequest);
+    } catch (error) {
+      console.error("Error rejecting swap request:", error);
+      res.status(500).json({ message: "Failed to reject swap request" });
+    }
+  });
+
   // Delete swap request
   app.delete("/api/swap-requests/:id", requireAuth, async (req, res) => {
     try {
@@ -901,9 +938,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Swap request not found" });
       }
       
-      // Only allow the requester to delete the swap request
-      if (swapRequest.requesterId !== req.session.userId) {
-        return res.status(403).json({ message: "Only the requester can delete a swap request" });
+      // Allow both requester and responder to delete the conversation
+      if (swapRequest.requesterId !== req.session.userId && 
+          swapRequest.responderId !== req.session.userId) {
+        return res.status(403).json({ message: "You don't have permission to delete this swap request" });
       }
       
       const deleted = await storage.deleteSwapRequest(swapRequestId);

@@ -18,6 +18,7 @@ interface SwapContextType {
   createSwapRequest: (data: Omit<InsertSwapRequest, 'requesterId'>) => Promise<void>;
   updateSwapRequest: (id: number, data: Partial<InsertSwapRequest>) => Promise<void>;
   deleteSwapRequest: (id: number) => Promise<void>;
+  rejectSwapRequest: (id: number) => Promise<void>;
   findPotentialSwaps: (shiftId: number) => Promise<SwapMatch[]>;
   messages: Message[];
   isLoadingMessages: boolean;
@@ -202,6 +203,28 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     }
   });
 
+  // Reject swap request mutation
+  const rejectSwapRequestMutation = useMutation({
+    mutationFn: async (swapRequestId: number) => {
+      const res = await apiRequest('POST', `/api/swap-requests/${swapRequestId}/reject`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      toast({
+        title: "Request rejected",
+        description: "You have rejected this swap request.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to reject request",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
+
   // Delete swap request mutation
   const deleteSwapRequestMutation = useMutation({
     mutationFn: async (swapRequestId: number) => {
@@ -261,6 +284,11 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     await markSwapUnAgreedMutation.mutateAsync(swapRequestId);
   };
 
+  // Reject swap request
+  const rejectSwapRequest = async (swapRequestId: number) => {
+    await rejectSwapRequestMutation.mutateAsync(swapRequestId);
+  };
+
   // Delete swap request
   const deleteSwapRequest = async (swapRequestId: number) => {
     await deleteSwapRequestMutation.mutateAsync(swapRequestId);
@@ -276,6 +304,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
         createSwapRequest,
         updateSwapRequest,
         deleteSwapRequest,
+        rejectSwapRequest,
         findPotentialSwaps,
         messages,
         isLoadingMessages,

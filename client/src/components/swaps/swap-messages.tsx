@@ -8,7 +8,7 @@ import { useSwaps } from "@/hooks/use-swaps";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Check, CheckCheck, Handshake } from "lucide-react";
+import { Send, Check, CheckCheck, Handshake, X, Trash2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SwapMessagesProps {
@@ -25,12 +25,14 @@ export function SwapMessages({
   responderUser 
 }: SwapMessagesProps) {
   const { user } = useAuth();
-  const { sendMessage, markMessageAsRead, markSwapAgreed } = useSwaps();
+  const { sendMessage, markMessageAsRead, markSwapAgreed, rejectSwapRequest, deleteSwapRequest } = useSwaps();
   const { toast } = useToast();
   
   const [messageText, setMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isAgreeing, setIsAgreeing] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   // Initialize chat context
@@ -97,6 +99,40 @@ export function SwapMessages({
       });
     } finally {
       setIsAgreeing(false);
+    }
+  };
+
+  const handleRejectRequest = async () => {
+    setIsRejecting(true);
+    try {
+      await rejectSwapRequest(swapRequest.id);
+      toast({
+        title: "Request rejected",
+        description: "You have rejected this swap request.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to reject request",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteSwapRequest(swapRequest.id);
+    } catch (error) {
+      toast({
+        title: "Failed to delete conversation",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
   
