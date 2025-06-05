@@ -92,11 +92,9 @@ function MessagesContent() {
               <div className="flex justify-between items-center">
                 <div>
                   <h1 className="text-2xl font-bold text-gray-900">
-                    {selectedSwapRequest.requesterId === user?.id 
-                      ? `${user.firstName} ${user.lastName}`
-                      : (selectedSwapRequest as any).requesterUser 
-                        ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
-                        : 'Unknown user'} - {(selectedSwapRequest as any).requesterShift && (selectedSwapRequest as any).requesterShift.date 
+                    {(selectedSwapRequest as any).requesterUser 
+                      ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
+                      : 'Unknown user'} - {(selectedSwapRequest as any).requesterShift && (selectedSwapRequest as any).requesterShift.date 
                       ? format(new Date((selectedSwapRequest as any).requesterShift.date), 'MMM d, yyyy')
                       : 'Unknown date'} - {(selectedSwapRequest as any).requesterShift?.shiftType || 'Unknown shift'}
                   </h1>
@@ -268,11 +266,9 @@ function MessagesContent() {
                             <div className="flex-grow">
                               <div className="flex items-center justify-between mb-1">
                                 <div className="font-medium">
-                                  {request.requesterId === user?.id 
-                                    ? `${user.firstName} ${user.lastName}`
-                                    : (request as any).requesterUser 
-                                      ? `${(request as any).requesterUser.firstName} ${(request as any).requesterUser.lastName}`
-                                      : 'Unknown user'} - {(request as any).requesterShift && (request as any).requesterShift.date 
+                                  {(request as any).requesterUser 
+                                    ? `${(request as any).requesterUser.firstName} ${(request as any).requesterUser.lastName}`
+                                    : 'Unknown user'} - {(request as any).requesterShift && (request as any).requesterShift.date 
                                     ? format(new Date((request as any).requesterShift.date), 'MMM d, yyyy')
                                     : 'Unknown date'} - {(request as any).requesterShift?.shiftType || 'Unknown shift'}
                                 </div>
