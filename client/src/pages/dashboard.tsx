@@ -10,6 +10,10 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { format, addDays, isSameDay } from "date-fns";
 import { Calendar as CalendarIcon, RefreshCw, MessageSquare, Clock, AlertTriangle, Users, MapPin, Search } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import HubSelectionModal from "@/components/swaps/hub-selection-modal";
+import ClinicianListing from "@/components/swaps/clinician-listing";
 
 export default function Dashboard() {
   return (
@@ -25,6 +29,36 @@ function DashboardContent() {
   const { user } = useAuth();
   const { shifts, getShiftsByDay, availabilities, isRestDay } = useCalendar();
   const { swapRequests } = useSwaps();
+  const { toast } = useToast();
+
+  // Hub selection and clinician listing state
+  const [showHubSelection, setShowHubSelection] = useState(false);
+  const [selectedHub, setSelectedHub] = useState<string | null>(null);
+
+  // Hub selection handlers
+  const handleOpenHubSelection = () => {
+    setShowHubSelection(true);
+  };
+  
+  const handleHubSelected = (hub: string) => {
+    setSelectedHub(hub);
+    setShowHubSelection(false);
+    toast({
+      title: "Hub selected",
+      description: `Showing clinicians at ${hub}`,
+    });
+  };
+  
+  const handleBackToHubs = () => {
+    setSelectedHub(null);
+  };
+  
+  const handleSelectClinician = (clinicianId: number) => {
+    toast({
+      title: "Clinician selected",
+      description: "Opening Auto Match Finder...",
+    });
+  };
 
   // Query the next 7 days of shifts
   const today = new Date();
@@ -53,7 +87,7 @@ function DashboardContent() {
           <p className="text-gray-600">Here's an overview of your upcoming shifts and swap requests</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Upcoming Shifts Card */}
           <Card>
             <CardHeader className="pb-2">
@@ -115,6 +149,27 @@ function DashboardContent() {
             </CardContent>
           </Card>
 
+          {/* Browse by Hub Card */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center">
+                <Users className="h-5 w-5 mr-2 text-primary-500" />
+                Browse by Hub
+              </CardTitle>
+              <CardDescription>Find clinicians and create swaps</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="py-4 text-center">
+                <MapPin className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                <p className="text-gray-500 text-sm mb-4">Select a hub to browse available clinicians</p>
+                <Button onClick={handleOpenHubSelection} className="w-full">
+                  <MapPin className="mr-2 h-4 w-4" />
+                  Select Hub & Browse
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Swap Requests Card */}
           <Card>
             <CardHeader className="pb-2">
@@ -127,7 +182,7 @@ function DashboardContent() {
             <CardContent>
               {pendingRequests.length > 0 ? (
                 <div className="space-y-4">
-                  {pendingRequests.slice(0, 4).map((request) => (
+                  {pendingRequests.slice(0, 3).map((request) => (
                     <div key={request.id} className="border rounded-md p-2">
                       <div className="flex justify-between">
                         <p className="text-sm font-medium">Request #{request.id}</p>
@@ -140,16 +195,16 @@ function DashboardContent() {
                       </p>
                     </div>
                   ))}
-                  {pendingRequests.length > 4 && (
+                  {pendingRequests.length > 3 && (
                     <p className="text-xs text-gray-500 text-center">
-                      +{pendingRequests.length - 4} more requests
+                      +{pendingRequests.length - 3} more requests
                     </p>
                   )}
                 </div>
               ) : (
-                <div className="py-6 text-center">
-                  <RefreshCw className="h-12 w-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-gray-500">No active swap requests</p>
+                <div className="py-4 text-center">
+                  <RefreshCw className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-gray-500 text-sm">No active swap requests</p>
                 </div>
               )}
               <div className="mt-4">
@@ -161,7 +216,7 @@ function DashboardContent() {
           </Card>
 
           {/* Notifications Card */}
-          <Card className="md:col-span-2">
+          <Card className="lg:col-span-3">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg">Notifications & Alerts</CardTitle>
             </CardHeader>
@@ -183,6 +238,24 @@ function DashboardContent() {
           </Card>
         </div>
       </div>
+
+      {/* Hub Selection Modal */}
+      <HubSelectionModal
+        isOpen={showHubSelection}
+        onClose={() => setShowHubSelection(false)}
+        onHubSelected={handleHubSelected}
+      />
+
+      {/* Conditional rendering based on hub selection */}
+      {selectedHub && (
+        <div className="fixed inset-0 bg-white z-50 p-4 overflow-auto">
+          <ClinicianListing
+            hub={selectedHub}
+            onSelectClinician={handleSelectClinician}
+            onBack={handleBackToHubs}
+          />
+        </div>
+      )}
     </>
   );
 }
