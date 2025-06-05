@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Bell, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw } from "lucide-react";
+import { Bell, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw, Home } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 
@@ -29,7 +29,7 @@ export default function Header() {
     switch (user.swapUrgency) {
       case "urgent":
         return "bg-green-500"; // Green for actively seeking swaps
-      case "normal":
+      case "none":
         return "bg-orange-500"; // Orange for open to swaps but not urgent
       default:
         return "bg-red-500"; // Red for not available
@@ -52,31 +52,44 @@ export default function Header() {
           </div>
           
           <nav className="hidden md:flex space-x-8">
-            <Link href="/calendar">
-              <a className={`flex items-center text-sm font-medium ${
+            <Link 
+              href="/dashboard"
+              className={`flex items-center text-sm font-medium ${
+                location === '/dashboard' ? 'text-primary-50' : 'text-primary-100 hover:text-white'
+              }`}
+            >
+              <Home className="h-4 w-4 mr-1" />
+              <span>Home</span>
+            </Link>
+            
+            <Link 
+              href="/calendar"
+              className={`flex items-center text-sm font-medium ${
                 location.startsWith('/calendar') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
-              }`}>
-                <Calendar className="h-4 w-4 mr-1" />
-                <span>Schedule</span>
-              </a>
+              }`}
+            >
+              <Calendar className="h-4 w-4 mr-1" />
+              <span>Schedule</span>
             </Link>
             
-            <Link href="/swap-requests">
-              <a className={`flex items-center text-sm font-medium ${
+            <Link 
+              href="/swap-requests"
+              className={`flex items-center text-sm font-medium ${
                 location.startsWith('/swap-requests') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
-              }`}>
-                <RefreshCw className="h-4 w-4 mr-1" />
-                <span>Swap Requests</span>
-              </a>
+              }`}
+            >
+              <RefreshCw className="h-4 w-4 mr-1" />
+              <span>Swap Requests</span>
             </Link>
             
-            <Link href="/messages">
-              <a className={`flex items-center text-sm font-medium ${
+            <Link 
+              href="/messages"
+              className={`flex items-center text-sm font-medium ${
                 location.startsWith('/messages') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
-              }`}>
-                <MessageSquare className="h-4 w-4 mr-1" />
-                <span>Messages</span>
-              </a>
+              }`}
+            >
+              <MessageSquare className="h-4 w-4 mr-1" />
+              <span>Messages</span>
             </Link>
           </nav>
           
