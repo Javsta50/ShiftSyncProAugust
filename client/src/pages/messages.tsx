@@ -293,7 +293,7 @@ function MessagesContent() {
                                   size="sm"
                                   variant="outline"
                                   onClick={handleDealUnAgreed}
-                                  disabled={isUnagreeing || selectedSwapRequest.status === 'completed'}
+                                  disabled={isUnagreeing}
                                   className="h-8 px-3 text-red-600 border-red-300 hover:bg-red-50"
                                 >
                                   {isUnagreeing ? "Undoing..." : "Undo"}
@@ -347,7 +347,7 @@ function MessagesContent() {
                                   size="sm"
                                   variant="outline"
                                   onClick={handleDealUnAgreed}
-                                  disabled={isUnagreeing || selectedSwapRequest.status === 'completed'}
+                                  disabled={isUnagreeing}
                                   className="h-8 px-3 text-red-600 border-red-300 hover:bg-red-50"
                                 >
                                   {isUnagreeing ? "Undoing..." : "Undo"}
