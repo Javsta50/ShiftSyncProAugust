@@ -123,7 +123,7 @@ export default function Chat({ swapRequest }: ChatProps) {
     const groups: { [date: string]: Message[] } = {};
     
     messages.forEach(message => {
-      const date = new Date(message.createdAt).toLocaleDateString();
+      const date = message.createdAt ? new Date(message.createdAt as Date).toLocaleDateString() : 'Today';
       if (!groups[date]) {
         groups[date] = [];
       }
@@ -180,13 +180,27 @@ export default function Chat({ swapRequest }: ChatProps) {
                     </div>
                   </div>
                   
-                  {dateMessages.map(message => (
-                    <MessageItem 
-                      key={message.id} 
-                      message={message} 
-                      isOwnMessage={message.senderId === user?.id} 
-                    />
-                  ))}
+                  {dateMessages.map(message => {
+                    // Get sender name for display
+                    let senderName = '';
+                    if (message.senderId !== user?.id) {
+                      // Get sender name from swap request user data
+                      if (swapRequest.requesterId === message.senderId && (swapRequest as any).requesterUser) {
+                        senderName = `${(swapRequest as any).requesterUser.firstName} ${(swapRequest as any).requesterUser.lastName}`;
+                      } else if (swapRequest.responderId === message.senderId && (swapRequest as any).responderUser) {
+                        senderName = `${(swapRequest as any).responderUser.firstName} ${(swapRequest as any).responderUser.lastName}`;
+                      }
+                    }
+                    
+                    return (
+                      <MessageItem 
+                        key={message.id} 
+                        message={message} 
+                        isOwnMessage={message.senderId === user?.id}
+                        senderName={senderName}
+                      />
+                    );
+                  })}
                 </div>
               ))}
               <div ref={scrollRef} />

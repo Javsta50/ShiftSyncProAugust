@@ -22,8 +22,8 @@ interface SwapContextType {
   isLoadingMessages: boolean;
   sendMessage: (swapRequestId: number, content: string) => Promise<void>;
   markMessageAsRead: (messageId: number) => Promise<void>;
-  refreshSwapRequests: () => Promise<void>;
-  refreshMessages: () => Promise<void>;
+  refreshSwapRequests: () => void;
+  refreshMessages: () => void;
 }
 
 const SwapContext = createContext<SwapContextType | null>(null);
@@ -194,8 +194,8 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
         isLoadingMessages,
         sendMessage,
         markMessageAsRead,
-        refreshSwapRequests,
-        refreshMessages
+        refreshSwapRequests: () => { refreshSwapRequests(); },
+        refreshMessages: () => { refreshMessages(); }
       }}
     >
       {children}

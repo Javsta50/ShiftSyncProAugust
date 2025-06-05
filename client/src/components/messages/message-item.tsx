@@ -63,7 +63,7 @@ export default function MessageItem({ message, isOwnMessage, senderName }: Messa
             isOwnMessage ? "text-green-100" : "text-gray-500"
           )}
         >
-          {getFormattedTime(new Date(message.createdAt))}
+          {message.createdAt ? getFormattedTime(new Date(message.createdAt)) : 'Now'}
           
           {isOwnMessage && (
             <span className="ml-1">
