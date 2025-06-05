@@ -90,9 +90,16 @@ function MessagesContent() {
                 </Button>
               </Link>
               <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-gray-900">
-                  Swap Request #{selectedSwapRequest.id}
-                </h1>
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900">
+                    {(selectedSwapRequest as any).requesterShift && (selectedSwapRequest as any).requesterShift.date 
+                      ? format(new Date((selectedSwapRequest as any).requesterShift.date), 'MMM d, yyyy')
+                      : 'Unknown date'} - {(selectedSwapRequest as any).requesterShift?.shiftType || 'Unknown shift'}
+                  </h1>
+                  <p className="text-gray-600 mt-1">
+                    Request #{selectedSwapRequest.id} • Created {selectedSwapRequest.createdAt ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                  </p>
+                </div>
                 {getStatusBadge(selectedSwapRequest.status)}
               </div>
             </div>
@@ -124,28 +131,65 @@ function MessagesContent() {
                     
                     <div>
                       <h3 className="text-sm font-medium text-gray-500">Requester</h3>
-                      <p className="mt-1 flex items-center">
-                        <User className="h-4 w-4 mr-1 text-gray-400" />
-                        {selectedSwapRequest.requesterId === user?.id 
-                          ? `You (${user.firstName} ${user.lastName})` 
-                          : (selectedSwapRequest as any).requesterUser 
-                            ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
-                            : "Another paramedic"}
-                      </p>
+                      <div className="mt-1">
+                        <p className="flex items-center">
+                          <User className="h-4 w-4 mr-1 text-gray-400" />
+                          {selectedSwapRequest.requesterId === user?.id 
+                            ? `You (${user.firstName} ${user.lastName})` 
+                            : (selectedSwapRequest as any).requesterUser 
+                              ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
+                              : "Another paramedic"}
+                        </p>
+                        {(selectedSwapRequest as any).requesterUser && (
+                          <p className="text-xs text-gray-500 mt-1 ml-5">
+                            {(selectedSwapRequest as any).requesterUser.paramedicBase || (selectedSwapRequest as any).requesterUser.hub}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     
                     <div>
                       <h3 className="text-sm font-medium text-gray-500">Responder</h3>
-                      <p className="mt-1 flex items-center">
-                        <User className="h-4 w-4 mr-1 text-gray-400" />
-                        {selectedSwapRequest.responderId 
-                          ? (selectedSwapRequest.responderId === user?.id 
-                            ? `You (${user.firstName} ${user.lastName})` 
-                            : (selectedSwapRequest as any).responderUser 
-                              ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
-                              : "Another paramedic") 
-                          : "Not yet assigned"}
-                      </p>
+                      <div className="mt-1">
+                        <p className="flex items-center">
+                          <User className="h-4 w-4 mr-1 text-gray-400" />
+                          {selectedSwapRequest.responderId 
+                            ? (selectedSwapRequest.responderId === user?.id 
+                              ? `You (${user.firstName} ${user.lastName})` 
+                              : (selectedSwapRequest as any).responderUser 
+                                ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
+                                : "Another paramedic") 
+                            : "Not yet assigned"}
+                        </p>
+                        {(selectedSwapRequest as any).responderUser && (
+                          <p className="text-xs text-gray-500 mt-1 ml-5">
+                            {(selectedSwapRequest as any).responderUser.paramedicBase || (selectedSwapRequest as any).responderUser.hub}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500">Shift Details</h3>
+                      <div className="mt-1 space-y-1">
+                        {(selectedSwapRequest as any).requesterShift && (
+                          <>
+                            <p className="flex items-center text-sm">
+                              <Calendar className="h-4 w-4 mr-1 text-gray-400" />
+                              {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
+                            </p>
+                            <p className="flex items-center text-sm">
+                              <Clock className="h-4 w-4 mr-1 text-gray-400" />
+                              {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
+                            </p>
+                            <p className="text-sm text-gray-600 capitalize">
+                              {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ')}
+                            </p>
+                          </>
+                        )}
+                      </div>
                     </div>
                     
                     <Separator />
@@ -213,19 +257,40 @@ function MessagesContent() {
                     {swapRequests.map(request => (
                       <Link key={request.id} href={`/messages/${request.id}`}>
                         <a className="flex justify-between items-center p-4 rounded-md border hover:bg-gray-50 cursor-pointer">
-                          <div className="flex items-center">
+                          <div className="flex items-center flex-grow">
                             <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center mr-3">
                               <MessageSquare className="h-5 w-5 text-primary-600" />
                             </div>
-                            <div>
-                              <div className="font-medium">Swap Request #{request.id}</div>
+                            <div className="flex-grow">
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="font-medium">
+                                  {(request as any).requesterShift && (request as any).requesterShift.date 
+                                    ? format(new Date((request as any).requesterShift.date), 'MMM d, yyyy')
+                                    : 'Unknown date'} - {(request as any).requesterShift?.shiftType || 'Unknown shift'}
+                                </div>
+                                {getStatusBadge(request.status)}
+                              </div>
+                              <div className="text-sm text-gray-600 mb-1">
+                                Request #{request.id} • Created {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                              </div>
                               <div className="text-sm text-gray-500">
-                                {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                                {request.requesterId === user?.id 
+                                  ? `You requesting swap`
+                                  : (request as any).requesterUser 
+                                    ? `${(request as any).requesterUser.firstName} ${(request as any).requesterUser.lastName} requesting swap`
+                                    : 'Unknown user requesting swap'}
+                              </div>
+                              <div className="text-xs text-gray-400 flex items-center mt-1">
+                                <span className="mr-3">
+                                  📍 {(request as any).requesterUser?.paramedicBase || (request as any).requesterUser?.hub || 'Unknown hub'}
+                                </span>
+                                {(request as any).requesterShift && (
+                                  <span>
+                                    🕐 {(request as any).requesterShift.startTime || 'Unknown'} - {(request as any).requesterShift.endTime || 'Unknown'}
+                                  </span>
+                                )}
                               </div>
                             </div>
-                          </div>
-                          <div className="flex items-center">
-                            {getStatusBadge(request.status)}
                           </div>
                         </a>
                       </Link>

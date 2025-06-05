@@ -725,11 +725,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const swapRequests = await storage.getSwapRequestsByUserId(req.session.userId!);
       
-      // Enhance swap requests with user details
+      // Enhance swap requests with user and shift details
       const enhancedSwapRequests = await Promise.all(
         swapRequests.map(async (swapRequest) => {
           const requester = await storage.getUser(swapRequest.requesterId);
           const responder = swapRequest.responderId ? await storage.getUser(swapRequest.responderId) : null;
+          const requesterShift = await storage.getShift(swapRequest.requesterShiftId);
           
           return {
             ...swapRequest,
@@ -737,13 +738,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               id: requester.id,
               firstName: requester.firstName,
               lastName: requester.lastName,
-              clinicalGrade: requester.clinicalGrade
+              clinicalGrade: requester.clinicalGrade,
+              paramedicBase: requester.paramedicBase,
+              hub: requester.hub
             } : null,
             responderUser: responder ? {
               id: responder.id,
               firstName: responder.firstName,
               lastName: responder.lastName,
-              clinicalGrade: responder.clinicalGrade
+              clinicalGrade: responder.clinicalGrade,
+              paramedicBase: responder.paramedicBase,
+              hub: responder.hub
+            } : null,
+            requesterShift: requesterShift ? {
+              id: requesterShift.id,
+              date: requesterShift.date,
+              startTime: requesterShift.startTime,
+              endTime: requesterShift.endTime,
+              shiftType: requesterShift.shiftType
             } : null
           };
         })
