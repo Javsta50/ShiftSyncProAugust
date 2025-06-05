@@ -92,9 +92,14 @@ function MessagesContent() {
               <div className="flex justify-between items-center">
                 <div>
                   <h1 className="text-2xl font-bold text-gray-900">
-                    {(selectedSwapRequest as any).requesterUser 
-                      ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
-                      : 'Unknown user'} - {(selectedSwapRequest as any).requesterShift && (selectedSwapRequest as any).requesterShift.date 
+                    {/* Show the other person's name - if current user is requester, show responder; if current user is responder, show requester */}
+                    {selectedSwapRequest.requesterId === user?.id 
+                      ? ((selectedSwapRequest as any).responderUser 
+                        ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
+                        : 'Awaiting responder')
+                      : ((selectedSwapRequest as any).requesterUser 
+                        ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
+                        : 'Unknown user')} - {(selectedSwapRequest as any).requesterShift && (selectedSwapRequest as any).requesterShift.date 
                       ? format(new Date((selectedSwapRequest as any).requesterShift.date), 'MMM d, yyyy')
                       : 'Unknown date'} - {(selectedSwapRequest as any).requesterShift?.shiftType || 'Unknown shift'}
                   </h1>
@@ -266,9 +271,14 @@ function MessagesContent() {
                             <div className="flex-grow">
                               <div className="flex items-center justify-between mb-1">
                                 <div className="font-medium">
-                                  {(request as any).requesterUser 
-                                    ? `${(request as any).requesterUser.firstName} ${(request as any).requesterUser.lastName}`
-                                    : 'Unknown user'} - {(request as any).requesterShift && (request as any).requesterShift.date 
+                                  {/* Show the other person's name - if current user is requester, show responder; if current user is responder, show requester */}
+                                  {request.requesterId === user?.id 
+                                    ? ((request as any).responderUser 
+                                      ? `${(request as any).responderUser.firstName} ${(request as any).responderUser.lastName}`
+                                      : 'Awaiting responder')
+                                    : ((request as any).requesterUser 
+                                      ? `${(request as any).requesterUser.firstName} ${(request as any).requesterUser.lastName}`
+                                      : 'Unknown user')} - {(request as any).requesterShift && (request as any).requesterShift.date 
                                     ? format(new Date((request as any).requesterShift.date), 'MMM d, yyyy')
                                     : 'Unknown date'} - {(request as any).requesterShift?.shiftType || 'Unknown shift'}
                                 </div>
