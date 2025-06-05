@@ -316,6 +316,41 @@ export class DatabaseStorage implements IStorage {
     return updatedSwap;
   }
 
+  async markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+    // First get the swap request to check if user is requester or responder
+    const swapRequest = await this.getSwapRequest(swapRequestId);
+    if (!swapRequest) {
+      return undefined;
+    }
+
+    const now = new Date();
+    let updateData: any = { updatedAt: now };
+
+    // Check if user is requester or responder and set appropriate agreed field to false
+    if (swapRequest.requesterId === userId) {
+      updateData.requesterAgreed = false;
+      updateData.requesterAgreedAt = null;
+    } else if (swapRequest.responderId === userId) {
+      updateData.responderAgreed = false;
+      updateData.responderAgreedAt = null;
+    } else {
+      return undefined; // User is not part of this swap
+    }
+
+    // If the swap was completed, change it back to accepted status
+    if (swapRequest.status === 'completed') {
+      updateData.status = 'accepted';
+    }
+
+    const result = await db
+      .update(swapRequests)
+      .set(updateData)
+      .where(eq(swapRequests.id, swapRequestId))
+      .returning();
+
+    return result[0];
+  }
+
   // Message methods
   async getMessage(id: number): Promise<Message | undefined> {
     const result = await db.select().from(messages).where(eq(messages.id, id));

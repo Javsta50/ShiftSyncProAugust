@@ -42,6 +42,7 @@ export interface IStorage {
   createSwapRequest(swapRequest: InsertSwapRequest): Promise<SwapRequest>;
   updateSwapRequest(id: number, swapRequest: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined>;
   markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
+  markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   
   // Message methods
   getMessage(id: number): Promise<Message | undefined>;
@@ -314,6 +315,37 @@ export class MemStorage implements IStorage {
     }
 
     return updatedSwapRequest;
+  }
+
+  async markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+    const swapRequest = this.swapRequests.get(swapRequestId);
+    if (!swapRequest) {
+      return undefined;
+    }
+
+    if (swapRequest.requesterId !== userId && swapRequest.responderId !== userId) {
+      return undefined; // User is not part of this swap
+    }
+
+    const now = new Date();
+    
+    // Check if user is requester or responder and set appropriate agreed field to false
+    if (swapRequest.requesterId === userId) {
+      swapRequest.requesterAgreed = false;
+      swapRequest.requesterAgreedAt = null;
+    } else if (swapRequest.responderId === userId) {
+      swapRequest.responderAgreed = false;
+      swapRequest.responderAgreedAt = null;
+    }
+
+    // If the swap was completed, change it back to accepted status
+    if (swapRequest.status === 'completed') {
+      swapRequest.status = 'accepted';
+    }
+
+    swapRequest.updatedAt = now;
+    this.swapRequests.set(swapRequestId, swapRequest);
+    return swapRequest;
   }
 
   // Message methods

@@ -23,6 +23,7 @@ interface SwapContextType {
   sendMessage: (swapRequestId: number, content: string) => Promise<void>;
   markMessageAsRead: (messageId: number) => Promise<void>;
   markSwapAgreed: (swapRequestId: number) => Promise<void>;
+  markSwapUnAgreed: (swapRequestId: number) => Promise<void>;
   refreshSwapRequests: () => void;
   refreshMessages: () => void;
 }
@@ -177,6 +178,28 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
       });
     }
   });
+
+  // Mark swap as un-agreed mutation
+  const markSwapUnAgreedMutation = useMutation({
+    mutationFn: async (swapRequestId: number) => {
+      const res = await apiRequest('POST', `/api/swap-requests/${swapRequestId}/unagree`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      toast({
+        title: "Agreement withdrawn",
+        description: "You have withdrawn your agreement to this swap.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to withdraw agreement",
+        description: error.message || "Something went wrong. Please try again.",
+      });
+    }
+  });
   
   // Create a new swap request
   const createSwapRequest = async (data: Omit<InsertSwapRequest, 'requesterId'>) => {
@@ -207,6 +230,11 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
   const markSwapAgreed = async (swapRequestId: number) => {
     await markSwapAgreedMutation.mutateAsync(swapRequestId);
   };
+
+  // Mark swap as un-agreed
+  const markSwapUnAgreed = async (swapRequestId: number) => {
+    await markSwapUnAgreedMutation.mutateAsync(swapRequestId);
+  };
   
   return (
     <SwapContext.Provider
@@ -223,6 +251,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
         sendMessage,
         markMessageAsRead,
         markSwapAgreed,
+        markSwapUnAgreed,
         refreshSwapRequests: () => { refreshSwapRequests(); },
         refreshMessages: () => { refreshMessages(); }
       }}

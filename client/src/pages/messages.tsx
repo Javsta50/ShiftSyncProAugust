@@ -26,10 +26,11 @@ export default function Messages() {
 
 function MessagesContent() {
   const [match, params] = useRoute("/messages/:id");
-  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed } = useSwaps();
+  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed, markSwapUnAgreed } = useSwaps();
   const { user } = useAuth();
   const { toast } = useToast();
   const [isAgreeing, setIsAgreeing] = useState(false);
+  const [isUnagreeing, setIsUnagreeing] = useState(false);
 
   const handleDealAgreed = async () => {
     if (!selectedSwapRequest) return;
@@ -49,6 +50,27 @@ function MessagesContent() {
       });
     } finally {
       setIsAgreeing(false);
+    }
+  };
+
+  const handleDealUnAgreed = async () => {
+    if (!selectedSwapRequest) return;
+    
+    setIsUnagreeing(true);
+    try {
+      await markSwapUnAgreed(selectedSwapRequest.id);
+      toast({
+        title: "Agreement withdrawn",
+        description: "You have withdrawn your agreement to this swap.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to withdraw agreement",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUnagreeing(false);
     }
   };
 
