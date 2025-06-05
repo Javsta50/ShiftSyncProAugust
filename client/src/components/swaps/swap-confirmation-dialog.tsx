@@ -93,11 +93,9 @@ export function SwapConfirmationDialog({
       const restDayDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
       
       // Create the pre-filled message with specific details
-      const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well. 
-
-I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate}, and I saw you're potentially available to work a swap that date. I see that you urgently need to get a shift covered on ${restDayDate} which I am free and willing to cover that for you! 
-
-Let me know and we can arrange this swap.`;
+      const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well.
+I saw your have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate} ${myShift?.startTime && myShift?.endTime ? `${myShift.startTime} - ${myShift.endTime}` : ''}, and I saw you're potentially availiable to work a swap that date. I see that you urgently need to get a shift/s covered too which I am availiable and willing to help to cover for you! 
+Let me know and we can arrange up this swap.`;
       
       // Send the pre-filled message
       const messageResponse = await apiRequest("POST", "/api/messages", {
