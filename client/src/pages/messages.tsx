@@ -27,11 +27,13 @@ export default function Messages() {
 
 function MessagesContent() {
   const [match, params] = useRoute("/messages/:id");
-  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed, markSwapUnAgreed } = useSwaps();
+  const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed, markSwapUnAgreed, rejectSwapRequest, deleteSwapRequest } = useSwaps();
   const { user } = useAuth();
   const { toast } = useToast();
   const [isAgreeing, setIsAgreeing] = useState(false);
   const [isUnagreeing, setIsUnagreeing] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDealAgreed = async () => {
     if (!selectedSwapRequest) return;
@@ -72,6 +74,49 @@ function MessagesContent() {
       });
     } finally {
       setIsUnagreeing(false);
+    }
+  };
+
+  const handleRejectRequest = async () => {
+    if (!selectedSwapRequest) return;
+    
+    setIsRejecting(true);
+    try {
+      await rejectSwapRequest(selectedSwapRequest.id);
+      toast({
+        title: "Request rejected",
+        description: "You have rejected this swap request.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to reject request",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!selectedSwapRequest) return;
+    
+    setIsDeleting(true);
+    try {
+      await deleteSwapRequest(selectedSwapRequest.id);
+      setSelectedSwapRequest(null);
+      toast({
+        title: "Conversation deleted",
+        description: "The conversation has been deleted.",
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to delete conversation",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -402,6 +447,38 @@ function MessagesContent() {
                             </div>
                           </div>
                         )}
+                      </div>
+                    </div>
+                    
+                    <Separator />
+                    
+                    {/* Action buttons for reject and delete */}
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500 mb-3">Actions</h3>
+                      <div className="space-y-2">
+                        {/* Reject button for responders of pending requests */}
+                        {selectedSwapRequest.responderId === user?.id && selectedSwapRequest.status === 'pending' && (
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleRejectRequest}
+                            disabled={isRejecting}
+                            className="w-full"
+                          >
+                            {isRejecting ? "Rejecting..." : "Reject Request"}
+                          </Button>
+                        )}
+                        
+                        {/* Delete conversation button for all participants */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDeleteConversation}
+                          disabled={isDeleting}
+                          className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                        >
+                          {isDeleting ? "Deleting..." : "Delete Conversation"}
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
