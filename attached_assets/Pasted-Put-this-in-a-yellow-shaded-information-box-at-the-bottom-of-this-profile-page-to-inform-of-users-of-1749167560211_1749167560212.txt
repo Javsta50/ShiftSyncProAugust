@@ -1,0 +1,26 @@
+Put this in a yellow shaded information box at the bottom of this profile page to inform of users of how this WebApp operates.
+
+Settings (BOLD ITALICS)
+
+'' 1. To get the best results, first ensure you have set your name, clinical ID numeber and Paramedic base before browsing ShiftSyncPro for swaps.
+2. Ensure you have set your Swap Status to  'Green' for status of - Urgent - Actively Seeking Swaps, in order to be seen by fellow clinicians on the swap hub. 
+3. If you do not want to be requested for any swaps, set your Swap Status to 'RED' and clinicians will no longer be able to see you for shifts requests till you change it. 
+
+Shift upload (BOLD ITALICS)
+
+1. Click schedule >  Calendr > Upload your shift schedule via (XLS) > Import shifts. (Or Manully upload your desired shifts via the (+) button and add desired shifts.
+2. To show other clinicians which shifts you would like covered the desired shift must include 'seeking coverage'. 
+3. To show other clinicians which Rest days you would like to offer up for a swap these must include 'Rest day Shift Interest'. 
+
+To sarch for a swap selcet Home > Browse by hub > All hubs or specific hub or > view clinicians. Next, select a clinician who meets designated criteria: 
+
+1. Clinician must have a 'seeking coverage day' which you can cover for the clinician.
+2. Clinician must have an availiable 'Rest day shift interest' which you can cover for them in return. 
+3. Choose the shift date you want to request a swap on. 
+4. Proceed and press 'yes, connect'.  
+5.An auto message will be sent to the clinicians message inbox.
+6. Liaise with clinician in chat and form agreement. 
+7. To confirm swap finalisation both clinicians must select below deal agreement 'agree'.
+
+(If multiple days want to be swapped please liaise with your swap colleaugue in the messenger chat. Once a deal is agreed in the personal chat, at least one clinician must request the shift swap on the GRS platform and confirm this via chat. 
+To finalise the mutual deal both users must press 'Agree' and then deal will show as completed in 'swap requests' section)
