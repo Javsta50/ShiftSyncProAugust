@@ -724,7 +724,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/swap-requests", requireAuth, async (req, res) => {
     try {
       const swapRequests = await storage.getSwapRequestsByUserId(req.session.userId!);
-      res.status(200).json(swapRequests);
+      
+      // Enhance swap requests with user details
+      const enhancedSwapRequests = await Promise.all(
+        swapRequests.map(async (swapRequest) => {
+          const requester = await storage.getUser(swapRequest.requesterId);
+          const responder = swapRequest.responderId ? await storage.getUser(swapRequest.responderId) : null;
+          
+          return {
+            ...swapRequest,
+            requesterUser: requester ? {
+              id: requester.id,
+              firstName: requester.firstName,
+              lastName: requester.lastName,
+              clinicalGrade: requester.clinicalGrade
+            } : null,
+            responderUser: responder ? {
+              id: responder.id,
+              firstName: responder.firstName,
+              lastName: responder.lastName,
+              clinicalGrade: responder.clinicalGrade
+            } : null
+          };
+        })
+      );
+      
+      res.status(200).json(enhancedSwapRequests);
     } catch (error) {
       res.status(500).json({ message: "Failed to get swap requests" });
     }

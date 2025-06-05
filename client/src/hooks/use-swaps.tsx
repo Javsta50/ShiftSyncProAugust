@@ -50,8 +50,13 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     refetch: refreshMessages
   } = useQuery<Message[]>({ 
     queryKey: ['/api/messages', selectedSwapRequest?.id],
+    queryFn: async () => {
+      if (!selectedSwapRequest?.id) return [];
+      const res = await apiRequest('GET', `/api/messages/${selectedSwapRequest.id}`);
+      return res.json();
+    },
     enabled: !!selectedSwapRequest,
-    staleTime: 10000, // 10 seconds
+    staleTime: 5000, // 5 seconds
   });
   
   // Create swap request mutation
@@ -127,7 +132,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/messages', selectedSwapRequest?.id] });
       refreshMessages();
     },
     onError: (error: any) => {

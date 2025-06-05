@@ -3,23 +3,21 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { format } from "date-fns";
 import { Check, CheckCheck } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { User } from "@shared/schema";
 
 interface MessageItemProps {
   message: Message;
   isOwnMessage: boolean;
+  senderName?: string;
 }
 
-export default function MessageItem({ message, isOwnMessage }: MessageItemProps) {
-  // Get sender info if not own message
-  const { data: sender } = useQuery<User>({
-    queryKey: ['/api/users', message.senderId],
-    enabled: !isOwnMessage,
-  });
+export default function MessageItem({ message, isOwnMessage, senderName }: MessageItemProps) {
 
-  const getInitials = (firstName: string = '', lastName: string = '') => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || '?';
+  const getInitials = (name: string = '') => {
+    const parts = name.split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+    }
+    return name.charAt(0).toUpperCase() || '?';
   };
 
   const getFormattedTime = (date: Date) => {
@@ -36,7 +34,7 @@ export default function MessageItem({ message, isOwnMessage }: MessageItemProps)
       {!isOwnMessage && (
         <Avatar className="h-8 w-8 mr-2">
           <AvatarFallback className="bg-blue-100 text-blue-800">
-            {sender ? getInitials(sender.firstName, sender.lastName) : '?'}
+            {getInitials(senderName || '')}
           </AvatarFallback>
         </Avatar>
       )}
@@ -45,13 +43,13 @@ export default function MessageItem({ message, isOwnMessage }: MessageItemProps)
         className={cn(
           "max-w-[75%] px-3 py-2 rounded-lg",
           isOwnMessage
-            ? "bg-primary-600 text-white rounded-br-none"
+            ? "bg-green-600 text-white rounded-br-none"
             : "bg-gray-100 text-gray-800 rounded-bl-none"
         )}
       >
-        {!isOwnMessage && sender && (
-          <div className="text-xs font-medium mb-1">
-            {sender.firstName} {sender.lastName}
+        {!isOwnMessage && senderName && (
+          <div className="text-xs font-medium mb-1 text-gray-600">
+            {senderName}
           </div>
         )}
         
@@ -62,7 +60,7 @@ export default function MessageItem({ message, isOwnMessage }: MessageItemProps)
         <div
           className={cn(
             "text-xs mt-1 flex items-center justify-end",
-            isOwnMessage ? "text-primary-100" : "text-gray-500"
+            isOwnMessage ? "text-green-100" : "text-gray-500"
           )}
         >
           {getFormattedTime(new Date(message.createdAt))}

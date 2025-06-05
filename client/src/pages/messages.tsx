@@ -128,7 +128,9 @@ function MessagesContent() {
                         <User className="h-4 w-4 mr-1 text-gray-400" />
                         {selectedSwapRequest.requesterId === user?.id 
                           ? `You (${user.firstName} ${user.lastName})` 
-                          : "Another paramedic"}
+                          : (selectedSwapRequest as any).requesterUser 
+                            ? `${(selectedSwapRequest as any).requesterUser.firstName} ${(selectedSwapRequest as any).requesterUser.lastName}`
+                            : "Another paramedic"}
                       </p>
                     </div>
                     
@@ -139,7 +141,9 @@ function MessagesContent() {
                         {selectedSwapRequest.responderId 
                           ? (selectedSwapRequest.responderId === user?.id 
                             ? `You (${user.firstName} ${user.lastName})` 
-                            : "Another paramedic") 
+                            : (selectedSwapRequest as any).responderUser 
+                              ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
+                              : "Another paramedic") 
                           : "Not yet assigned"}
                       </p>
                     </div>
