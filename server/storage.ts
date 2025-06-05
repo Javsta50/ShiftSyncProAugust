@@ -430,4 +430,4 @@ export class MemStorage implements IStorage {
 }
 
 // Use Database storage always to ensure we're querying the database for rest days
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

@@ -5,11 +5,12 @@ import {
   swapRequests, type SwapRequest, type InsertSwapRequest,
   messages, type Message, type InsertMessage
 } from "@shared/schema";
-import { db, pool } from "./db";
+import { db } from "./db";
 import { eq, and, between, or, sql, inArray, ne } from "drizzle-orm";
 import { IStorage } from "./storage";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 
 export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
