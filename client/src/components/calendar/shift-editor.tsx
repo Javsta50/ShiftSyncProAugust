@@ -71,6 +71,8 @@ export function ShiftEditor({
         return { start: '07:00', end: '19:00' }; // 7am-7pm (12-hour shift)
       case 'night':
         return { start: '19:00', end: '07:00' }; // 7pm-7am (12-hour shift)
+      case 'seeking_coverage':
+        return { start: '07:00', end: '19:00' }; // Default to day shift times
       default:
         return { start: '', end: '' };
     }
@@ -88,7 +90,7 @@ export function ShiftEditor({
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
-    let actualShiftType: "day" | "night" | "rest_day" | "annual_leave";
+    let actualShiftType: "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
     let restDayShiftInterest = false;
     
     // Handle the special "rest_day_shift_interest" option
@@ -96,7 +98,7 @@ export function ShiftEditor({
       actualShiftType = "rest_day";
       restDayShiftInterest = true;
     } else {
-      actualShiftType = value as "day" | "night" | "rest_day" | "annual_leave";
+      actualShiftType = value as "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
       restDayShiftInterest = value === "rest_day" ? false : formState.restDayShiftInterest;
     }
     
@@ -106,7 +108,7 @@ export function ShiftEditor({
       restDayShiftInterest 
     };
     
-    if (actualShiftType === 'day' || actualShiftType === 'night') {
+    if (actualShiftType === 'day' || actualShiftType === 'night' || actualShiftType === 'seeking_coverage') {
       const times = getDefaultTimes(actualShiftType);
       newState.startTime = times.start;
       newState.endTime = times.end;
@@ -221,6 +223,7 @@ export function ShiftEditor({
                   <SelectLabel>Shift Types</SelectLabel>
                   <SelectItem value="day">Day Shift</SelectItem>
                   <SelectItem value="night">Night Shift</SelectItem>
+                  <SelectItem value="seeking_coverage" className="text-yellow-600 font-medium">Seeking Coverage</SelectItem>
                 </SelectGroup>
                 <SelectGroup>
                   <SelectLabel>Leave Types</SelectLabel>
