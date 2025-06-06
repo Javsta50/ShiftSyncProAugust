@@ -301,10 +301,14 @@ export default function ClinicianListing({
   const handleCloseConfirmationDialog = () => {
     setShowConfirmationDialog(false);
     setSelectedClinician(null);
+    setSelectedClinicianData(null);
     setRestDayAvailability(null);
     setSelectedRestDay(null);
   };
   
+  // Store selected clinician data for the dialog
+  const [selectedClinicianData, setSelectedClinicianData] = useState<ClinicianWithRestDays | null>(null);
+
   // Called when a clinician's Request Swap button is clicked
   const handleRequestSwap = async (clinician: User, restDay: Shift) => {
     // Find the clinician in our data structure
@@ -322,6 +326,7 @@ export default function ClinicianListing({
     // Set the selected rest day and clinician
     setSelectedRestDay(restDay);
     setSelectedClinician(clinician);
+    setSelectedClinicianData(clinicianData);
     
     // Create availability from rest day
     const availability: Availability = {
@@ -588,6 +593,7 @@ export default function ClinicianListing({
         restDayAvailability={restDayAvailability}
         selectedRestDay={selectedRestDay}
         shiftId={selectedShiftId || (selectedRestDay?.id ?? undefined)}
+        seekingCoverageShifts={selectedClinicianData?.seekingCoverageShifts || []}
       />
     </>
   );
