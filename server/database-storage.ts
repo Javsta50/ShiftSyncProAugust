@@ -6,7 +6,7 @@ import {
   messages, type Message, type InsertMessage
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, between, or, sql, inArray, ne } from "drizzle-orm";
+import { eq, and, between, or, sql, inArray, ne, isNull, not } from "drizzle-orm";
 import { IStorage } from "./storage";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -56,53 +56,53 @@ export class DatabaseStorage implements IStorage {
       let result: User[];
       
       if (hub && hub !== "All Hubs" && hub !== "") {
-        console.log(`Filtering by specific hub: "${hub}"`);
+        console.log(`Filtering by specific hub: "${hub}" - only returning users with exact hub match in profile`);
         if (excludeUserId) {
           result = await db.select().from(users)
-            .where(and(eq(users.hub, hub as any), ne(users.id, excludeUserId)));
+            .where(and(
+              eq(users.hub, hub as any), 
+              ne(users.id, excludeUserId),
+              // Ensure hub is not null or empty
+              not(isNull(users.hub))
+            ));
         } else {
           result = await db.select().from(users)
-            .where(eq(users.hub, hub as any));
+            .where(and(
+              eq(users.hub, hub as any),
+              // Ensure hub is not null or empty
+              not(isNull(users.hub))
+            ));
         }
       } else {
-        console.log("Fetching users from all hubs");
+        console.log("Fetching users from all hubs - only including users with valid hub assignments");
         if (excludeUserId) {
           result = await db.select().from(users)
-            .where(ne(users.id, excludeUserId));
+            .where(and(
+              ne(users.id, excludeUserId),
+              // Only include users with valid hub assignments (not null or empty)
+              not(isNull(users.hub)),
+              ne(users.hub, "" as any)
+            ));
         } else {
-          result = await db.select().from(users);
+          result = await db.select().from(users)
+            .where(and(
+              // Only include users with valid hub assignments (not null or empty)
+              isNotNull(users.hub),
+              ne(users.hub, "" as any)
+            ));
         }
       }
       
       console.log(`Found ${result.length} users for hub "${hub}" (excluding user ${excludeUserId})`);
       
-      // Debug: Log each user found
+      // Debug: Log each user found with their hub information
       result.forEach(user => {
-        console.log(`User: ID=${user.id}, Name=${user.firstName} ${user.lastName}, Hub=${user.hub}, SwapUrgency=${user.swapUrgency || 'none'}`);
+        console.log(`User: ID=${user.id}, Name=${user.firstName} ${user.lastName}, Profile Hub="${user.hub}", SwapUrgency=${user.swapUrgency || 'none'}`);
       });
       
-      // Only return all users when explicitly searching "All Hubs"
-      if (result.length === 0 && (hub === "All Hubs" || hub === "")) {
-        console.log("No users found for 'All Hubs' search - fetching ALL users from database");
-        const allUsers = await db.select().from(users);
-        
-        if (allUsers.length > 0) {
-          console.log(`Found ${allUsers.length} total users in database with the following hubs:`);
-          const hubs = new Set<string>();
-          allUsers.forEach(user => {
-            hubs.add(user.hub || 'empty');
-            console.log(`- User ${user.id}: ${user.firstName} ${user.lastName}, Hub: "${user.hub}"`);
-          });
-          console.log(`Available hubs: ${Array.from(hubs).join(', ')}`);
-          
-          // Include all users except the current one
-          return allUsers.filter(user => user.id !== excludeUserId);
-        }
-      }
-      
-      // For specific hub searches, always respect the hub filter - never fall back to all users
+      // For specific hub searches, strict filtering - never fall back to all users
       if (hub && hub !== "All Hubs" && hub !== "" && result.length === 0) {
-        console.log(`No users found in hub "${hub}" - returning empty result (not falling back to all users)`);
+        console.log(`No users found in hub "${hub}" with valid profile hub assignments - returning empty result`);
       }
       
       return result;

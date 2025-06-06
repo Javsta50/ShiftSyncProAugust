@@ -599,11 +599,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
       console.log(`Found ${hubUsers.length} users in hub "${searchHub}"`);
       
-      // For specific hub selection, ensure strict filtering
+      // For specific hub selection, ensure strict filtering based on user's profile hub
       if (hub !== "All Hubs") {
-        // Filter users to only include those from the exact selected hub
-        const exactHubUsers = hubUsers.filter(user => user.hub === hub);
-        console.log(`After exact hub filtering for "${hub}": ${exactHubUsers.length} users`);
+        console.log(`Strict hub filtering for "${hub}" - only showing users with exact hub match in their profile`);
+        
+        // Filter users to only include those from the exact selected hub (must match user's profile hub exactly)
+        const exactHubUsers = hubUsers.filter(user => {
+          const userHub = user.hub?.trim();
+          const selectedHub = hub.trim();
+          const isMatch = userHub === selectedHub;
+          
+          console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}): Profile Hub="${userHub}" vs Selected Hub="${selectedHub}" -> Match: ${isMatch}`);
+          
+          // Only include users if their profile hub exactly matches the selected hub
+          // AND they have a valid hub assigned (not empty/null)
+          return isMatch && userHub && userHub.length > 0;
+        });
+        
+        console.log(`After strict hub filtering for "${hub}": ${exactHubUsers.length} users with matching profile hubs`);
         
         // Apply clinical grade matching rules
         if (currentUser.clinicalGrade === "paramedic") {
@@ -626,11 +639,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics available for swaps in ${hub}`);
         }
       } else {
-        // For "All Hubs", use the existing logic
+        // For "All Hubs", only include users who have a valid hub assigned in their profile
+        console.log("All Hubs selected - filtering for users with valid hub assignments in their profiles");
+        const usersWithValidHubs = hubUsers.filter(user => {
+          const userHub = user.hub?.trim();
+          const hasValidHub = userHub && userHub.length > 0;
+          console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}): Profile Hub="${userHub}" -> Valid: ${hasValidHub}`);
+          return hasValidHub;
+        });
+        
+        console.log(`Found ${usersWithValidHubs.length} users with valid hub assignments across all hubs`);
+        
         if (currentUser.clinicalGrade === "paramedic") {
           // Paramedics can only see and match with other Paramedics
           console.log("Current user is Paramedic - filtering for other Paramedics across all hubs");
-          usersToCheck = hubUsers.filter(user => 
+          usersToCheck = usersWithValidHubs.filter(user => 
             user.id !== currentUserId && // Never include current user
             user.clinicalGrade === "paramedic" &&
             user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
@@ -639,7 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else {
           // Technicians and Student Paramedics can see each other
           console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics across all hubs");
-          usersToCheck = hubUsers.filter(user => 
+          usersToCheck = usersWithValidHubs.filter(user => 
             user.id !== currentUserId && // Never include current user
             (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
             user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
