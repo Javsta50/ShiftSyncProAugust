@@ -84,6 +84,7 @@ export default function ProfilePage() {
   // List of West Midlands Ambulance Service hubs
   const ambulanceHubs = [
     "Bromsgrove Hub",
+    "Coventry Hub",
     "Dudley Hub",
     "Erdington Hub",
     "Hollymoor Hub",

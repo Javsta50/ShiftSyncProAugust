@@ -1075,6 +1075,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allowedFields = [
         'firstName', 
         'lastName', 
+        'paramedicId',
         'paramedicBase', 
         'phoneNumber', 
         'clinicalGrade', 
