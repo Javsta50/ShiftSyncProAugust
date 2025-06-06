@@ -94,9 +94,9 @@ export default function Header() {
               <MessageSquare className="h-4 w-4 mr-1" />
               <span>Inbox</span>
               {unreadCount > 0 && (
-                <Badge variant="destructive" className="ml-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">
+                <div className="ml-1 h-5 w-5 bg-yellow-400 text-black rounded-full flex items-center justify-center text-xs font-bold border border-yellow-500">
                   {unreadCount}
-                </Badge>
+                </div>
               )}
             </Link>
           </nav>
