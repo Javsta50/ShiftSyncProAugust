@@ -68,8 +68,30 @@ export function ShiftEditor({
   
   // Analyze user's calendar to find most common shift times
   const calendarAnalysis = useMemo(() => {
-    const dayShifts = shifts.filter(s => s.shiftType === 'day' && s.startTime && s.endTime);
-    const nightShifts = shifts.filter(s => s.shiftType === 'night' && s.startTime && s.endTime);
+    console.log("Analyzing shifts for time patterns:", shifts);
+    
+    const dayShifts = shifts.filter(s => {
+      const hasValidTimes = s.shiftType === 'day' && 
+                           s.startTime && s.startTime !== null && s.startTime.trim() !== '' &&
+                           s.endTime && s.endTime !== null && s.endTime.trim() !== '';
+      if (s.shiftType === 'day') {
+        console.log(`Day shift ${s.id}: startTime='${s.startTime}', endTime='${s.endTime}', valid=${hasValidTimes}`);
+      }
+      return hasValidTimes;
+    });
+    
+    const nightShifts = shifts.filter(s => {
+      const hasValidTimes = s.shiftType === 'night' && 
+                           s.startTime && s.startTime !== null && s.startTime.trim() !== '' &&
+                           s.endTime && s.endTime !== null && s.endTime.trim() !== '';
+      if (s.shiftType === 'night') {
+        console.log(`Night shift ${s.id}: startTime='${s.startTime}', endTime='${s.endTime}', valid=${hasValidTimes}`);
+      }
+      return hasValidTimes;
+    });
+    
+    console.log(`Found ${dayShifts.length} day shifts with valid times`, dayShifts);
+    console.log(`Found ${nightShifts.length} night shifts with valid times`, nightShifts);
     
     // Find most common day shift times
     const dayTimeCombos = dayShifts.reduce((acc, shift) => {
@@ -85,6 +107,9 @@ export function ShiftEditor({
       return acc;
     }, {} as Record<string, number>);
     
+    console.log("Day time combinations:", dayTimeCombos);
+    console.log("Night time combinations:", nightTimeCombos);
+    
     const getMostCommon = (combos: Record<string, number>) => {
       const entries = Object.entries(combos);
       if (entries.length === 0) return null;
@@ -95,10 +120,13 @@ export function ShiftEditor({
       return { start, end, combo: timeCombo };
     };
     
-    return {
+    const result = {
       dayTimes: getMostCommon(dayTimeCombos),
       nightTimes: getMostCommon(nightTimeCombos)
     };
+    
+    console.log("Calendar analysis result:", result);
+    return result;
   }, [shifts]);
   
   // Default start and end times based on shift type and user's calendar
