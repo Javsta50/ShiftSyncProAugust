@@ -34,6 +34,7 @@ function MessagesContent() {
   const [isUnagreeing, setIsUnagreeing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isUndoingDecline, setIsUndoingDecline] = useState(false);
 
   const handleDealAgreed = async () => {
     if (!selectedSwapRequest) return;
@@ -95,6 +96,42 @@ function MessagesContent() {
       });
     } finally {
       setIsRejecting(false);
+    }
+  };
+
+  const handleUndoDecline = async () => {
+    if (!selectedSwapRequest) return;
+    
+    setIsUndoingDecline(true);
+    try {
+      const response = await fetch(`/api/swap-requests/${selectedSwapRequest.id}/undo-decline`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to undo decline');
+      }
+
+      toast({
+        title: "Decline undone",
+        description: "The swap request has been restored to pending status.",
+      });
+      
+      // Refresh the page to show updated status
+      window.location.reload();
+    } catch (error) {
+      toast({
+        title: "Failed to undo decline",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUndoingDecline(false);
     }
   };
 
@@ -466,6 +503,19 @@ function MessagesContent() {
                             className="w-full"
                           >
                             {isRejecting ? "Rejecting..." : "Reject Request"}
+                          </Button>
+                        )}
+                        
+                        {/* Undo decline button for responders of declined requests */}
+                        {selectedSwapRequest.responderId === user?.id && selectedSwapRequest.status === 'declined' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleUndoDecline}
+                            disabled={isUndoingDecline}
+                            className="w-full"
+                          >
+                            {isUndoingDecline ? "Undoing..." : "Undo Decline"}
                           </Button>
                         )}
                         
