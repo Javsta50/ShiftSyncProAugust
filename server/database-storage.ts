@@ -87,7 +87,7 @@ export class DatabaseStorage implements IStorage {
           result = await db.select().from(users)
             .where(and(
               // Only include users with valid hub assignments (not null or empty)
-              isNotNull(users.hub),
+              not(isNull(users.hub)),
               ne(users.hub, "" as any)
             ));
         }
