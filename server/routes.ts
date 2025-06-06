@@ -658,16 +658,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Getting shifts for user ${user.firstName} ${user.lastName} (ID: ${user.id})`);
         console.log(`Found ${allShifts.length} total shifts in date range`);
         
-        // Filter to only rest days (shiftType = 'rest_day') with shift interest
+        // Filter to shifts that are either:
+        // 1. "rest_day" type (traditional rest days)
+        // 2. "available_off_day" type (new calendar system)
         const restDays = allShifts.filter(shift => {
-          if (shift.shiftType === "rest_day" && shift.restDayShiftInterest === true) {
+          if (shift.shiftType === "rest_day") {
+            console.log(`Found traditional rest day: ${shift.date}`);
             return true;
           }
-          if (shift.shiftType === "rest_day" && !shift.restDayShiftInterest) {
-            console.log(`Found rest day without shift interest: ${shift.date}`);
-            return false;
+          if (shift.shiftType === "available_off_day") {
+            console.log(`Found available off day: ${shift.date}`);
+            return true;
           }
-          console.log(`Found non-rest shift: ${shift.shiftType}`);
+          console.log(`Found non-rest shift: ${shift.shiftType} on ${shift.date}`);
           return false;
         });
         
