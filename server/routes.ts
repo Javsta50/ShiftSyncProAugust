@@ -1081,27 +1081,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
     try {
-      console.log('API: Getting unread count for user:', req.session.userId);
-      
       const userId = req.session.userId!;
+      console.log(`Getting unread count for user ${userId}`);
       
-      const query = `
-        SELECT COUNT(*) as count 
-        FROM messages m
-        INNER JOIN swap_requests sr ON m.swap_request_id = sr.id
-        WHERE (sr.requester_id = $1 OR sr.responder_id = $1)
-        AND m.sender_id != $1
-        AND (m.is_read = false OR m.is_read IS NULL)
-      `;
-      
-      const result = await pool.query(query, [userId]);
-      const count = parseInt(result.rows[0]?.count || '0', 10);
-      
-      console.log('API: Unread count result:', count);
-      res.status(200).json(count);
+      // Get client from pool with proper error handling
+      let client;
+      try {
+        client = await pool.connect();
+        const result = await client.query(`
+          SELECT COUNT(*) as count 
+          FROM messages m
+          INNER JOIN swap_requests sr ON m.swap_request_id = sr.id
+          WHERE (sr.requester_id = $1 OR sr.responder_id = $1)
+          AND m.sender_id != $1
+          AND (m.is_read = false OR m.is_read IS NULL)
+        `, [userId]);
+        
+        const count = parseInt(result.rows[0]?.count || '0', 10);
+        console.log(`Unread count for user ${userId}: ${count}`);
+        res.json(count);
+      } catch (dbError) {
+        console.error("Database query error:", dbError);
+        res.json(0);
+      } finally {
+        if (client) client.release();
+      }
     } catch (error) {
-      console.error("Error getting unread message count:", error);
-      res.status(200).json(0);
+      console.error("General error in unread count:", error);
+      res.json(0);
     }
   });
 
