@@ -558,13 +558,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // API endpoint for users by hub with their rest days - using REAL DATABASE users
+  // API endpoint for users by hub with their available off days - using REAL DATABASE users
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {
       const hub = decodeURIComponent(req.params.hub);
       const currentUserId = req.session.userId!;
       
-      console.log(`Finding clinicians with rest days for hub: ${hub}, requested by user ${currentUserId}`);
+      console.log(`Finding clinicians with available off days for hub: ${hub}, requested by user ${currentUserId}`);
       
       // Get current user information
       const currentUser = await storage.getUser(currentUserId);

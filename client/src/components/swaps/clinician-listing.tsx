@@ -26,7 +26,7 @@ interface ClinicianListingProps {
 
 interface ClinicianWithRestDays {
   clinician: User;
-  restDays: Shift[];
+  restDays: Shift[]; // Available Off Days
   seekingCoverageShifts: Shift[];
 }
 
