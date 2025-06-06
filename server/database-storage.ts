@@ -81,10 +81,9 @@ export class DatabaseStorage implements IStorage {
         console.log(`User: ID=${user.id}, Name=${user.firstName} ${user.lastName}, Hub=${user.hub}, SwapUrgency=${user.swapUrgency || 'none'}`);
       });
       
-      // Return all users if we're getting an empty result
-      // This helps debug issues with hub matching
+      // Only return all users when explicitly searching "All Hubs"
       if (result.length === 0 && (hub === "All Hubs" || hub === "")) {
-        console.log("No users found - fetching ALL users from database to aid in debugging");
+        console.log("No users found for 'All Hubs' search - fetching ALL users from database");
         const allUsers = await db.select().from(users);
         
         if (allUsers.length > 0) {
@@ -99,6 +98,11 @@ export class DatabaseStorage implements IStorage {
           // Include all users except the current one
           return allUsers.filter(user => user.id !== excludeUserId);
         }
+      }
+      
+      // For specific hub searches, always respect the hub filter - never fall back to all users
+      if (hub && hub !== "All Hubs" && hub !== "" && result.length === 0) {
+        console.log(`No users found in hub "${hub}" - returning empty result (not falling back to all users)`);
       }
       
       return result;

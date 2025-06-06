@@ -606,8 +606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         usersToCheck = hubUsers.filter(user => 
           user.id !== currentUserId && // Double-check: never include current user
           user.clinicalGrade === "paramedic" &&
-          user.swapUrgency !== "not_available" && // Exclude users who are explicitly not seeking swaps
-          user.swapUrgency !== "none" // Exclude users who are not seeking swaps
+          user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
         );
         console.log(`Found ${usersToCheck.length} Paramedics available for swaps`);
       } else {
