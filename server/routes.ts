@@ -645,10 +645,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         // Filter to only seeking coverage shifts
-        const seekingCoverageShifts = allShifts.filter(shift => 
-          shift.shiftType === "seeking_coverage" && 
-          new Date(shift.date) > new Date() // Only future shifts
-        );
+        // If no date range provided by user (using defaults), show all future seeking coverage shifts
+        // If date range provided by user, filter by that range
+        const seekingCoverageShifts = allShifts.filter(shift => {
+          if (shift.shiftType !== "seeking_coverage") {
+            return false;
+          }
+          
+          // Always exclude past shifts
+          if (new Date(shift.date) <= new Date()) {
+            return false;
+          }
+          
+          // If user provided specific date range, filter by it
+          if (fromDateStr && toDateStr) {
+            const shiftDate = new Date(shift.date);
+            return shiftDate >= fromDate && shiftDate <= toDate;
+          }
+          
+          // If no user date range (showing all), include all future shifts
+          return true;
+        });
         
         console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days and ${seekingCoverageShifts.length} seeking coverage shifts in date range`);
         
