@@ -38,6 +38,13 @@ export const users = pgTable("users", {
   experience: text("experience"),
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
+  swapKarma: integer("swap_karma").default(100), // Starting karma score
+  karmaLevel: text("karma_level").default("Bronze"), // Bronze, Silver, Gold, Platinum, Diamond
+  totalSwapsOffered: integer("total_swaps_offered").default(0),
+  totalSwapsAccepted: integer("total_swaps_accepted").default(0),
+  totalSwapsCompleted: integer("total_swaps_completed").default(0),
+  helpfulnessRating: integer("helpfulness_rating").default(0), // Average rating from other users
+  responseTimeAvg: integer("response_time_avg").default(0), // Average response time in hours
   createdAt: timestamp("created_at").defaultNow(),
   lastLoginAt: timestamp("last_login_at"),
 });
@@ -80,6 +87,10 @@ export const swapRequests = pgTable("swap_requests", {
   responderAgreed: boolean("responder_agreed").default(false),
   requesterAgreedAt: timestamp("requester_agreed_at"),
   responderAgreedAt: timestamp("responder_agreed_at"),
+  karmaAwarded: integer("karma_awarded").default(0), // Karma points awarded for this swap
+  responseTime: integer("response_time"), // Time to respond in hours
+  helpfulnessRating: integer("helpfulness_rating"), // 1-5 rating of how helpful the responder was
+  ratedByRequester: boolean("rated_by_requester").default(false),
 });
 
 // Messages table
@@ -90,6 +101,17 @@ export const messages = pgTable("messages", {
   content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   isRead: boolean("is_read").default(false),
+});
+
+// Karma transactions table to track all karma changes
+export const karmaTransactions = pgTable("karma_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  swapRequestId: integer("swap_request_id").references(() => swapRequests.id),
+  karmaChange: integer("karma_change").notNull(), // Positive or negative karma change
+  reason: text("reason").notNull(), // "swap_completed", "helpful_response", "quick_response", "rating_received", etc.
+  description: text("description"), // Human-readable description
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Sessions table for persistent authentication
