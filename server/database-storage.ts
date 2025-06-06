@@ -105,7 +105,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(insertUser).returning();
+    // Automatically set hub to match paramedicBase if provided
+    const userData = {
+      ...insertUser,
+      hub: insertUser.paramedicBase ? insertUser.paramedicBase as any : insertUser.hub
+    };
+    
+    const result = await db.insert(users).values(userData).returning();
     return result[0];
   }
   
@@ -113,6 +119,11 @@ export class DatabaseStorage implements IStorage {
   async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
     // Remove fields that shouldn't be updated via this method
     const { id: _, password, ...updateData } = userData;
+    
+    // Automatically sync hub with paramedicBase if paramedicBase is being updated
+    if (updateData.paramedicBase) {
+      updateData.hub = updateData.paramedicBase as any;
+    }
     
     const result = await db.update(users)
       .set(updateData)
