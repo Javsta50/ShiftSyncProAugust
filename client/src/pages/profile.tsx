@@ -423,52 +423,7 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* Information Box */}
-            <Card className="bg-yellow-50 border-yellow-200">
-              <CardContent className="p-6">
-                <div className="flex items-start space-x-3">
-                  <Info className="h-5 w-5 text-yellow-600 mt-1 flex-shrink-0" />
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-bold italic text-yellow-900 text-lg mb-3">Settings</h3>
-                      <ol className="space-y-2 text-sm text-yellow-800">
-                        <li>1. To get the best results, first ensure you have set your name, clinical ID number and Paramedic base before browsing ShiftSyncPro for swaps.</li>
-                        <li>2. Ensure you have set your Swap Status to 'Green' for status of - Urgent - Actively Seeking Swaps, in order to be seen by fellow clinicians on the swap hub.</li>
-                        <li>3. If you do not want to be requested for any swaps, set your Swap Status to 'RED' and clinicians will no longer be able to see you for shifts requests till you change it.</li>
-                      </ol>
-                    </div>
-                    
-                    <div>
-                      <h3 className="font-bold italic text-yellow-900 text-lg mb-3">Shift Upload</h3>
-                      <ol className="space-y-2 text-sm text-yellow-800">
-                        <li>1. Click schedule {'->'} Calendar {'->'} Upload your shift schedule via (XLS) {'->'} Import shifts. (Or Manually upload your desired shifts via the (+) button and add desired shifts.</li>
-                        <li>2. To show other clinicians which shifts you would like covered the desired shift must include 'seeking coverage'.</li>
-                        <li>3. To show other clinicians which Rest days you would like to offer up for a swap these must include 'Rest day Shift Interest'.</li>
-                      </ol>
-                    </div>
 
-                    <div>
-                      <h3 className="font-bold italic text-yellow-900 text-lg mb-3">Finding Swaps</h3>
-                      <div className="space-y-2 text-sm text-yellow-800">
-                        <p>To search for a swap select Home {'->'} Browse by hub {'->'} All hubs or specific hub or {'->'} view clinicians. Next, select a clinician who meets designated criteria:</p>
-                        <ol className="space-y-2 ml-4">
-                          <li>1. Clinician must have a 'seeking coverage day' which you can cover for the clinician.</li>
-                          <li>2. Clinician must have an available 'Rest day shift interest' which you can cover for them in return.</li>
-                          <li>3. Choose the shift date you want to request a swap on.</li>
-                          <li>4. Proceed and press 'yes, connect'.</li>
-                          <li>5. An auto message will be sent to the clinicians message inbox.</li>
-                          <li>6. Liaise with clinician in chat and form agreement.</li>
-                          <li>7. To confirm swap finalisation both clinicians must select below deal agreement 'agree'.</li>
-                        </ol>
-                        <p className="mt-3 text-xs italic">
-                          (If multiple days want to be swapped please liaise with your swap colleague in the messenger chat. Once a deal is agreed in the personal chat, at least one clinician must request the shift swap on the GRS platform and confirm this via chat. To finalise the mutual deal both users must press 'Agree' and then deal will show as completed in 'swap requests' section)
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </form>
       </Form>
