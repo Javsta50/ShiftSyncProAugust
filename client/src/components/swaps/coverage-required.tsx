@@ -175,9 +175,6 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
                       <span className="text-sm font-medium">
                         {shift.user.firstName} {shift.user.lastName}
                       </span>
-                      <span className="text-sm text-gray-500">
-                        ({shift.user.paramedicId})
-                      </span>
                       <Badge 
                         variant="outline" 
                         className={getClinicalGradeColor(shift.user.clinicalGrade)}
