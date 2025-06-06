@@ -389,6 +389,39 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async getUnreadMessageCount(userId: number): Promise<number> {
+    // Find all swap requests where this user is involved
+    const userSwapRequests = await db
+      .select({ id: swapRequests.id })
+      .from(swapRequests)
+      .where(
+        or(
+          eq(swapRequests.requesterId, userId),
+          eq(swapRequests.responderId, userId)
+        )
+      );
+    
+    if (userSwapRequests.length === 0) {
+      return 0;
+    }
+    
+    const swapRequestIds = userSwapRequests.map(sr => sr.id);
+    
+    // Count unread messages from these swap requests where the user is not the sender
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(messages)
+      .where(
+        and(
+          sql`${messages.swapRequestId} = ANY(${sql.param(swapRequestIds)})`,
+          ne(messages.senderId, userId),
+          eq(messages.isRead, false)
+        )
+      );
+    
+    return result[0]?.count || 0;
+  }
+
   // Special methods for finding potential swaps
   async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability, shift?: Shift }[]> {
     // Get the shift

@@ -1037,6 +1037,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/messages/:id/read", requireAuth, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      const message = await storage.markMessageAsRead(messageId);
+      
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      
+      res.status(200).json(message);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark message as read" });
+    }
+  });
+
+  app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
+    try {
+      const count = await storage.getUnreadMessageCount(req.session.userId!);
+      res.status(200).json(count);
+    } catch (error) {
+      console.error("Error getting unread message count:", error);
+      res.status(500).json({ message: "Failed to get unread message count" });
+    }
+  });
+
   // User management routes
   app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
     try {

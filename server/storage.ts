@@ -50,6 +50,7 @@ export interface IStorage {
   getMessagesBySwapRequestId(swapRequestId: number): Promise<Message[]>;
   createMessage(message: InsertMessage): Promise<Message>;
   markMessageAsRead(id: number): Promise<Message | undefined>;
+  getUnreadMessageCount(userId: number): Promise<number>;
   
   // Special methods
   findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]>;
@@ -389,6 +390,22 @@ export class MemStorage implements IStorage {
     const updatedMessage = { ...message, isRead: true };
     this.messages.set(id, updatedMessage);
     return updatedMessage;
+  }
+
+  async getUnreadMessageCount(userId: number): Promise<number> {
+    // Find all swap requests where this user is involved
+    const userSwapRequests = Array.from(this.swapRequests.values())
+      .filter(sr => sr.requesterId === userId || sr.responderId === userId);
+    
+    // Count unread messages from these swap requests where the user is not the sender
+    let unreadCount = 0;
+    for (const swapRequest of userSwapRequests) {
+      const messages = Array.from(this.messages.values())
+        .filter(msg => msg.swapRequestId === swapRequest.id && msg.senderId !== userId && !msg.isRead);
+      unreadCount += messages.length;
+    }
+    
+    return unreadCount;
   }
 
   // Special methods for finding potential swaps
