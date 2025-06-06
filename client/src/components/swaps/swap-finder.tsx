@@ -166,7 +166,7 @@ export function SwapFinder({ shift }: SwapFinderProps) {
                         <p className="font-medium">{match.user.firstName} {match.user.lastName}</p>
                         <div className="flex items-center gap-2 text-sm text-gray-500">
                           <Badge variant="outline">{formatShiftType(match.user.clinicalGrade)}</Badge>
-                          <span>ID: {match.user.paramedicId}</span>
+                          {match.user.hub && <span>{match.user.hub}</span>}
                         </div>
                       </div>
                     </div>
@@ -201,7 +201,7 @@ export function SwapFinder({ shift }: SwapFinderProps) {
                   <p className="font-medium">{selectedMatch.user.firstName} {selectedMatch.user.lastName}</p>
                   <div className="flex items-center gap-2 text-sm text-gray-500">
                     <Badge variant="outline">{formatShiftType(selectedMatch.user.clinicalGrade)}</Badge>
-                    <span>ID: {selectedMatch.user.paramedicId}</span>
+                    {selectedMatch.user.hub && <span>{selectedMatch.user.hub}</span>}
                   </div>
                 </div>
               </div>

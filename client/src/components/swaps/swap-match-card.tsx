@@ -10,6 +10,7 @@ interface SwapMatchCardProps {
       lastName: string;
       paramedicId: string;
       clinicalGrade: string;
+      hub?: string;
     };
     availability: {
       id: number;
@@ -42,8 +43,12 @@ export default function SwapMatchCard({ match, onSelect }: SwapMatchCardProps) {
               </div>
               <div className="text-xs text-gray-500 flex items-center">
                 <span className="mr-2">{formatClinicalGrade(match.user.clinicalGrade)}</span>
-                <span className="inline-block h-1 w-1 rounded-full bg-gray-300 mr-2"></span>
-                <span>ID: {match.user.paramedicId}</span>
+                {match.user.hub && (
+                  <>
+                    <span className="inline-block h-1 w-1 rounded-full bg-gray-300 mr-2"></span>
+                    <span>{match.user.hub}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -458,8 +458,6 @@ export default function ClinicianListing({
                           <div>
                             <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
                             <div className="flex items-center space-x-2 text-sm text-gray-500">
-                              <span>{clinician.paramedicId}</span>
-                              <span>•</span>
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
                               <span>{hub}</span>
