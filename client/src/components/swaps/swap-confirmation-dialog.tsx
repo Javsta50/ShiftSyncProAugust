@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Clock, MapPin, Calendar } from "lucide-react";
 
 interface SwapConfirmationDialogProps {
   isOpen: boolean;
@@ -26,6 +28,7 @@ interface SwapConfirmationDialogProps {
   restDayAvailability?: Availability | null;
   shiftId?: number;
   selectedRestDay?: Shift | null;
+  seekingCoverageShifts?: Shift[];
 }
 
 export function SwapConfirmationDialog({
@@ -34,14 +37,16 @@ export function SwapConfirmationDialog({
   selectedUser,
   restDayAvailability,
   shiftId,
-  selectedRestDay
+  selectedRestDay,
+  seekingCoverageShifts = []
 }: SwapConfirmationDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const { shifts } = useCalendar();
   const [, setLocation] = useLocation();
-  const [step, setStep] = useState<"selectShift" | "confirm" | "message">("selectShift");
+  const [step, setStep] = useState<"selectShift" | "selectCoverage" | "confirm" | "message">("selectShift");
   const [selectedMyShift, setSelectedMyShift] = useState<string>("");
+  const [selectedCoverageShifts, setSelectedCoverageShifts] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
 
   // Get user's swappable shifts (future shifts that aren't protected)
@@ -55,15 +60,35 @@ export function SwapConfirmationDialog({
 
   const handleConnect = () => {
     if (step === "selectShift" && selectedMyShift) {
+      setStep("selectCoverage");
+    } else if (step === "selectCoverage") {
       setStep("confirm");
     } else if (step === "confirm") {
       setStep("message");
     }
   };
 
+  const handleCoverageShiftToggle = (shiftId: string) => {
+    setSelectedCoverageShifts(prev => {
+      if (prev.includes(shiftId)) {
+        return prev.filter(id => id !== shiftId);
+      } else if (prev.length < 3) {
+        return [...prev, shiftId];
+      } else {
+        toast({
+          title: "Selection Limit",
+          description: "You can select up to 3 coverage shifts to offer.",
+          variant: "destructive"
+        });
+        return prev;
+      }
+    });
+  };
+
   const handleClose = () => {
     setStep("selectShift");
     setSelectedMyShift("");
+    setSelectedCoverageShifts([]);
     onClose();
   };
 
@@ -92,10 +117,18 @@ export function SwapConfirmationDialog({
       const myShiftDate = myShift ? format(new Date(myShift.date), 'EEEE, MMMM do, yyyy') : "";
       const restDayDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
       
+      // Generate coverage shifts text
+      const coverageShiftsText = selectedCoverageShifts.length > 0 
+        ? ` Additionally, I'm willing to help cover ${selectedCoverageShifts.length} of your shifts that need coverage:${selectedCoverageShifts.map(shiftId => {
+            const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
+            return shift ? `\n- ${format(new Date(shift.date), 'EEE, MMM d, yyyy')}${shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ''}` : '';
+          }).join('')}`
+        : '';
+
       // Create the pre-filled message with specific details
       const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well.
-I saw your have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate} ${myShift?.startTime && myShift?.endTime ? `${myShift.startTime} - ${myShift.endTime}` : ''}, and I saw you're potentially availiable to work a swap that date. I see that you urgently need to get a shift/s covered too which I am availiable and willing to help to cover for you! 
-Let me know and we can arrange up this swap.`;
+I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate} ${myShift?.startTime && myShift?.endTime ? `${myShift.startTime} - ${myShift.endTime}` : ''}, and I saw you're potentially available to work a swap that date.${coverageShiftsText}
+Let me know and we can arrange this swap.`;
       
       // Send the pre-filled message
       const messageResponse = await apiRequest("POST", "/api/messages", {
@@ -135,8 +168,10 @@ Let me know and we can arrange up this swap.`;
     switch (step) {
       case "selectShift":
         return "Select Your Shift to Swap";
+      case "selectCoverage":
+        return "Select Coverage Shifts to Offer";
       case "confirm":
-        return "Confirm Rest Day Selection";
+        return "Confirm Swap Details";
       case "message":
         return "Request Swap with Clinician";
       default:
@@ -148,10 +183,12 @@ Let me know and we can arrange up this swap.`;
     switch (step) {
       case "selectShift":
         return `Choose which of your shifts you'd like to swap with ${selectedUser?.firstName}`;
+      case "selectCoverage":
+        return `Select up to 3 of ${selectedUser?.firstName}'s coverage shifts you can help with`;
       case "confirm":
-        return `You've selected ${selectedUser?.firstName}'s rest day for a potential swap`;
+        return `Review your swap proposal with ${selectedUser?.firstName}`;
       case "message":
-        return `You're requesting to swap with ${selectedUser?.firstName}'s rest day`;
+        return `Send your swap request to ${selectedUser?.firstName}`;
       default:
         return "";
     }
@@ -197,18 +234,120 @@ Let me know and we can arrange up this swap.`;
             </div>
           )}
 
-          {(step === "confirm" || step === "message") && selectedRestDay && (
-            <div className="p-3 bg-green-50 rounded-md border border-green-200 mb-4">
-              <div className="font-medium text-green-800">Selected Rest Day:</div>
-              <div className="text-green-700 mt-1">
-                {format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy')}
+          {step === "selectCoverage" && (
+            <div className="space-y-4">
+              <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
+                <div className="font-medium text-blue-800">Selected Rest Day:</div>
+                <div className="text-blue-700 mt-1">
+                  {selectedRestDay && format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy')}
+                </div>
               </div>
+              
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">
+                  Select coverage shifts to offer (up to 3):
+                  <span className="ml-2 text-xs text-gray-500">
+                    {selectedCoverageShifts.length}/3 selected
+                  </span>
+                </Label>
+                
+                {seekingCoverageShifts.length === 0 ? (
+                  <div className="text-center py-4 text-gray-500">
+                    No coverage shifts available
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {seekingCoverageShifts.map((shift) => (
+                      <div 
+                        key={shift.id}
+                        className="border rounded-lg p-3 hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="flex items-start space-x-3">
+                          <Checkbox
+                            checked={selectedCoverageShifts.includes(shift.id.toString())}
+                            onCheckedChange={() => handleCoverageShiftToggle(shift.id.toString())}
+                            disabled={!selectedCoverageShifts.includes(shift.id.toString()) && selectedCoverageShifts.length >= 3}
+                          />
+                          <div className="flex-1">
+                            <div className="flex items-center mb-1">
+                              <Calendar className="h-4 w-4 text-gray-500 mr-2" />
+                              <span className="font-medium">
+                                {format(new Date(shift.date), 'EEEE, MMMM do, yyyy')}
+                              </span>
+                            </div>
+                            
+                            {shift.startTime && shift.endTime && (
+                              <div className="flex items-center mb-1">
+                                <Clock className="h-4 w-4 text-gray-500 mr-2" />
+                                <span className="text-sm text-gray-600">
+                                  {shift.startTime} - {shift.endTime}
+                                </span>
+                              </div>
+                            )}
+                            
+                            {shift.location && (
+                              <div className="flex items-center mb-1">
+                                <MapPin className="h-4 w-4 text-gray-500 mr-2" />
+                                <span className="text-sm text-gray-600">
+                                  {shift.location}
+                                </span>
+                              </div>
+                            )}
+                            
+                            {shift.notes && (
+                              <div className="text-sm text-gray-600 mt-2 p-2 bg-gray-50 rounded">
+                                <strong>Notes:</strong> {shift.notes}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {(step === "confirm" || step === "message") && selectedRestDay && (
+            <div className="space-y-4">
+              <div className="p-3 bg-green-50 rounded-md border border-green-200">
+                <div className="font-medium text-green-800">Selected Rest Day:</div>
+                <div className="text-green-700 mt-1">
+                  {format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy')}
+                </div>
+              </div>
+              
+              {selectedCoverageShifts.length > 0 && (
+                <div className="p-3 bg-orange-50 rounded-md border border-orange-200">
+                  <div className="font-medium text-orange-800 mb-2">
+                    Coverage Shifts You'll Offer ({selectedCoverageShifts.length}):
+                  </div>
+                  <div className="space-y-2">
+                    {selectedCoverageShifts.map(shiftId => {
+                      const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
+                      return shift ? (
+                        <div key={shiftId} className="text-sm text-orange-700 bg-white rounded p-2">
+                          <div className="font-medium">
+                            {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
+                          </div>
+                          {shift.startTime && shift.endTime && (
+                            <div className="text-xs">
+                              {shift.startTime} - {shift.endTime}
+                            </div>
+                          )}
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           
           {step === "confirm" && (
-            <p className="text-sm text-gray-600">
-              Would you like to proceed with requesting this rest day for a swap?
+            <p className="text-sm text-gray-600 mt-4">
+              Review your swap proposal above and proceed when ready.
             </p>
           )}
           
@@ -234,9 +373,18 @@ Let me know and we can arrange up this swap.`;
             </Button>
           )}
           
+          {step === "selectCoverage" && (
+            <Button 
+              onClick={handleConnect} 
+              className="bg-green-600 hover:bg-green-700"
+            >
+              Continue
+            </Button>
+          )}
+          
           {step === "confirm" && (
             <Button onClick={handleConnect} className="bg-green-600 hover:bg-green-700">
-              Yes, Connect
+              Send Request
             </Button>
           )}
           
