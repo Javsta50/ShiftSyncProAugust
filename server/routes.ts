@@ -658,30 +658,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Getting shifts for user ${user.firstName} ${user.lastName} (ID: ${user.id})`);
         console.log(`Found ${allShifts.length} total shifts in date range`);
         
-        // Filter to only rest days (shiftType = 'rest_day') with shift interest
-        // Group by date to handle duplicates and prioritize entries with shift interest
+        // Filter to only rest days (shiftType = 'rest_day') - now showing all rest days as "Available Off Days"
+        // Group by date to handle duplicates and prioritize the latest entry
         const restDaysByDate = new Map();
         allShifts.forEach(shift => {
           if (shift.shiftType === "rest_day") {
             const dateKey = shift.date.toDateString();
             const existing = restDaysByDate.get(dateKey);
             
-            // If no existing entry or current entry has shift interest while existing doesn't
-            if (!existing || (shift.restDayShiftInterest && !existing.restDayShiftInterest)) {
+            // Always use the latest entry for the same date, or add if no existing entry
+            if (!existing || shift.id > existing.id) {
               restDaysByDate.set(dateKey, shift);
             }
           }
         });
         
-        // Filter to only those with shift interest enabled
-        const restDays = Array.from(restDaysByDate.values()).filter(shift => {
-          if (shift.restDayShiftInterest === true) {
-            console.log(`Found available rest day with shift interest: ${shift.date.toDateString()}`);
-            return true;
-          }
-          console.log(`Found rest day without shift interest: ${shift.date.toDateString()}`);
-          return false;
-        });
+        // Include all rest days as "Available Off Days" 
+        const restDays = Array.from(restDaysByDate.values());
+        console.log(`Found ${restDays.length} available off days for user ${user.firstName} ${user.lastName}:`);
         
         // Filter to only seeking coverage shifts
         // If no date range provided by user (using defaults), show all future seeking coverage shifts
