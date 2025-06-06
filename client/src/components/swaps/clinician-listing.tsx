@@ -122,7 +122,7 @@ export default function ClinicianListing({
               id: shift.id,
               userId: shift.userId,
               date: new Date(shift.date),
-              shiftType: (shift.shiftType as "day" | "night" | "rest_day" | "available_off_day" | "annual_leave"),
+              shiftType: (shift.shiftType as "day" | "night" | "rest_day" | "annual_leave"),
               startTime: shift.startTime || "",
               endTime: shift.endTime || "",
               location: shift.location || "",
@@ -509,49 +509,26 @@ export default function ClinicianListing({
 
                       {/* Available Rest Days Section */}
                       <div className="mt-3">
-                        <div className="text-sm font-medium mb-2 flex items-center justify-between">
-                          <div className="flex items-center">
-                            <Calendar className="h-4 w-4 mr-1 text-green-600" />
-                            <span>Available Off Days</span> 
-                            <span className="ml-2 text-gray-500">({restDays.length})</span>
-                          </div>
-                          {restDays.length > 0 && (
-                            <div className="flex items-center text-xs text-gray-500">
-                              <span className="mr-2">★ = Available for swaps</span>
-                            </div>
-                          )}
+                        <div className="text-sm font-medium mb-2 flex items-center">
+                          <Calendar className="h-4 w-4 mr-1 text-green-600" />
+                          <span>Available Off Days</span> 
+                          <span className="ml-2 text-gray-500">({restDays.length})</span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                           {restDays.map(restDay => (
                             <Button 
                               key={restDay.id}
                               variant="outline" 
-                              className={`text-left justify-start p-2 h-auto relative ${
-                                restDay.shiftType === 'available_off_day'
-                                  ? 'border-green-300 bg-green-50 hover:bg-green-100' 
-                                  : 'border-gray-200 bg-gray-50 hover:bg-gray-100'
-                              }`}
+                              className="text-left justify-start p-2 h-auto"
                               onClick={() => handleRequestSwap(clinician, restDay)}
                             >
-                              <div className="flex items-center justify-between w-full">
-                                <div>
-                                  <div className={`font-medium ${
-                                    restDay.shiftType === 'available_off_day' ? 'text-green-700' : 'text-gray-600'
-                                  }`}>
-                                    {format(new Date(restDay.date), 'EEE, MMM d')}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {format(new Date(restDay.date), 'yyyy')}
-                                    {restDay.shiftType === 'available_off_day' && (
-                                      <span className="ml-1 text-green-600">• Available</span>
-                                    )}
-                                  </div>
+                              <div>
+                                <div className="font-medium text-green-700">
+                                  {format(new Date(restDay.date), 'EEE, MMM d')}
                                 </div>
-                                {restDay.shiftType === 'available_off_day' && (
-                                  <div className="text-xs text-green-600 font-medium">
-                                    ★
-                                  </div>
-                                )}
+                                <div className="text-xs text-gray-500">
+                                  {format(new Date(restDay.date), 'yyyy')}
+                                </div>
                               </div>
                             </Button>
                           ))}
