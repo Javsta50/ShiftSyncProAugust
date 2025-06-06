@@ -589,11 +589,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
       console.log(`Found ${hubUsers.length} users in hub "${searchHub}"`);
       
-      // Apply clinical grade matching rules
+      // Apply clinical grade matching rules and ensure current user is never included
       if (currentUser.clinicalGrade === "paramedic") {
         // Paramedics can only see and match with other Paramedics
         console.log("Current user is Paramedic - filtering for other Paramedics");
         usersToCheck = hubUsers.filter(user => 
+          user.id !== currentUserId && // Double-check: never include current user
           user.clinicalGrade === "paramedic" && 
           user.swapUrgency === "urgent"
         );
@@ -602,6 +603,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Technicians and Student Paramedics can see each other
         console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics");
         usersToCheck = hubUsers.filter(user => 
+          user.id !== currentUserId && // Double-check: never include current user
           (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
           user.swapUrgency === "urgent"
         );
@@ -920,8 +922,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const updatedSwapRequest = await storage.updateSwapRequest(swapRequestId, { 
-        status: "declined" as any,
-        updatedAt: new Date()
+        status: "declined" as any
       });
       
       if (!updatedSwapRequest) {

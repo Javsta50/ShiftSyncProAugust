@@ -52,29 +52,28 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`Getting users for hub: "${hub}", excluding user ID: ${excludeUserId}`);
       
-      // Build query conditions
-      const conditions = [];
+      // Build and execute the query based on hub filter
+      let result: User[];
       
-      // Add hub filter only for specific hub (not for All Hubs or empty string)
       if (hub && hub !== "All Hubs" && hub !== "") {
         console.log(`Filtering by specific hub: "${hub}"`);
-        conditions.push(eq(users.hub, hub));
+        if (excludeUserId) {
+          result = await db.select().from(users)
+            .where(and(eq(users.hub, hub as any), ne(users.id, excludeUserId)));
+        } else {
+          result = await db.select().from(users)
+            .where(eq(users.hub, hub as any));
+        }
       } else {
         console.log("Fetching users from all hubs");
+        if (excludeUserId) {
+          result = await db.select().from(users)
+            .where(ne(users.id, excludeUserId));
+        } else {
+          result = await db.select().from(users);
+        }
       }
       
-      // Always exclude the current user if ID is provided
-      if (excludeUserId) {
-        conditions.push(ne(users.id, excludeUserId));
-      }
-      
-      // Build and execute the query
-      let query = db.select().from(users);
-      if (conditions.length > 0) {
-        query = query.where(and(...conditions));
-      }
-      
-      const result = await query;
       console.log(`Found ${result.length} users for hub "${hub}" (excluding user ${excludeUserId})`);
       
       // Debug: Log each user found
