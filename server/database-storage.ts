@@ -115,6 +115,41 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
   
+  // Helper function to map paramedic base to valid hub enum
+  private mapParamedicBaseToHub(paramedicBase: string): string | null {
+    const hubMapping: Record<string, string> = {
+      "Coventry Hub": "Coventry Hub",
+      "Dudley Hub": "Dudley Hub", 
+      "Erdington Hub": "Erdington Hub",
+      "Hollymoor Hub": "Hollymoor Hub",
+      "Lichfield Hub": "Lichfield Hub",
+      "Sandwell Hub": "Sandwell Hub",
+      "Shrewsbury Hub": "Shrewsbury Hub",
+      "Stafford Hub": "Stafford Hub",
+      "Stoke Hub": "Stoke Hub",
+      "Warwick Hub": "Warwick Hub",
+      "Willenhall Hub": "Willenhall Hub",
+      // Add common variations
+      "coventry": "Coventry Hub",
+      "dudley": "Dudley Hub",
+      "erdington": "Erdington Hub", 
+      "hollymoor": "Hollymoor Hub",
+      "lichfield": "Lichfield Hub",
+      "sandwell": "Sandwell Hub",
+      "shrewsbury": "Shrewsbury Hub",
+      "stafford": "Stafford Hub",
+      "stoke": "Stoke Hub",
+      "warwick": "Warwick Hub",
+      "willenhall": "Willenhall Hub"
+    };
+    
+    const normalizedBase = paramedicBase.toLowerCase().trim();
+    const exactMatch = hubMapping[paramedicBase];
+    const normalizedMatch = hubMapping[normalizedBase];
+    
+    return exactMatch || normalizedMatch || null;
+  }
+
   // Update user profile
   async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
     // Remove fields that shouldn't be updated via this method
@@ -122,7 +157,13 @@ export class DatabaseStorage implements IStorage {
     
     // Automatically sync hub with paramedicBase if paramedicBase is being updated
     if (updateData.paramedicBase) {
-      updateData.hub = updateData.paramedicBase as any;
+      const mappedHub = this.mapParamedicBaseToHub(updateData.paramedicBase);
+      if (mappedHub) {
+        updateData.hub = mappedHub as any;
+      } else {
+        // If no valid mapping found, set hub to null
+        updateData.hub = null;
+      }
     }
     
     const result = await db.update(users)
