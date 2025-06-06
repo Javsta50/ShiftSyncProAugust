@@ -391,39 +391,21 @@ export class DatabaseStorage implements IStorage {
 
   async getUnreadMessageCount(userId: number): Promise<number> {
     try {
-      // First get all swap requests for this user
-      const userSwaps = await db
-        .select({ id: swapRequests.id })
-        .from(swapRequests)
-        .where(
-          or(
-            eq(swapRequests.requesterId, userId),
-            eq(swapRequests.responderId, userId)
-          )
-        );
+      console.log('Getting unread message count for user:', userId);
       
-      if (userSwaps.length === 0) {
-        return 0;
-      }
+      // Simple query to count unread messages where user is involved in swap
+      const result = await db.execute(sql`
+        SELECT COUNT(*) as count 
+        FROM messages m
+        INNER JOIN swap_requests sr ON m.swap_request_id = sr.id
+        WHERE (sr.requester_id = ${userId} OR sr.responder_id = ${userId})
+        AND m.sender_id != ${userId}
+        AND m.is_read = false
+      `);
       
-      // Then count unread messages for those swap requests
-      let totalUnread = 0;
-      for (const swap of userSwaps) {
-        const result = await db
-          .select({ count: sql<number>`count(*)` })
-          .from(messages)
-          .where(
-            and(
-              eq(messages.swapRequestId, swap.id),
-              ne(messages.senderId, userId),
-              eq(messages.isRead, false)
-            )
-          );
-        
-        totalUnread += Number(result[0]?.count) || 0;
-      }
-      
-      return totalUnread;
+      const count = Number(result.rows[0]?.count) || 0;
+      console.log('Unread message count:', count);
+      return count;
     } catch (error) {
       console.error("Error getting unread message count:", error);
       return 0;

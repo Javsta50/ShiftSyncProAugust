@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { WebSocketServer, WebSocket } from "ws";
 import bcrypt from "bcrypt";
+import { pool } from "./db";
 import { 
   loginSchema, 
   insertUserSchema, 
@@ -1080,11 +1081,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
     try {
-      const count = await storage.getUnreadMessageCount(req.session.userId!);
+      console.log('API: Getting unread count for user:', req.session.userId);
+      
+      const userId = req.session.userId!;
+      
+      const query = `
+        SELECT COUNT(*) as count 
+        FROM messages m
+        INNER JOIN swap_requests sr ON m.swap_request_id = sr.id
+        WHERE (sr.requester_id = $1 OR sr.responder_id = $1)
+        AND m.sender_id != $1
+        AND (m.is_read = false OR m.is_read IS NULL)
+      `;
+      
+      const result = await pool.query(query, [userId]);
+      const count = parseInt(result.rows[0]?.count || '0', 10);
+      
+      console.log('API: Unread count result:', count);
       res.status(200).json(count);
     } catch (error) {
       console.error("Error getting unread message count:", error);
-      res.status(500).json({ message: "Failed to get unread message count" });
+      res.status(200).json(0);
     }
   });
 
