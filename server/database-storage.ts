@@ -55,23 +55,17 @@ export class DatabaseStorage implements IStorage {
       // Build and execute the query based on hub filter
       let result: User[];
       
-      if (hub && hub !== "All Hubs") {
+      if (hub && hub !== "All Hubs" && hub !== null) {
         console.log(`Filtering by specific hub: "${hub}" - only returning users with exact hub match in profile`);
         if (excludeUserId) {
           result = await db.select().from(users)
             .where(and(
               eq(users.hub, hub as any), 
-              ne(users.id, excludeUserId),
-              // Ensure hub is not null or empty
-              not(isNull(users.hub))
+              ne(users.id, excludeUserId)
             ));
         } else {
           result = await db.select().from(users)
-            .where(and(
-              eq(users.hub, hub as any),
-              // Ensure hub is not null or empty
-              not(isNull(users.hub))
-            ));
+            .where(eq(users.hub, hub as any));
         }
       } else {
         console.log("Fetching users from all hubs - only including users with valid hub assignments");
