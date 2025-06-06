@@ -104,45 +104,49 @@ export default function Header() {
           <div className="flex items-center space-x-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-white">
+                <Button variant="ghost" className="text-white flex items-center space-x-2 px-3">
                   <Lightbulb className="h-5 w-5" />
+                  <span>Guide</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-96">
-                <DropdownMenuLabel>Guide</DropdownMenuLabel>
+                <DropdownMenuLabel className="font-bold">Guide</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <div className="p-4 space-y-4">
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
-                    <h3 className="font-semibold text-yellow-800 mb-2">Settings</h3>
-                    <div className="text-sm text-yellow-700 space-y-2">
-                      <p><strong>1. To get the best results,</strong> first ensure you have set your name, default id number and paramedic base before browsing shiftsynq for swaps.</p>
-                      <p><strong>2. Ensure you have set your Swap Status to 'Green' for urgent - 'Orange - 'Red'. Activity Seeking</strong> is for those showing the gold "SHIFT" icon. You still need to be contacted via hub.</p>
-                      <p><strong>3. If you do not want to be contacted for any swaps,</strong> set your Swap Status to 'RED' and deselect and no longer be able to see any shifts requests till you change it.</p>
-                    </div>
-                    
-                    <h3 className="font-semibold text-yellow-800 mb-2 mt-4">Shift Upload</h3>
-                    <div className="text-sm text-yellow-700 space-y-2">
-                      <p><strong>4. Using the CSV upload function,</strong> upload your shifts either via 10 a normal daily CSV or Manually upload your owned shifts via the (+) button and can desired shifts.</p>
-                      <p><strong>5. In crew calendars which shifts you would like covered the desired shift must include seeking coverage.</strong></p>
-                      <p><strong>6. To show other calendars what they you would like to offer up for a swap these must include 'Rest day shift interest'.</strong></p>
-                    </div>
-                    
-                    <h3 className="font-semibold text-yellow-800 mb-2 mt-4">Finding Swaps</h3>
-                    <div className="text-sm text-yellow-700 space-y-2">
-                      <p><strong>To search for a swap select Home - Browse by: - All hubs or specific hub or - View clinicians</strong></p>
-                      <p><strong>Next, select a clinician who needs designated criteria:</strong></p>
-                      <p><strong>1. Clinician must have a 'seeking coverage' day which you can cover for the clinician.</strong></p>
-                      <p><strong>2. Clinician must have an available 'Rest day shift interest' which you can cover for the clinician.</strong></p>
-                      <p><strong>3. Choose the shift date you want to request a swap on.</strong></p>
-                      <p><strong>4. Proceed and attach 'yes, correct'.</strong></p>
-                      <p><strong>5. An auto message will be sent to the clinicians message inbox.</strong></p>
-                      <p><strong>6. Liaise with clinician in chat and form agreement.</strong></p>
-                      <p><strong>7. To confirm swap finalization both clinicians must select below chat agreement 'Agree'.</strong></p>
-                    </div>
-                    
-                    <p className="text-xs text-yellow-600 mt-4">
-                      <strong>If you need to be covered twice clear with your colleagues in the messages about once a date is agreed you and your colleague will confirm that they can work the shift they are Agree and both you and your colleague are responsible for swap.</strong>
+                  <div>
+                    <p className="text-sm mb-2">
+                      <strong>Set Up First:</strong> Ensure your name, ID number, and paramedic base are set before browsing ShiftSync.
                     </p>
+                    <p className="text-sm mb-4">
+                      <strong>Swap Status:</strong><br />
+                      Green: Urgent - Actively Seeking Swaps<br />
+                      Red: Unavailable (you won't receive shift requests)
+                    </p>
+                    
+                    <h3 className="font-bold text-sm mb-2">Shift Upload</h3>
+                    <div className="text-sm space-y-2 mb-4">
+                      <p>Upload shifts via downloaded XLS from GRS or manually input shifts using the (+) button.</p>
+                      <p>Mark shifts you want covered on calendar add "Seeking Coverage" to that date and clinicians will see only those dates.</p>
+                      <p>Mark "Available Off Day" for shifts you're offering up for swap.</p>
+                    </div>
+                    
+                    <h3 className="font-bold text-sm mb-2">Finding Swaps</h3>
+                    <div className="text-sm space-y-2">
+                      <p className="italic">Navigate to Home {'>'} Browse By Hub, select All Hubs or a Specific Hub then view clinicians.</p>
+                      <p>Select a clinician who:</p>
+                      <ul className="list-disc ml-4 space-y-1">
+                        <li>Has a "Seeking Coverage" shift you can work.</li>
+                        <li>Has a "Available Off Day" available to match your needs.</li>
+                      </ul>
+                      <p>Choose the shift date and submit a request with "Yes, correct."</p>
+                      <p>The clinician will receive an automatic message to inbox.</p>
+                      <p>Chat with the clinician to confirm details, then either party can submit the request on GRS.</p>
+                      <p>Both parties must click "Agree" below the chat to finalize the swap on shiftsync.</p>
+                      
+                      <p className="italic text-xs mt-3">
+                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </DropdownMenuContent>
