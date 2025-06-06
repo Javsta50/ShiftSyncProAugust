@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { InsertShift, Shift } from "@shared/schema";
 import { ShiftFormData } from "@/hooks/calendar-types";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCalendar } from "@/hooks/use-calendar";
 
 interface ShiftEditorProps {
   shift?: Shift;
@@ -32,7 +31,6 @@ export function ShiftEditor({
 }: ShiftEditorProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { shifts } = useCalendar();
   const isNewShift = !shift;
   
   // Create time options with 15-minute increments (12-hour format)
@@ -66,105 +64,17 @@ export function ShiftEditor({
   
   const timeOptions = generateTimeOptions();
   
-  // Analyze user's calendar to find most common shift times
-  const calendarAnalysis = useMemo(() => {
-    console.log("Analyzing shifts for time patterns:", shifts);
-    
-    const dayShifts = shifts.filter(s => {
-      const hasValidTimes = s.shiftType === 'day' && 
-                           s.startTime && s.startTime !== null && s.startTime.trim() !== '' &&
-                           s.endTime && s.endTime !== null && s.endTime.trim() !== '';
-      if (s.shiftType === 'day') {
-        console.log(`Day shift ${s.id}: startTime='${s.startTime}', endTime='${s.endTime}', valid=${hasValidTimes}`);
-      }
-      return hasValidTimes;
-    });
-    
-    const nightShifts = shifts.filter(s => {
-      const hasValidTimes = s.shiftType === 'night' && 
-                           s.startTime && s.startTime !== null && s.startTime.trim() !== '' &&
-                           s.endTime && s.endTime !== null && s.endTime.trim() !== '';
-      if (s.shiftType === 'night') {
-        console.log(`Night shift ${s.id}: startTime='${s.startTime}', endTime='${s.endTime}', valid=${hasValidTimes}`);
-      }
-      return hasValidTimes;
-    });
-    
-    console.log(`Found ${dayShifts.length} day shifts with valid times`, dayShifts);
-    console.log(`Found ${nightShifts.length} night shifts with valid times`, nightShifts);
-    
-    // Find most common day shift times
-    const dayTimeCombos = dayShifts.reduce((acc, shift) => {
-      const combo = `${shift.startTime}-${shift.endTime}`;
-      acc[combo] = (acc[combo] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-    
-    // Find most common night shift times
-    const nightTimeCombos = nightShifts.reduce((acc, shift) => {
-      const combo = `${shift.startTime}-${shift.endTime}`;
-      acc[combo] = (acc[combo] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-    
-    console.log("Day time combinations:", dayTimeCombos);
-    console.log("Night time combinations:", nightTimeCombos);
-    
-    const getMostCommon = (combos: Record<string, number>) => {
-      const entries = Object.entries(combos);
-      if (entries.length === 0) return null;
-      
-      const sorted = entries.sort((a, b) => b[1] - a[1]);
-      const [timeCombo] = sorted[0];
-      const [start, end] = timeCombo.split('-');
-      return { start, end, combo: timeCombo };
-    };
-    
-    const result = {
-      dayTimes: getMostCommon(dayTimeCombos),
-      nightTimes: getMostCommon(nightTimeCombos)
-    };
-    
-    console.log("Calendar analysis result:", result);
-    return result;
-  }, [shifts]);
-  
-  // Default start and end times based on shift type and user's calendar
+  // Default start and end times based on shift type
   const getDefaultTimes = (shiftType: string) => {
     switch(shiftType) {
       case 'day':
-        return calendarAnalysis.dayTimes 
-          ? { start: calendarAnalysis.dayTimes.start, end: calendarAnalysis.dayTimes.end }
-          : { start: '07:00', end: '19:00' }; // Fallback to standard times
+        return { start: '07:00', end: '19:00' }; // 7am-7pm (12-hour shift)
       case 'night':
-        return calendarAnalysis.nightTimes 
-          ? { start: calendarAnalysis.nightTimes.start, end: calendarAnalysis.nightTimes.end }
-          : { start: '19:00', end: '07:00' }; // Fallback to standard times
+        return { start: '19:00', end: '07:00' }; // 7pm-7am (12-hour shift)
       case 'seeking_coverage':
-        // Use day shift times as default for seeking coverage
-        return calendarAnalysis.dayTimes 
-          ? { start: calendarAnalysis.dayTimes.start, end: calendarAnalysis.dayTimes.end }
-          : { start: '07:00', end: '19:00' };
+        return { start: '07:00', end: '19:00' }; // Default to day shift times
       default:
         return { start: '', end: '' };
-    }
-  };
-  
-  // Get display text for shift types including actual times from calendar
-  const getShiftTypeDisplay = (shiftType: string) => {
-    switch(shiftType) {
-      case 'day':
-        return calendarAnalysis.dayTimes 
-          ? `Day Shift (${calendarAnalysis.dayTimes.combo})`
-          : 'Day Shift';
-      case 'night':
-        return calendarAnalysis.nightTimes 
-          ? `Night Shift (${calendarAnalysis.nightTimes.combo})`
-          : 'Night Shift';
-      case 'seeking_coverage':
-        return 'Seeking Coverage';
-      default:
-        return shiftType;
     }
   };
   
@@ -311,9 +221,9 @@ export function ShiftEditor({
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel>Shift Types</SelectLabel>
-                  <SelectItem value="day">{getShiftTypeDisplay('day')}</SelectItem>
-                  <SelectItem value="night">{getShiftTypeDisplay('night')}</SelectItem>
-                  <SelectItem value="seeking_coverage" className="text-yellow-600 font-medium">{getShiftTypeDisplay('seeking_coverage')}</SelectItem>
+                  <SelectItem value="day">Day Shift</SelectItem>
+                  <SelectItem value="night">Night Shift</SelectItem>
+                  <SelectItem value="seeking_coverage" className="text-yellow-600 font-medium">Seeking Coverage</SelectItem>
                 </SelectGroup>
                 <SelectGroup>
                   <SelectLabel>Leave Types</SelectLabel>
