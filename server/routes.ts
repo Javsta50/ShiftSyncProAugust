@@ -595,8 +595,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Current user is Paramedic - filtering for other Paramedics");
         usersToCheck = hubUsers.filter(user => 
           user.id !== currentUserId && // Double-check: never include current user
-          user.clinicalGrade === "paramedic"
-          // Removed swapUrgency filter to show all paramedics with rest days
+          user.clinicalGrade === "paramedic" &&
+          user.swapUrgency !== "not_available" && // Exclude users who are explicitly not seeking swaps
+          user.swapUrgency !== "none" // Exclude users who are not seeking swaps
         );
         console.log(`Found ${usersToCheck.length} Paramedics available for swaps`);
       } else {
@@ -604,8 +605,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics");
         usersToCheck = hubUsers.filter(user => 
           user.id !== currentUserId && // Double-check: never include current user
-          (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic")
-          // Removed swapUrgency filter to show all technicians/students with rest days
+          (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
+          user.swapUrgency !== "not_available" && // Exclude users who are explicitly not seeking swaps
+          user.swapUrgency !== "none" // Exclude users who are not seeking swaps
         );
         console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics available for swaps`);
       }
