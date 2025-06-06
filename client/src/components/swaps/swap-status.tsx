@@ -122,16 +122,30 @@ export function SwapStatus({
   // Handle undoing a declined swap request
   const handleUndoDecline = async () => {
     try {
-      await updateSwapRequest(swapRequest.id, { status: "pending" });
-      
+      const response = await fetch(`/api/swap-requests/${swapRequest.id}/undo-decline`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to undo decline');
+      }
+
       toast({
         title: "Decline Undone",
         description: "The swap request has been restored to pending status.",
       });
+      
+      // Trigger a refresh of the swap requests to show updated status
+      window.location.reload();
     } catch (error) {
       toast({
         title: "Action Failed",
-        description: "Failed to undo the decline. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to undo the decline. Please try again.",
         variant: "destructive"
       });
     }
