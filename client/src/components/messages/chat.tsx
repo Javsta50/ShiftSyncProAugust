@@ -226,19 +226,19 @@ export default function Chat({ swapRequest }: ChatProps) {
             onKeyDown={handleKeyDown}
             placeholder="Type a message..."
             className="min-h-[80px] resize-none"
-            disabled={isSubmitting || swapRequest.status === "cancelled" || swapRequest.status === "declined"}
+            disabled={isSubmitting || swapRequest.status === "cancelled"}
           />
           <Button
             className="ml-2 h-10 w-10 rounded-full p-0 flex-shrink-0"
             onClick={handleSendMessage}
-            disabled={isSubmitting || !messageText.trim() || swapRequest.status === "cancelled" || swapRequest.status === "declined"}
+            disabled={isSubmitting || !messageText.trim() || swapRequest.status === "cancelled"}
           >
             <Send className="h-5 w-5" />
           </Button>
         </div>
-        {(swapRequest.status === "cancelled" || swapRequest.status === "declined") && (
+        {swapRequest.status === "cancelled" && (
           <p className="text-sm text-gray-500 mt-1">
-            This swap request is no longer active. Message sending has been disabled.
+            This swap request was cancelled. Message sending has been disabled.
           </p>
         )}
       </div>

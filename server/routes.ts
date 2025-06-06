@@ -965,6 +965,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Undo decline of swap request (for responders)
+  app.post("/api/swap-requests/:id/undo-decline", requireAuth, async (req, res) => {
+    try {
+      const swapRequestId = parseInt(req.params.id);
+      
+      // Check if swap request exists
+      const swapRequest = await storage.getSwapRequest(swapRequestId);
+      if (!swapRequest) {
+        return res.status(404).json({ message: "Swap request not found" });
+      }
+      
+      // Only allow the responder to undo their decline
+      if (swapRequest.responderId !== req.session.userId) {
+        return res.status(403).json({ message: "Only the responder can undo a decline" });
+      }
+      
+      // Can only undo decline on declined requests
+      if (swapRequest.status !== "declined") {
+        return res.status(400).json({ message: "Can only undo decline on declined swap requests" });
+      }
+      
+      const updatedSwapRequest = await storage.updateSwapRequest(swapRequestId, { 
+        status: "pending" as any
+      });
+      
+      if (!updatedSwapRequest) {
+        return res.status(400).json({ message: "Failed to undo decline" });
+      }
+      
+      res.status(200).json(updatedSwapRequest);
+    } catch (error) {
+      console.error("Error undoing decline:", error);
+      res.status(500).json({ message: "Failed to undo decline" });
+    }
+  });
+
   // Delete swap request
   app.delete("/api/swap-requests/:id", requireAuth, async (req, res) => {
     try {

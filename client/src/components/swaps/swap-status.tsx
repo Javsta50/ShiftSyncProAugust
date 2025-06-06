@@ -118,6 +118,24 @@ export function SwapStatus({
       });
     }
   };
+
+  // Handle undoing a declined swap request
+  const handleUndoDecline = async () => {
+    try {
+      await updateSwapRequest(swapRequest.id, { status: "pending" });
+      
+      toast({
+        title: "Decline Undone",
+        description: "The swap request has been restored to pending status.",
+      });
+    } catch (error) {
+      toast({
+        title: "Action Failed",
+        description: "Failed to undo the decline. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
   
   // Handle completing the swap after GRS approval
   const handleCompleteSwap = async () => {
@@ -180,7 +198,9 @@ export function SwapStatus({
       case "accepted":
         return "Swap deal agreed! Complete the GRS process to finalize.";
       case "declined":
-        return "This swap request was declined.";
+        return isRequester 
+          ? "This swap request was declined by the responder." 
+          : "You declined this swap request.";
       case "completed":
         return "This swap has been completed successfully!";
       case "cancelled":
@@ -283,6 +303,15 @@ export function SwapStatus({
             </Button>
             <Button onClick={handleAcceptSwap}>
               Accept Swap
+            </Button>
+          </div>
+        )}
+        
+        {/* Undo decline action for responder */}
+        {!isRequester && swapRequest.status === "declined" && (
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={handleUndoDecline}>
+              Undo Decline
             </Button>
           </div>
         )}
