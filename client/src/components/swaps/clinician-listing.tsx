@@ -542,11 +542,11 @@ export default function ClinicianListing({
           ) : (
             <div className="text-center py-12 border rounded-lg">
               <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900">No available rest days found</h3>
+              <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
               {dateRange?.from ? (
                 <>
                   <p className="text-gray-500 mt-1">
-                    No clinicians found with rest days in the selected date range
+                    No clinicians found with rest days in the selected date range at {hub === "All Hubs" ? "any hub" : hub}
                   </p>
                   <div className="flex flex-col gap-2 mt-4">
                     <div className="flex justify-center gap-3">
@@ -556,22 +556,26 @@ export default function ClinicianListing({
                       >
                         Clear Date Filter
                       </Button>
-
                     </div>
                     <p className="text-sm text-gray-500 mt-2">
-                      Remember to add rest days (type "rest_day") to your calendar first, and ensure other users have done the same.
+                      Try expanding your date range or selecting a different hub to find more clinicians.
                     </p>
                   </div>
                 </>
               ) : (
                 <>
                   <p className="text-gray-500 mt-1">
-                    There are no clinicians with available rest days at {hub} who are accepting swap requests
+                    {hub === "All Hubs" 
+                      ? "No clinicians with available rest days found across all hubs who match your clinical grade and are accepting swap requests"
+                      : `No clinicians with available rest days found at ${hub} who match your clinical grade and are accepting swap requests`
+                    }
                   </p>
                   <div className="flex flex-col gap-2 mt-4">
                     <p className="text-sm text-gray-500 mt-1">
-                      Make sure users have rest days added to their calendars and their hub selection matches yours.
-                      Use the "Sync Rest Days" button to update from the latest calendar data.
+                      {hub === "All Hubs" 
+                        ? "Try selecting a specific hub or ensure clinicians have added rest days to their calendars and set their swap urgency preferences."
+                        : "Try selecting 'All Hubs' to expand your search, or ensure clinicians at this hub have added rest days to their calendars and set their swap urgency preferences."
+                      }
                     </p>
                   </div>
                 </>

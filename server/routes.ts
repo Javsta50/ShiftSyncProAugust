@@ -599,25 +599,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
       console.log(`Found ${hubUsers.length} users in hub "${searchHub}"`);
       
-      // Apply clinical grade matching rules and ensure current user is never included
-      if (currentUser.clinicalGrade === "paramedic") {
-        // Paramedics can only see and match with other Paramedics
-        console.log("Current user is Paramedic - filtering for other Paramedics");
-        usersToCheck = hubUsers.filter(user => 
-          user.id !== currentUserId && // Double-check: never include current user
-          user.clinicalGrade === "paramedic" &&
-          user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
-        );
-        console.log(`Found ${usersToCheck.length} Paramedics available for swaps`);
+      // For specific hub selection, ensure strict filtering
+      if (hub !== "All Hubs") {
+        // Filter users to only include those from the exact selected hub
+        const exactHubUsers = hubUsers.filter(user => user.hub === hub);
+        console.log(`After exact hub filtering for "${hub}": ${exactHubUsers.length} users`);
+        
+        // Apply clinical grade matching rules
+        if (currentUser.clinicalGrade === "paramedic") {
+          // Paramedics can only see and match with other Paramedics
+          console.log("Current user is Paramedic - filtering for other Paramedics");
+          usersToCheck = exactHubUsers.filter(user => 
+            user.id !== currentUserId && // Never include current user
+            user.clinicalGrade === "paramedic" &&
+            user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
+          );
+          console.log(`Found ${usersToCheck.length} Paramedics available for swaps in ${hub}`);
+        } else {
+          // Technicians and Student Paramedics can see each other
+          console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics");
+          usersToCheck = exactHubUsers.filter(user => 
+            user.id !== currentUserId && // Never include current user
+            (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
+            user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
+          );
+          console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics available for swaps in ${hub}`);
+        }
       } else {
-        // Technicians and Student Paramedics can see each other
-        console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics");
-        usersToCheck = hubUsers.filter(user => 
-          user.id !== currentUserId && // Double-check: never include current user
-          (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
-          user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
-        );
-        console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics available for swaps`);
+        // For "All Hubs", use the existing logic
+        if (currentUser.clinicalGrade === "paramedic") {
+          // Paramedics can only see and match with other Paramedics
+          console.log("Current user is Paramedic - filtering for other Paramedics across all hubs");
+          usersToCheck = hubUsers.filter(user => 
+            user.id !== currentUserId && // Never include current user
+            user.clinicalGrade === "paramedic" &&
+            user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
+          );
+          console.log(`Found ${usersToCheck.length} Paramedics available for swaps across all hubs`);
+        } else {
+          // Technicians and Student Paramedics can see each other
+          console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics across all hubs");
+          usersToCheck = hubUsers.filter(user => 
+            user.id !== currentUserId && // Never include current user
+            (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
+            user.swapUrgency !== "not_available" // Only exclude users who are explicitly not available
+          );
+          console.log(`Found ${usersToCheck.length} Technicians/Student Paramedics available for swaps across all hubs`);
+        }
       }
       
       // For each user, get their rest days from the shifts table (shiftType = 'rest_day')
@@ -1147,31 +1175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User management routes
-  app.get("/api/users/hub/:hub", requireAuth, async (req, res) => {
-    try {
-      // Get the hub from the URL parameter
-      const hub = decodeURIComponent(req.params.hub);
-      
-      // Check if the hub is valid (this validation is optional)
-      if (!hub) {
-        return res.status(400).json({ message: "Hub parameter is required" });
-      }
-      
-      // Get users from the specified hub, excluding the current user
-      const users = await storage.getUsersByHub(hub, req.session.userId);
-      
-      // Remove sensitive data before sending to client
-      const sanitizedUsers = users.map(user => {
-        const { password, ...safeUser } = user;
-        return safeUser;
-      });
-      
-      res.status(200).json(sanitizedUsers);
-    } catch (error) {
-      console.error("Error fetching users by hub:", error);
-      res.status(500).json({ message: "Failed to fetch users" });
-    }
-  });
+
   
   // Profile management
   app.patch("/api/profile", requireAuth, async (req, res) => {
