@@ -14,7 +14,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByParamedicId(paramedicId: string): Promise<User | undefined>;
-  getUsersByHub(hub: string, excludeUserId?: number): Promise<User[]>;
+  getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
   updateLastLogin(userId: number): Promise<void>;
@@ -107,7 +107,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(user => user.paramedicId === paramedicId);
   }
   
-  async getUsersByHub(hub: string, excludeUserId?: number): Promise<User[]> {
+  async getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]> {
     return Array.from(this.users.values())
       .filter(user => 
         user.hub === hub && 

@@ -592,7 +592,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let usersToCheck: User[] = [];
       
       // Determine which hub(s) to search based on the dropdown selection
-      const searchHub = hub === "All Hubs" ? "" : hub;
+      const searchHub = hub === "All Hubs" ? null : hub;
       console.log(`Searching hub: "${searchHub}" (original: "${hub}")`);
       
       // Get users from the selected hub(s)

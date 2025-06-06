@@ -48,14 +48,14 @@ export class DatabaseStorage implements IStorage {
   }
   
   // Fetch users by hub, excluding the current user
-  async getUsersByHub(hub: string, excludeUserId?: number): Promise<User[]> {
+  async getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]> {
     try {
       console.log(`Getting users for hub: "${hub}", excluding user ID: ${excludeUserId}`);
       
       // Build and execute the query based on hub filter
       let result: User[];
       
-      if (hub && hub !== "All Hubs" && hub !== "") {
+      if (hub && hub !== "All Hubs") {
         console.log(`Filtering by specific hub: "${hub}" - only returning users with exact hub match in profile`);
         if (excludeUserId) {
           result = await db.select().from(users)
@@ -80,16 +80,14 @@ export class DatabaseStorage implements IStorage {
             .where(and(
               ne(users.id, excludeUserId),
               // Only include users with valid hub assignments (not null or empty)
-              not(isNull(users.hub)),
-              ne(users.hub, "" as any)
+              not(isNull(users.hub))
             ));
         } else {
           result = await db.select().from(users)
-            .where(and(
+            .where(
               // Only include users with valid hub assignments (not null or empty)
-              not(isNull(users.hub)),
-              ne(users.hub, "" as any)
-            ));
+              not(isNull(users.hub))
+            );
         }
       }
       
