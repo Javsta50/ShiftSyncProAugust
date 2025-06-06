@@ -513,7 +513,7 @@ export default function ClinicianListing({
                       <div className="mt-3">
                         <div className="text-sm font-medium mb-2 flex items-center">
                           <Calendar className="h-4 w-4 mr-1 text-green-600" />
-                          <span>Available Rest Days</span> 
+                          <span>Available Off Days</span> 
                           <span className="ml-2 text-gray-500">({restDays.length})</span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">

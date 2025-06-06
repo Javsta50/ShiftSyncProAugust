@@ -229,7 +229,7 @@ export function ShiftEditor({
                   <SelectLabel>Leave Types</SelectLabel>
                   <SelectItem value="annual_leave">Annual Leave (A/L)</SelectItem>
                   <SelectItem value="rest_day">Rest Day</SelectItem>
-                  <SelectItem value="rest_day_shift_interest">Rest Day Shift Interest</SelectItem>
+                  <SelectItem value="rest_day_shift_interest" className="text-navy-700 font-medium">Available Off Day</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -295,7 +295,7 @@ export function ShiftEditor({
                 checked={formState.restDayShiftInterest} 
                 onCheckedChange={(checked) => setFormState({...formState, restDayShiftInterest: checked})}
               />
-              <Label htmlFor="rest-day-interest">Rest Day Shift Interest (available for swaps)</Label>
+              <Label htmlFor="rest-day-interest">Available Off Day (available for swaps)</Label>
             </div>
           )}
         </div>

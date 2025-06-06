@@ -22,9 +22,9 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "seeking_coverage":
         return "bg-yellow-100 text-yellow-800"; // Yellow for seeking coverage
       case "rest_day":
-        // Purple for rest days with shift interest, blue for regular rest days
+        // Navy blue for rest days with shift interest, blue for regular rest days
         return shift.restDayShiftInterest 
-          ? "bg-purple-100 text-purple-800" 
+          ? "bg-navy-100 text-navy-800" 
           : "bg-blue-100 text-blue-800";
       case "annual_leave":
         return "bg-orange-100 text-orange-800"; // Orange for annual leave
@@ -42,9 +42,9 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
       case "seeking_coverage":
         return <span className="w-2 h-2 rounded-full bg-yellow-500 mr-1"></span>; // Yellow for seeking coverage
       case "rest_day":
-        // Purple for rest days with shift interest, blue for regular rest days
+        // Navy blue for rest days with shift interest, blue for regular rest days
         return shift.restDayShiftInterest 
-          ? <span className="w-2 h-2 rounded-full bg-purple-500 mr-1"></span>
+          ? <span className="w-2 h-2 rounded-full bg-navy-700 mr-1"></span>
           : <span className="w-2 h-2 rounded-full bg-blue-500 mr-1"></span>;
       case "annual_leave":
         return <span className="w-2 h-2 rounded-full bg-orange-500 mr-1"></span>; // Orange for annual leave
@@ -68,7 +68,7 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
           ? `${shift.startTime}-${shift.endTime} Seeking Coverage`
           : `Seeking Coverage`;
       case "rest_day":
-        return shift.restDayShiftInterest ? "Rest Day Shift Interest" : "Rest Day";
+        return shift.restDayShiftInterest ? "Available Off Day" : "Rest Day";
       case "annual_leave":
         return "A/L"; // Abbreviated as requested
       default:
