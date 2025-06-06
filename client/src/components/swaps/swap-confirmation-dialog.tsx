@@ -117,18 +117,26 @@ export function SwapConfirmationDialog({
       const myShiftDate = myShift ? format(new Date(myShift.date), 'EEEE, MMMM do, yyyy') : "";
       const restDayDate = format(new Date(selectedRestDay.date), 'EEEE, MMMM do, yyyy');
       
-      // Generate coverage shifts text
+      // Generate coverage shifts text for selected shifts
       const coverageShiftsText = selectedCoverageShifts.length > 0 
-        ? ` Additionally, I'm willing to help cover ${selectedCoverageShifts.length} of your shifts that need coverage:${selectedCoverageShifts.map(shiftId => {
+        ? selectedCoverageShifts.map(shiftId => {
             const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
-            return shift ? `\n- ${format(new Date(shift.date), 'EEE, MMM d, yyyy')}${shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ''}` : '';
-          }).join('')}`
+            return shift ? `${format(new Date(shift.date), 'dd/MM/yyyy')}${shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ''}` : '';
+          }).filter(Boolean).join(', ')
         : '';
 
-      // Create the pre-filled message with specific details
-      const prefilledMessage = `Hi ${selectedUser.firstName}, I hope you're doing well.
-I saw you have shift interest rest days on the swap market. I'd like to propose an offer — I'm looking to get cover for my shift on ${myShiftDate} ${myShift?.startTime && myShift?.endTime ? `${myShift.startTime} - ${myShift.endTime}` : ''}, and I saw you're potentially available to work a swap that date.${coverageShiftsText}
-Let me know and we can arrange this swap.`;
+      // Create the pre-filled message with the exact specification
+      const prefilledMessage = `Hi ${selectedUser.firstName},
+
+I noticed you've listed availability on your rest days in the swap market, and I'd like to offer you a shift swap. I'm looking for coverage for my shift on ${format(new Date(myShift?.date || ''), 'dd/MM/yyyy')}${myShift?.startTime && myShift?.endTime ? ` (${myShift.startTime} - ${myShift.endTime})` : ''}, and saw that you have an Available off day on that date.
+
+${selectedCoverageShifts.length > 0 ? `I also noticed you're actively looking for coverage for shift/s of your shifts ${coverageShiftsText}, which I'm happy to assist with in return, let me know which of the shifts you want me to help you with in return.` : ''}
+
+Please let me know if you're open to arranging this swap. I'm happy to coordinate further to confirm the details.
+
+Kind regards,
+
+${user.firstName || user.username}`;
       
       // Send the pre-filled message
       const messageResponse = await apiRequest("POST", "/api/messages", {
