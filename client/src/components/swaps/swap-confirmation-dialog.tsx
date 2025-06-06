@@ -45,23 +45,13 @@ export function SwapConfirmationDialog({
   const [isSending, setIsSending] = useState(false);
 
   // Get user's swappable shifts (future shifts that aren't protected)
-  const swappableShifts = shifts
-    .filter(shift => 
-      shift.userId === user?.id &&
-      !shift.isProtected && 
-      new Date(shift.date) > new Date() &&
-      shift.shiftType !== "rest_day" &&
-      shift.shiftType !== "annual_leave"
-    )
-    // Remove duplicates based on date, shift type, and times
-    .filter((shift, index, self) => 
-      index === self.findIndex(s => 
-        s.date === shift.date && 
-        s.shiftType === shift.shiftType &&
-        s.startTime === shift.startTime &&
-        s.endTime === shift.endTime
-      )
-    );
+  const swappableShifts = shifts.filter(shift => 
+    shift.userId === user?.id &&
+    !shift.isProtected && 
+    new Date(shift.date) > new Date() &&
+    shift.shiftType !== "rest_day" &&
+    shift.shiftType !== "annual_leave"
+  );
 
   const handleConnect = () => {
     if (step === "selectShift" && selectedMyShift) {
@@ -195,27 +185,11 @@ Let me know and we can arrange up this swap.`;
                     {swappableShifts.length === 0 ? (
                       <SelectItem value="none" disabled>No swappable shifts available</SelectItem>
                     ) : (
-                      swappableShifts.map((shift) => {
-                        // Format shift times for display
-                        const shiftTimes = shift.startTime && shift.endTime 
-                          ? `(${shift.startTime} - ${shift.endTime})` 
-                          : shift.shiftType === "day" 
-                            ? "(07:00 - 19:00)" 
-                            : shift.shiftType === "night" 
-                              ? "(19:00 - 07:00)" 
-                              : "";
-                        
-                        const shiftTypeDisplay = shift.shiftType === "day" ? "Day" : 
-                                               shift.shiftType === "night" ? "Night" : 
-                                               shift.shiftType === "seeking_coverage" ? "Seeking Coverage" : 
-                                               shift.shiftType;
-                        
-                        return (
-                          <SelectItem key={shift.id} value={shift.id.toString()}>
-                            {format(new Date(shift.date), 'EEE, MMM d, yyyy')} - {shiftTypeDisplay} {shiftTimes} {shift.location ? `- ${shift.location}` : ''}
-                          </SelectItem>
-                        );
-                      })
+                      swappableShifts.map((shift) => (
+                        <SelectItem key={shift.id} value={shift.id.toString()}>
+                          {format(new Date(shift.date), 'EEE, MMM d, yyyy')} - {shift.shiftType === "day" ? "Day" : "Night"} ({shift.location})
+                        </SelectItem>
+                      ))
                     )}
                   </SelectContent>
                 </Select>
