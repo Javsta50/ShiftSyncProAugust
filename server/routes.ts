@@ -659,15 +659,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Found ${allShifts.length} total shifts in date range`);
         
         // Filter to only rest days (shiftType = 'rest_day') with shift interest
-        const restDays = allShifts.filter(shift => {
-          if (shift.shiftType === "rest_day" && shift.restDayShiftInterest === true) {
+        // Group by date to handle duplicates and prioritize entries with shift interest
+        const restDaysByDate = new Map();
+        allShifts.forEach(shift => {
+          if (shift.shiftType === "rest_day") {
+            const dateKey = shift.date.toDateString();
+            const existing = restDaysByDate.get(dateKey);
+            
+            // If no existing entry or current entry has shift interest while existing doesn't
+            if (!existing || (shift.restDayShiftInterest && !existing.restDayShiftInterest)) {
+              restDaysByDate.set(dateKey, shift);
+            }
+          }
+        });
+        
+        // Filter to only those with shift interest enabled
+        const restDays = Array.from(restDaysByDate.values()).filter(shift => {
+          if (shift.restDayShiftInterest === true) {
+            console.log(`Found available rest day with shift interest: ${shift.date.toDateString()}`);
             return true;
           }
-          if (shift.shiftType === "rest_day" && !shift.restDayShiftInterest) {
-            console.log(`Found rest day without shift interest: ${shift.date}`);
-            return false;
-          }
-          console.log(`Found non-rest shift: ${shift.shiftType}`);
+          console.log(`Found rest day without shift interest: ${shift.date.toDateString()}`);
           return false;
         });
         
