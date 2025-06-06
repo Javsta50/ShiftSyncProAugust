@@ -52,32 +52,28 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`Getting users for hub: "${hub}", excluding user ID: ${excludeUserId}`);
       
-      // Start with a basic query to fetch all users
-      let query = db.select().from(users);
+      // Build query conditions
+      const conditions = [];
       
       // Add hub filter only for specific hub (not for All Hubs or empty string)
       if (hub && hub !== "All Hubs" && hub !== "") {
         console.log(`Filtering by specific hub: "${hub}"`);
-        // First try with case-sensitive matching
-        const hubMatches = await db.select().from(users).where(eq(users.hub, hub));
-        
-        if (hubMatches.length === 0) {
-          // If no matches with exact case, try case-insensitive matching
-          console.log("No exact hub matches, trying case-insensitive search");
-          query = db.select().from(users).where(sql`LOWER(${users.hub}) = LOWER(${hub})`);
-        } else {
-          query = db.select().from(users).where(eq(users.hub, hub));
-        }
+        conditions.push(eq(users.hub, hub));
       } else {
         console.log("Fetching users from all hubs");
       }
       
       // Always exclude the current user if ID is provided
       if (excludeUserId) {
-        query = query.where(ne(users.id, excludeUserId));
+        conditions.push(ne(users.id, excludeUserId));
       }
       
-      // Execute the query
+      // Build and execute the query
+      let query = db.select().from(users);
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+      
       const result = await query;
       console.log(`Found ${result.length} users for hub "${hub}" (excluding user ${excludeUserId})`);
       
