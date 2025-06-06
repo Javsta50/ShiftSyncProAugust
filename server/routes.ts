@@ -574,26 +574,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
-      // Clinical grade matching rules:
-      // - Paramedics can only match with other Paramedics (from any hub)
-      // - Technicians and Student Paramedics can match with each other (from any hub)
+      // Hub filtering logic:
+      // - If "All Hubs" is selected, search all hubs
+      // - If a specific hub is selected, only search that hub
+      // - Apply clinical grade matching within the hub filter
       
       let usersToCheck: User[] = [];
       
+      // Determine which hub(s) to search based on the dropdown selection
+      const searchHub = hub === "All Hubs" ? "" : hub;
+      console.log(`Searching hub: "${searchHub}" (original: "${hub}")`);
+      
+      // Get users from the selected hub(s)
+      const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
+      console.log(`Found ${hubUsers.length} users in hub "${searchHub}"`);
+      
+      // Apply clinical grade matching rules
       if (currentUser.clinicalGrade === "paramedic") {
-        // Paramedics can only see and match with other Paramedics at ANY hub
-        console.log("Current user is Paramedic - searching for other Paramedics at any hub");
-        const allUsers = await storage.getUsersByHub("", currentUserId);
-        usersToCheck = allUsers.filter(user => 
+        // Paramedics can only see and match with other Paramedics
+        console.log("Current user is Paramedic - filtering for other Paramedics");
+        usersToCheck = hubUsers.filter(user => 
           user.clinicalGrade === "paramedic" && 
           user.swapUrgency === "urgent"
         );
         console.log(`Found ${usersToCheck.length} Paramedics who are actively seeking swaps`);
       } else {
-        // Technicians and Student Paramedics can see each other from any hub
-        console.log("Current user is Technician/Student Paramedic - searching for Technicians and Student Paramedics at any hub");
-        const allUsers = await storage.getUsersByHub("", currentUserId);
-        usersToCheck = allUsers.filter(user => 
+        // Technicians and Student Paramedics can see each other
+        console.log("Current user is Technician/Student Paramedic - filtering for Technicians and Student Paramedics");
+        usersToCheck = hubUsers.filter(user => 
           (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
           user.swapUrgency === "urgent"
         );
