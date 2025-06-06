@@ -2,7 +2,7 @@
 export interface ShiftFormData {
   date: string;
   userId?: number;
-  shiftType: "day" | "night" | "study_leave" | "holiday" | "rest_day" | "annual_leave" | "seeking_coverage";
+  shiftType: "day" | "night" | "study_leave" | "holiday" | "rest_day" | "available_off_day" | "annual_leave" | "seeking_coverage";
   startTime: string;
   endTime: string;
   location: string;
