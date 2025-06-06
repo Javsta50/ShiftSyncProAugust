@@ -117,7 +117,7 @@ function DashboardContent() {
                                 ? 'bg-red-100 text-red-800' 
                                 : shift.shiftType === 'rest_day'
                                 ? shift.restDayShiftInterest 
-                                  ? 'bg-purple-100 text-purple-800'
+                                  ? 'bg-navy-100 text-navy-800'
                                   : 'bg-blue-100 text-blue-800'
                                 : shift.shiftType === 'annual_leave'
                                 ? 'bg-yellow-100 text-yellow-800'
@@ -127,7 +127,7 @@ function DashboardContent() {
                             {shift.shiftType === 'day' && 'Day Shift'}
                             {shift.shiftType === 'night' && 'Night Shift'}
                             {shift.shiftType === 'annual_leave' && 'A/L'}
-                            {shift.shiftType === 'rest_day' && 'Rest Day'}
+                            {shift.shiftType === 'rest_day' && (shift.restDayShiftInterest ? 'Available Off Day' : 'Rest Day')}
                           </div>
                         ))
                       ) : (
