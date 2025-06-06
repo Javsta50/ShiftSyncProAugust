@@ -501,19 +501,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { startDate, endDate } = req.query;
       
+      console.log("Seeking coverage API called with params:", { startDate, endDate });
+      
       // Get all users to fetch their seeking coverage shifts
       const allUsers = await storage.getUsersByHub("", req.session.userId!);
       const seekingCoverageShifts = [];
       
       for (const user of allUsers) {
         let shifts;
-        if (startDate && endDate) {
+        // Only apply date filtering if BOTH startDate and endDate are provided and not "undefined" strings
+        if (startDate && endDate && startDate !== "undefined" && endDate !== "undefined") {
+          console.log(`Fetching shifts for user ${user.firstName} with date range: ${startDate} to ${endDate}`);
           shifts = await storage.getShiftsByUserIdAndDateRange(
             user.id,
             new Date(startDate as string),
             new Date(endDate as string)
           );
         } else {
+          console.log(`Fetching all shifts for user ${user.firstName} (no date filter)`);
           shifts = await storage.getShiftsByUserId(user.id);
         }
         
@@ -522,6 +527,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           shift.shiftType === "seeking_coverage" && 
           new Date(shift.date) > new Date() // Only future shifts
         );
+        
+        console.log(`User ${user.firstName} has ${coverageShifts.length} seeking coverage shifts`);
         
         // Add user info to each shift
         for (const shift of coverageShifts) {
@@ -541,6 +548,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Sort by date
       seekingCoverageShifts.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      
+      console.log(`Total seeking coverage shifts found: ${seekingCoverageShifts.length}`);
       
       res.status(200).json(seekingCoverageShifts);
     } catch (error) {

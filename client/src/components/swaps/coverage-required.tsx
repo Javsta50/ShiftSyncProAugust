@@ -51,9 +51,27 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
   } = useQuery<CoverageShift[]>({
     queryKey: [
       '/api/shifts/seeking-coverage',
-      dateRange?.from?.toISOString(),
-      dateRange?.to?.toISOString()
+      ...(dateRange?.from && dateRange?.to 
+        ? [dateRange.from.toISOString(), dateRange.to.toISOString()] 
+        : []
+      )
     ],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (dateRange?.from && dateRange?.to) {
+        params.append('startDate', dateRange.from.toISOString());
+        params.append('endDate', dateRange.to.toISOString());
+      }
+      
+      const url = `/api/shifts/seeking-coverage${params.toString() ? `?${params.toString()}` : ''}`;
+      console.log('Fetching coverage shifts from:', url);
+      
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Failed to fetch coverage shifts');
+      }
+      return response.json();
+    },
     staleTime: 60000, // 1 minute
   });
 
