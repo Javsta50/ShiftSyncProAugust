@@ -622,16 +622,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (currentUser.clinicalGrade === "paramedic") {
           // Paramedics can only see and match with other Paramedics
           console.log("Current user is Paramedic - filtering for other Paramedics");
-          console.log("Available users before filtering:", exactHubUsers.map(u => ({id: u.id, name: `${u.firstName} ${u.lastName}`, swapUrgency: u.swapUrgency, activelySeekingSwaps: u.activelySeekingSwaps})));
-          usersToCheck = exactHubUsers.filter(user => {
-            const excludeCurrentUser = user.id !== currentUserId;
-            const isParamedic = user.clinicalGrade === "paramedic";
-            const isSeekingSwaps = user.swapUrgency === "urgent" || (user.swapUrgency === null && user.activelySeekingSwaps === true);
-            
-            console.log(`User ${user.firstName} ${user.lastName}: excludeCurrentUser=${excludeCurrentUser}, isParamedic=${isParamedic}, isSeekingSwaps=${isSeekingSwaps} (swapUrgency=${user.swapUrgency}, activelySeekingSwaps=${user.activelySeekingSwaps})`);
-            
-            return excludeCurrentUser && isParamedic && isSeekingSwaps;
-          });
+          usersToCheck = exactHubUsers.filter(user => 
+            user.id !== currentUserId && // Never include current user
+            user.clinicalGrade === "paramedic" &&
+            (user.swapUrgency === "urgent" || (user.swapUrgency === null && user.activelySeekingSwaps === true)) // Only include users actively seeking swaps
+          );
           console.log(`Found ${usersToCheck.length} Paramedics available for swaps in ${hub}`);
         } else {
           // Technicians and Student Paramedics can see each other
