@@ -596,7 +596,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Searching hub: "${searchHub}" (original: "${hub}")`);
       
       // Get users from the selected hub(s)
-      const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
+      // For "All Hubs", don't exclude current user so they can see all urgent users including themselves
+      const excludeCurrentUser = hub !== "All Hubs" ? currentUserId : undefined;
+      const hubUsers = await storage.getUsersByHub(searchHub, excludeCurrentUser);
       console.log(`Found ${hubUsers.length} users in hub "${searchHub}"`);
       
       // For specific hub selection, ensure strict filtering based on user's profile hub
