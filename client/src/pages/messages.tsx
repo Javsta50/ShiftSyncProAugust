@@ -238,7 +238,7 @@ function MessagesContent() {
                 </div>
                 <div className="flex items-center gap-2">
                   {getStatusBadge(selectedSwapRequest.status)}
-                  {selectedSwapRequest.requesterId === user?.id && (
+                  {selectedSwapRequest.requesterId === user?.id && !(selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed) && (
                     <DeleteSwapRequestDialog 
                       swapRequest={selectedSwapRequest} 
                       variant="outline" 
@@ -519,16 +519,18 @@ function MessagesContent() {
                           </Button>
                         )}
                         
-                        {/* Delete conversation button for all participants */}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleDeleteConversation}
-                          disabled={isDeleting}
-                          className="w-full text-red-600 border-red-300 hover:bg-red-50"
-                        >
-                          {isDeleting ? "Deleting..." : "Delete Conversation"}
-                        </Button>
+                        {/* Delete conversation button for all participants - only show if deal is not completed */}
+                        {!(selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed) && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleDeleteConversation}
+                            disabled={isDeleting}
+                            className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                          >
+                            {isDeleting ? "Deleting..." : "Delete Conversation"}
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </CardContent>
@@ -595,7 +597,7 @@ function MessagesContent() {
                               </div>
                             </div>
                           </div>
-                          {request.requesterId === user?.id && (
+                          {request.requesterId === user?.id && !(request.requesterAgreed && request.responderAgreed) && (
                             <div className="ml-2" onClick={(e) => e.stopPropagation()}>
                               <DeleteSwapRequestDialog 
                                 swapRequest={request} 

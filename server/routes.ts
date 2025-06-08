@@ -1102,6 +1102,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to delete this swap request" });
       }
       
+      // Prevent deletion of completed deals
+      if (swapRequest.requesterAgreed && swapRequest.responderAgreed) {
+        return res.status(400).json({ message: "Cannot delete completed swap deals" });
+      }
+      
       const deleted = await storage.deleteSwapRequest(swapRequestId);
       if (!deleted) {
         return res.status(400).json({ message: "Failed to delete swap request" });

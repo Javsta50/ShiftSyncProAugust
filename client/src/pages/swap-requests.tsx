@@ -244,7 +244,7 @@ function SwapRequestsContent() {
                       </div>
                       <div className="flex items-center space-x-2">
                         {getStatusBadge(request.status)}
-                        {request.requesterId === user?.id && (
+                        {request.requesterId === user?.id && !(request.requesterAgreed && request.responderAgreed) && (
                           <DeleteSwapRequestDialog 
                             swapRequest={request} 
                             variant="ghost" 
