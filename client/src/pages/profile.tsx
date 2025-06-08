@@ -41,7 +41,8 @@ import {
   AlertCircle,
   Clock,
   Check,
-  Info
+  Info,
+  Trash2
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";

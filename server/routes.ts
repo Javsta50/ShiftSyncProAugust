@@ -1281,6 +1281,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete user account
+  app.delete("/api/profile", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      
+      // Delete the user and all associated data
+      const deleted = await storage.deleteUser(userId);
+      
+      if (!deleted) {
+        return res.status(500).json({ message: "Failed to delete account" });
+      }
+      
+      // Destroy the session after successful deletion
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Session destroy error after account deletion:", err);
+        }
+        res.status(200).json({ message: "Account deleted successfully" });
+      });
+    } catch (error) {
+      console.error("Account deletion error:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   app.patch("/api/messages/:id/read", requireAuth, async (req, res) => {
     try {
       const messageId = parseInt(req.params.id);

@@ -174,6 +174,39 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async deleteUser(id: number): Promise<boolean> {
+    try {
+      // Delete all user-related data in the correct order (to respect foreign key constraints)
+      
+      // First, delete all messages in swap requests involving this user
+      await db.execute(sql`
+        DELETE FROM messages 
+        WHERE swap_request_id IN (
+          SELECT id FROM swap_requests 
+          WHERE requester_id = ${id} OR responder_id = ${id}
+        )
+      `);
+      
+      // Delete all swap requests where user is requester or responder
+      await db.delete(swapRequests)
+        .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
+      
+      // Delete all availability records for this user
+      await db.delete(availability).where(eq(availability.userId, id));
+      
+      // Delete all shifts for this user
+      await db.delete(shifts).where(eq(shifts.userId, id));
+      
+      // Finally, delete the user
+      const result = await db.delete(users).where(eq(users.id, id));
+      
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      return false;
+    }
+  }
+
   // Shift methods
   async getShift(id: number): Promise<Shift | undefined> {
     const result = await db.select().from(shifts).where(eq(shifts.id, id));

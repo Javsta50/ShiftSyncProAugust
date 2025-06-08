@@ -18,6 +18,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
   updateLastLogin(userId: number): Promise<void>;
+  deleteUser(id: number): Promise<boolean>;
   
   // Shift methods
   getShift(id: number): Promise<Shift | undefined>;
@@ -145,6 +146,37 @@ export class MemStorage implements IStorage {
     this.users.set(id, updatedUser);
     
     return updatedUser;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    // Delete all user-related data before deleting the user
+    
+    // Delete all shifts for this user
+    const userShifts = Array.from(this.shifts.entries()).filter(([_, shift]) => shift.userId === id);
+    userShifts.forEach(([shiftId, _]) => this.shifts.delete(shiftId));
+    
+    // Delete all availability records for this user
+    const userAvailabilities = Array.from(this.availabilities.entries()).filter(([_, availability]) => availability.userId === id);
+    userAvailabilities.forEach(([availabilityId, _]) => this.availabilities.delete(availabilityId));
+    
+    // Delete all swap requests where user is requester or responder
+    const userSwapRequests = Array.from(this.swapRequests.entries()).filter(([_, swapRequest]) => 
+      swapRequest.requesterId === id || swapRequest.responderId === id
+    );
+    
+    // For each swap request, delete associated messages first
+    userSwapRequests.forEach(([swapRequestId, _]) => {
+      const swapMessages = Array.from(this.messages.entries()).filter(([_, message]) => message.swapRequestId === swapRequestId);
+      swapMessages.forEach(([messageId, _]) => this.messages.delete(messageId));
+      this.swapRequests.delete(swapRequestId);
+    });
+    
+    // Delete any remaining messages sent by this user
+    const userMessages = Array.from(this.messages.entries()).filter(([_, message]) => message.senderId === id);
+    userMessages.forEach(([messageId, _]) => this.messages.delete(messageId));
+    
+    // Finally, delete the user
+    return this.users.delete(id);
   }
 
   // Shift methods
