@@ -501,9 +501,8 @@ export class DatabaseStorage implements IStorage {
     
     for (const match of allPotentialMatches) {
       // 1. Filter out users who are not seeking swaps (red status)
-      // Only include users who are actively seeking swaps (green/orange status)
-      const isSeekingSwaps = match.user.swapUrgency === 'urgent' || 
-                            (match.user.swapUrgency === null && match.user.activelySeekingSwaps === true);
+      // Only include users with urgent swap status (green status)
+      const isSeekingSwaps = match.user.swapUrgency === 'urgent';
       
       if (!isSeekingSwaps) continue;
       
