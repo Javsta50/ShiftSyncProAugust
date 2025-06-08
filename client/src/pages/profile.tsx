@@ -50,6 +50,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { format } from "date-fns";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useLocation } from "wouter";
 
 // Profile form schema
 const profileFormSchema = z.object({
@@ -77,10 +89,12 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [isEditingPersonal, setIsEditingPersonal] = useState(false);
   const [isEditingResume, setIsEditingResume] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   // List of West Midlands Ambulance Service hubs
   const ambulanceHubs = [
@@ -137,6 +151,29 @@ export default function ProfilePage() {
         title: "Error updating profile",
         description: error.message || "Something went wrong, please try again",
       });
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    try {
+      await apiRequest("DELETE", "/api/profile");
+      
+      toast({
+        title: "Account deleted",
+        description: "Your account and all data have been permanently deleted",
+      });
+      
+      // Navigate to login page
+      navigate("/");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error deleting account",
+        description: error.message || "Something went wrong, please try again",
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -424,6 +461,62 @@ export default function ProfilePage() {
               </div>
             )}
 
+            {/* Delete Account Section */}
+            <Card className="border-red-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xl text-red-600">Danger Zone</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-lg font-medium text-gray-900">Delete My Account</h3>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Permanently delete your account and all associated data. This action cannot be undone.
+                    </p>
+                  </div>
+                  
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="destructive" 
+                        className="bg-red-600 hover:bg-red-700"
+                        disabled={isDeleting}
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        {isDeleting ? "Deleting..." : "Delete My Account"}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription className="space-y-2">
+                          <p>
+                            This action cannot be undone. This will permanently delete your account and remove all of your data from our servers, including:
+                          </p>
+                          <ul className="list-disc list-inside space-y-1 text-sm">
+                            <li>Your profile information</li>
+                            <li>All your shifts and schedule data</li>
+                            <li>Your availability records</li>
+                            <li>All swap requests and messages</li>
+                            <li>Your account history</li>
+                          </ul>
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleDeleteAccount}
+                          className="bg-red-600 hover:bg-red-700"
+                          disabled={isDeleting}
+                        >
+                          {isDeleting ? "Deleting..." : "Yes, delete my account"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </CardContent>
+            </Card>
 
           </div>
         </form>
