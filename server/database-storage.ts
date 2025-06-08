@@ -503,7 +503,6 @@ export class DatabaseStorage implements IStorage {
       // 1. Filter out users who are not seeking swaps (red status)
       // Only include users who are actively seeking swaps (green/orange status)
       const isSeekingSwaps = match.user.swapUrgency === 'urgent' || 
-                            match.user.swapUrgency === 'normal' || 
                             (match.user.swapUrgency === null && match.user.activelySeekingSwaps === true);
       
       if (!isSeekingSwaps) continue;
