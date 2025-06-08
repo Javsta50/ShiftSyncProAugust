@@ -188,20 +188,26 @@ export default function ClinicianListing({
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
   
-  // Filter clinicians by date range
+  // Filter clinicians by urgent swap status and date range
   useEffect(() => {
+    // First filter: Only show clinicians with "urgent" swap status
+    const urgentClinicians = cliniciansWithRestDays.filter(item => {
+      return item.clinician.swapUrgency === "urgent";
+    });
+    
+    console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
+    
     if (!dateRange || !dateRange.from) {
-      // If no date range is selected, show all clinicians with rest days
-      setFilteredClinicianList(cliniciansWithRestDays);
+      // If no date range is selected, show all urgent clinicians
+      setFilteredClinicianList(urgentClinicians);
       return;
     }
     
-    console.log("Filtering clinicians by date range:", dateRange);
-    console.log("Total clinicians before filtering:", cliniciansWithRestDays.length);
+    console.log("Filtering urgent clinicians by date range:", dateRange);
     
     // Count and log rest days to help with debugging
     let totalRestDays = 0;
-    cliniciansWithRestDays.forEach(item => {
+    urgentClinicians.forEach(item => {
       totalRestDays += item.restDays.length;
       console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${item.restDays.length} rest days`);
       
@@ -211,15 +217,10 @@ export default function ClinicianListing({
         console.log(`  - Rest day on ${restDate.toLocaleDateString()} (${restDay.shiftType})`);
       });
     });
-    console.log(`Total rest days across all users: ${totalRestDays}`);
+    console.log(`Total rest days across all urgent users: ${totalRestDays}`);
     
-    // Show all clinicians regardless of date filter - temporary fix to debug the empty results
-    setFilteredClinicianList(cliniciansWithRestDays);
-    
-    // Uncomment original filtering once you can see valid user data:
-    /*
-    // Filter to clinicians who have rest days within the selected date range
-    const filtered = cliniciansWithRestDays.filter(item => {
+    // Filter urgent clinicians who have rest days within the selected date range
+    const filtered = urgentClinicians.filter(item => {
       return item.restDays.some(restDay => {
         const restDate = new Date(restDay.date);
         
@@ -241,7 +242,6 @@ export default function ClinicianListing({
     });
     
     setFilteredClinicianList(filtered);
-    */
   }, [dateRange, cliniciansWithRestDays]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
