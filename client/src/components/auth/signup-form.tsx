@@ -39,9 +39,23 @@ export default function SignupForm() {
   });
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Remove confirmPassword before submission
-    const { confirmPassword, ...userData } = values;
-    await register(userData);
+    try {
+      // Clear any previous server errors
+      form.clearErrors();
+      
+      // Remove confirmPassword before submission
+      const { confirmPassword, ...userData } = values;
+      await register(userData);
+    } catch (error: any) {
+      // Handle field-specific errors from server
+      if (error.field) {
+        form.setError(error.field as keyof typeof values, {
+          type: "server",
+          message: error.message
+        });
+      }
+      // Error toast is handled by the mutation's onError callback
+    }
   };
   
   return (

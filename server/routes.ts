@@ -79,14 +79,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingUserEmail = await storage.getUserByEmail(userData.email);
       if (existingUserEmail) {
         console.log(`Registration failed: Email ${userData.email} already in use`);
-        return res.status(400).json({ message: "Email already in use" });
+        return res.status(400).json({ 
+          message: "Email already in use",
+          field: "email"
+        });
       }
       
       // Check if paramedic ID already exists
       const existingParamedicId = await storage.getUserByParamedicId(userData.paramedicId);
       if (existingParamedicId) {
         console.log(`Registration failed: Paramedic ID ${userData.paramedicId} already registered`);
-        return res.status(400).json({ message: "Paramedic ID already registered" });
+        return res.status(400).json({ 
+          message: "Paramedic ID already registered",
+          field: "paramedicId"
+        });
       }
       
       // Hash password
@@ -117,12 +123,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("User registered successfully");
         res.status(201).json(userWithoutPassword);
       });
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
         console.log("Validation error:", validationError.message);
         return res.status(400).json({ message: validationError.message });
       }
+      
+      // Handle database unique constraint violations
+      if (error.code === '23505' || error.constraint) {
+        console.log("Database constraint violation:", error.constraint);
+        if (error.constraint?.includes('email') || error.detail?.includes('email')) {
+          return res.status(400).json({ 
+            message: "Email already in use",
+            field: "email"
+          });
+        }
+        if (error.constraint?.includes('paramedic_id') || error.detail?.includes('paramedic_id')) {
+          return res.status(400).json({ 
+            message: "Paramedic ID already registered",
+            field: "paramedicId"
+          });
+        }
+        if (error.constraint?.includes('username') || error.detail?.includes('username')) {
+          return res.status(400).json({ 
+            message: "Username already taken",
+            field: "username"
+          });
+        }
+        return res.status(400).json({ 
+          message: "This information is already registered with another account"
+        });
+      }
+      
       console.error("Registration error details:", error);
       res.status(500).json({ message: "Failed to register user" });
     }

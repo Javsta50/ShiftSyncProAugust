@@ -130,7 +130,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
-          throw new Error(errorData.message || `Server error: ${res.status}`);
+          const error = new Error(errorData.message || `Server error: ${res.status}`);
+          // Attach field information for form validation
+          (error as any).field = errorData.field;
+          throw error;
         }
         
         return await res.json();
