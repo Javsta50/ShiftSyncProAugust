@@ -232,7 +232,7 @@ ${user.firstName || user.username}.`;
                     ) : (
                       swappableShifts.map((shift) => (
                         <SelectItem key={shift.id} value={shift.id.toString()}>
-                          {format(new Date(shift.date), 'EEE, MMM d, yyyy')} - {shift.shiftType === "day" ? "Day" : "Night"} ({shift.location})
+                          {format(new Date(shift.date), 'EEE, MMM d, yyyy')} - {shift.shiftType === "day" ? "Day" : "Night"} ({shift.startTime && shift.endTime ? `${shift.startTime} - ${shift.endTime}` : shift.location})
                         </SelectItem>
                       ))
                     )}

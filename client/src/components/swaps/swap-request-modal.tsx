@@ -173,7 +173,7 @@ export default function SwapRequestModal({
                             : 'bg-indigo-100 text-indigo-800'
                         }`}>
                           {shift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
-                          {shift.startTime && shift.endTime && ` (${shift.startTime}-${shift.endTime})`}
+                          {shift.startTime && shift.endTime && ` (${shift.startTime} - ${shift.endTime})`}
                         </span>
                       </div>
                     </Label>
@@ -206,7 +206,7 @@ export default function SwapRequestModal({
                           : 'bg-indigo-100 text-indigo-800'
                       }`}>
                         {selectedShift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
-                        {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime}-${selectedShift.endTime})`}
+                        {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime} - ${selectedShift.endTime})`}
                       </span>
                     </div>
                   </div>
@@ -262,7 +262,7 @@ export default function SwapRequestModal({
                           : 'bg-indigo-100 text-indigo-800'
                       }`}>
                         {selectedShift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
-                        {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime}-${selectedShift.endTime})`}
+                        {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime} - ${selectedShift.endTime})`}
                       </span>
                     </div>
                   </div>
