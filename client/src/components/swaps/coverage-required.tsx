@@ -47,7 +47,7 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
   
   // Fetch seeking coverage shifts
   const { 
-    data: coverageShifts = [], 
+    data: rawCoverageShifts = [], 
     isLoading: isLoadingCoverage,
     refetch: refetchCoverage
   } = useQuery<CoverageShift[]>({
@@ -106,6 +106,11 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
     }
   };
 
+  // Frontend safety filter: exclude current user's shifts
+  const coverageShifts = rawCoverageShifts.filter(shift => 
+    !currentUser || shift.user.id !== currentUser.id
+  );
+
   if (isLoadingCoverage) {
     return (
       <Card>
@@ -138,21 +143,14 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
         </p>
       </CardHeader>
       <CardContent>
-        {(() => {
-          // Frontend safety filter: exclude current user's shifts
-          const filteredShifts = coverageShifts.filter(shift => 
-            !currentUser || shift.user.id !== currentUser.id
-          );
-          
-          if (filteredShifts.length > 0) {
-            return (
-              <div className="space-y-4">
-                {filteredShifts.map((shift) => (
-                  <div 
-                    key={shift.id} 
-                    className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
-                  >
-                    <div className="flex justify-between items-start">
+        {coverageShifts.length > 0 ? (
+          <div className="space-y-4">
+            {coverageShifts.map((shift) => (
+              <div 
+                key={shift.id} 
+                className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex justify-between items-start">
                   <div className="flex-1">
                     {/* Header with date and shift type */}
                     <div className="flex items-center mb-2">
@@ -186,17 +184,23 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
                       </span>
                       <Badge 
                         variant="outline" 
-                        className={getClinicalGradeColor(shift.user.clinicalGrade)}
+                        className={`text-xs ${getClinicalGradeColor(shift.user.clinicalGrade)}`}
                       >
                         {shift.user.clinicalGrade.replace('_', ' ').toUpperCase()}
                       </Badge>
-                      <span className="text-sm text-gray-500">•</span>
-                      <span className="text-sm text-gray-600">{shift.user.hub}</span>
+                      <span className="text-xs text-gray-500">
+                        ID: {shift.user.paramedicId}
+                      </span>
+                    </div>
+                    
+                    {/* Hub information */}
+                    <div className="flex items-center text-xs text-gray-500 mb-2">
+                      <span>{shift.user.hub}</span>
                     </div>
                     
                     {/* Notes if available */}
                     {shift.notes && (
-                      <div className="text-sm text-gray-600 mt-2 p-2 bg-gray-50 rounded">
+                      <div className="mt-2 p-2 bg-gray-50 rounded text-sm text-gray-600">
                         <strong>Notes:</strong> {shift.notes}
                       </div>
                     )}
@@ -213,24 +217,20 @@ export default function CoverageRequired({ dateRange }: CoverageRequiredProps) {
                   </div>
                 </div>
               </div>
-                ))}
-              </div>
-            );
-          } else {
-            return (
-              <div className="text-center py-8">
-                <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                <h3 className="text-lg font-medium text-gray-900">No Coverage Required</h3>
-                <p className="text-gray-500 mt-1">
-                  {dateRange?.from 
-                    ? "No shifts requiring coverage in the selected date range"
-                    : "All shifts are currently covered"
-                  }
-                </p>
-              </div>
-            );
-          }
-        })()}
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-gray-900">No Coverage Required</h3>
+            <p className="text-gray-500 mt-1">
+              {dateRange?.from 
+                ? "No shifts requiring coverage in the selected date range"
+                : "All shifts are currently covered"
+              }
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
