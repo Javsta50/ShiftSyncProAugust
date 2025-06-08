@@ -17,6 +17,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
 import { Label } from "@/components/ui/label";
 import { useCalendar } from "@/hooks/use-calendar";
+import { useAuth } from "@/hooks/use-auth";
 
 interface ClinicianListingProps {
   hub: string;
@@ -36,6 +37,7 @@ export default function ClinicianListing({
   onBack
 }: ClinicianListingProps) {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
 
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
@@ -92,6 +94,12 @@ export default function ClinicianListing({
           
           if (!userData || !Array.isArray(restDaysData)) {
             console.log("Skipping invalid user data format:", item);
+            continue;
+          }
+          
+          // Frontend safety filter: exclude the current logged-in user
+          if (currentUser && userData.id === currentUser.id) {
+            console.log("Excluding current user from clinician listing:", userData.firstName, userData.lastName);
             continue;
           }
           
