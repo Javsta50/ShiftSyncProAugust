@@ -500,7 +500,15 @@ export class DatabaseStorage implements IStorage {
     const results = [];
     
     for (const match of allPotentialMatches) {
-      // 1. Apply clinical grade matching rules
+      // 1. Filter out users who are not seeking swaps (red status)
+      // Only include users who are actively seeking swaps (green/orange status)
+      const isSeekingSwaps = match.user.swapUrgency === 'urgent' || 
+                            match.user.swapUrgency === 'normal' || 
+                            (match.user.swapUrgency === null && match.user.activelySeekingSwaps === true);
+      
+      if (!isSeekingSwaps) continue;
+      
+      // 2. Apply clinical grade matching rules
       let isGradeCompatible = false;
       
       if (user.clinicalGrade === 'paramedic' && match.user.clinicalGrade === 'paramedic') {
@@ -514,7 +522,7 @@ export class DatabaseStorage implements IStorage {
       
       if (!isGradeCompatible) continue;
       
-      // 2. Check if the user had a night shift the day before the requested swap day
+      // 3. Check if the user had a night shift the day before the requested swap day
       const previousDay = new Date(shiftDate);
       previousDay.setDate(previousDay.getDate() - 1);
       
