@@ -51,7 +51,6 @@ export const shifts = pgTable("shifts", {
   startTime: text("start_time"),
   endTime: text("end_time"),
   location: text("location"),
-  isProtected: boolean("is_protected").default(false),
   notes: text("notes"),
   restDayShiftInterest: boolean("rest_day_shift_interest").default(false),
 });

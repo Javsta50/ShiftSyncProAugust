@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { InsertShift, Shift } from "@shared/schema";
 import { ShiftFormData } from "@/hooks/calendar-types";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 interface ShiftEditorProps {
   shift?: Shift;
@@ -32,6 +32,12 @@ export function ShiftEditor({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isNewShift = !shift;
+
+  // Fetch user's shifts for auto-matching
+  const { data: userShifts = [] } = useQuery<Shift[]>({
+    queryKey: ['/api/shifts'],
+    enabled: isOpen, // Only fetch when dialog is open
+  });
   
   // Create time options with 15-minute increments (12-hour format)
   const generateTimeOptions = () => {
@@ -64,14 +70,44 @@ export function ShiftEditor({
   
   const timeOptions = generateTimeOptions();
   
+  // Find matching shift times for auto-matching
+  const findMatchingShiftTimes = (targetDate: Date) => {
+    const targetDateStr = targetDate.toDateString();
+    
+    // Find an existing shift on the same date (excluding seeking_coverage)
+    const matchingShift = userShifts.find(existingShift => {
+      const shiftDateStr = new Date(existingShift.date).toDateString();
+      return shiftDateStr === targetDateStr && 
+             existingShift.shiftType !== "seeking_coverage" && 
+             existingShift.shiftType !== "rest_day" && 
+             existingShift.shiftType !== "annual_leave" &&
+             existingShift.startTime && 
+             existingShift.endTime &&
+             (!shift || existingShift.id !== shift.id); // Exclude current shift if editing
+    });
+    
+    return matchingShift;
+  };
+
   // Default start and end times based on shift type
-  const getDefaultTimes = (shiftType: string) => {
+  const getDefaultTimes = (shiftType: string, targetDate?: Date) => {
     switch(shiftType) {
       case 'day':
         return { start: '07:00', end: '19:00' }; // 7am-7pm (12-hour shift)
       case 'night':
         return { start: '19:00', end: '07:00' }; // 7pm-7am (12-hour shift)
       case 'seeking_coverage':
+        // Auto-match with existing shift on the same date
+        if (targetDate) {
+          const matchingShift = findMatchingShiftTimes(targetDate);
+          if (matchingShift) {
+            return { 
+              start: matchingShift.startTime!, 
+              end: matchingShift.endTime!,
+              matchedShift: matchingShift
+            };
+          }
+        }
         return { start: '07:00', end: '19:00' }; // Default to day shift times
       default:
         return { start: '', end: '' };
@@ -84,9 +120,11 @@ export function ShiftEditor({
     shiftType: shift?.shiftType || 'day',
     startTime: shift?.startTime || getDefaultTimes('day').start,
     endTime: shift?.endTime || getDefaultTimes('day').end,
-    isProtected: shift?.isProtected || false,
     restDayShiftInterest: shift?.restDayShiftInterest || false,
   });
+
+  // State for showing auto-match information
+  const [autoMatchInfo, setAutoMatchInfo] = useState<string | null>(null);
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
@@ -108,10 +146,19 @@ export function ShiftEditor({
       restDayShiftInterest 
     };
     
+    // Clear auto-match info by default
+    setAutoMatchInfo(null);
+    
     if (actualShiftType === 'day' || actualShiftType === 'night' || actualShiftType === 'seeking_coverage') {
-      const times = getDefaultTimes(actualShiftType);
+      const times = getDefaultTimes(actualShiftType, date);
       newState.startTime = times.start;
       newState.endTime = times.end;
+      
+      // Show auto-match information for seeking coverage
+      if (actualShiftType === 'seeking_coverage' && (times as any).matchedShift) {
+        const matchedShift = (times as any).matchedShift;
+        setAutoMatchInfo(`Auto-matched with ${matchedShift.shiftType} shift: ${matchedShift.startTime}-${matchedShift.endTime}`);
+      }
     } else {
       // For non-shift types, clear the times
       newState.startTime = '';
@@ -235,6 +282,16 @@ export function ShiftEditor({
             </Select>
           </div>
           
+          {/* Auto-match information */}
+          {autoMatchInfo && (
+            <div className="p-3 bg-green-50 border border-green-200 rounded-md">
+              <div className="flex items-center">
+                <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                <span className="text-sm text-green-700 font-medium">{autoMatchInfo}</span>
+              </div>
+            </div>
+          )}
+          
           {(formState.shiftType === 'day' || formState.shiftType === 'night' || formState.shiftType === 'seeking_coverage') && (
             <>
               <div className="grid grid-cols-2 gap-4">
@@ -279,14 +336,7 @@ export function ShiftEditor({
             </>
           )}
           
-          <div className="flex items-center space-x-2">
-            <Switch 
-              id="protected" 
-              checked={formState.isProtected} 
-              onCheckedChange={(checked) => setFormState({...formState, isProtected: checked})}
-            />
-            <Label htmlFor="protected">Protected Date (cannot be swapped)</Label>
-          </div>
+
           
           {formState.shiftType === 'rest_day' && (
             <div className="flex items-center space-x-2">

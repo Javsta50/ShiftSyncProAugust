@@ -6,7 +6,6 @@ export interface ShiftFormData {
   startTime: string;
   endTime: string;
   location: string;
-  isProtected: boolean;
   notes: string;
   restDayShiftInterest?: boolean;
 }
