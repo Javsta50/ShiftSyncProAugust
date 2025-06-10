@@ -62,10 +62,10 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       // Ensure we're sending the right format to the API
       const dataToSend = {
         ...shiftData,
-        // Make sure date is an ISO string and normalized to avoid timezone issues
+        // Make sure date is an ISO string if it's not already
         date: typeof shiftData.date === 'string' 
           ? shiftData.date 
-          : new Date(shiftData.date.getFullYear(), shiftData.date.getMonth(), shiftData.date.getDate()).toISOString()
+          : shiftData.date.toISOString()
       };
       
       console.log("Sending shift data to API:", dataToSend);
@@ -94,11 +94,11 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       // Ensure we're sending the right format to the API
       const dataToSend = {
         ...shift,
-        // Make sure date is an ISO string and normalized to avoid timezone issues
+        // Make sure date is an ISO string if it exists and is not already
         date: shift.date 
           ? (typeof shift.date === 'string' 
              ? shift.date 
-             : new Date(shift.date.getFullYear(), shift.date.getMonth(), shift.date.getDate()).toISOString())
+             : shift.date.toISOString())
           : undefined
       };
       

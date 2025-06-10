@@ -49,9 +49,10 @@ export function SwapConfirmationDialog({
   const [selectedCoverageShifts, setSelectedCoverageShifts] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
 
-  // Get user's swappable shifts (future shifts)
+  // Get user's swappable shifts (future shifts that aren't protected)
   const swappableShifts = shifts.filter(shift => 
     shift.userId === user?.id &&
+    !shift.isProtected && 
     new Date(shift.date) > new Date() &&
     shift.shiftType !== "rest_day" &&
     shift.shiftType !== "annual_leave"

@@ -19,6 +19,7 @@ for (let week = 0; week < 4; week++) {
     shiftType: "day",
     startTime: "06:00",
     endTime: "18:00",
+    isProtected: false,
     notes: null
   });
   
@@ -30,6 +31,7 @@ for (let week = 0; week < 4; week++) {
     shiftType: "day",
     startTime: "06:00",
     endTime: "18:00",
+    isProtected: false,
     notes: null
   });
   
@@ -41,6 +43,7 @@ for (let week = 0; week < 4; week++) {
     shiftType: "night",
     startTime: "18:00",
     endTime: "06:00",
+    isProtected: false,
     notes: null
   });
   
@@ -52,6 +55,7 @@ for (let week = 0; week < 4; week++) {
     shiftType: "night",
     startTime: "18:00",
     endTime: "06:00",
+    isProtected: false,
     notes: null
   });
   

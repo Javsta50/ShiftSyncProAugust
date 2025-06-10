@@ -51,6 +51,7 @@ export const shifts = pgTable("shifts", {
   startTime: text("start_time"),
   endTime: text("end_time"),
   location: text("location"),
+  isProtected: boolean("is_protected").default(false),
   notes: text("notes"),
   restDayShiftInterest: boolean("rest_day_shift_interest").default(false),
 });
@@ -105,15 +106,10 @@ export const insertUserSchema = createInsertSchema(users).omit({ id: true, creat
 export const insertShiftSchema = createInsertSchema(shifts)
   .omit({ id: true })
   .transform((data) => {
-    // Ensure date is a Date object and normalize to avoid timezone issues
+    // Ensure date is a Date object
     if (data.date && !(data.date instanceof Date)) {
       // If it's a string ISO date or date string, convert to Date
-      const parsedDate = new Date(data.date);
-      // Normalize to local date without time components to avoid timezone conversion
-      data.date = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
-    } else if (data.date instanceof Date) {
-      // If already a Date object, still normalize to avoid timezone issues
-      data.date = new Date(data.date.getFullYear(), data.date.getMonth(), data.date.getDate());
+      data.date = new Date(data.date);
     }
     return data;
   });

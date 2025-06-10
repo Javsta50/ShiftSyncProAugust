@@ -210,71 +210,34 @@ export class DatabaseStorage implements IStorage {
   // Shift methods
   async getShift(id: number): Promise<Shift | undefined> {
     const result = await db.select().from(shifts).where(eq(shifts.id, id));
-    if (!result[0]) return undefined;
-    // Ensure dates are properly normalized to avoid timezone issues
-    return {
-      ...result[0],
-      date: new Date(result[0].date.getFullYear(), result[0].date.getMonth(), result[0].date.getDate())
-    };
+    return result[0];
   }
 
   async getShiftsByUserId(userId: number): Promise<Shift[]> {
-    const results = await db.select().from(shifts).where(eq(shifts.userId, userId));
-    // Ensure dates are properly normalized to avoid timezone issues
-    return results.map(shift => ({
-      ...shift,
-      date: new Date(shift.date.getFullYear(), shift.date.getMonth(), shift.date.getDate())
-    }));
+    return db.select().from(shifts).where(eq(shifts.userId, userId));
   }
   
   async getShiftsByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Shift[]> {
-    const results = await db.select().from(shifts).where(
+    return db.select().from(shifts).where(
       and(
         eq(shifts.userId, userId),
         between(shifts.date, startDate, endDate)
       )
     );
-    // Ensure dates are properly normalized to avoid timezone issues
-    return results.map(shift => ({
-      ...shift,
-      date: new Date(shift.date.getFullYear(), shift.date.getMonth(), shift.date.getDate())
-    }));
   }
 
   async createShift(insertShift: InsertShift): Promise<Shift> {
-    // Normalize the date before insertion to avoid timezone issues
-    const normalizedShift = {
-      ...insertShift,
-      date: new Date(insertShift.date.getFullYear(), insertShift.date.getMonth(), insertShift.date.getDate())
-    };
-    const result = await db.insert(shifts).values(normalizedShift).returning();
-    return {
-      ...result[0],
-      date: new Date(result[0].date.getFullYear(), result[0].date.getMonth(), result[0].date.getDate())
-    };
+    const result = await db.insert(shifts).values(insertShift).returning();
+    return result[0];
   }
 
   async updateShift(id: number, shiftUpdate: Partial<InsertShift>): Promise<Shift | undefined> {
-    // Normalize the date if it's being updated
-    const normalizedUpdate = shiftUpdate.date 
-      ? {
-          ...shiftUpdate,
-          date: new Date(shiftUpdate.date.getFullYear(), shiftUpdate.date.getMonth(), shiftUpdate.date.getDate())
-        }
-      : shiftUpdate;
-    
     const result = await db
       .update(shifts)
-      .set(normalizedUpdate)
+      .set(shiftUpdate)
       .where(eq(shifts.id, id))
       .returning();
-    
-    if (!result[0]) return undefined;
-    
-    return {
-      ...result[0],
-      date: new Date(result[0].date.getFullYear(), result[0].date.getMonth(), result[0].date.getDate())
-    };
+    return result[0];
   }
 
   async deleteShift(id: number): Promise<boolean> {
