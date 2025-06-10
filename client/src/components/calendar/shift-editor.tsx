@@ -185,7 +185,7 @@ export function ShiftEditor({
       const formDataWithDateObject = {
         ...formState,
         shiftType: actualShiftType,
-        date: date.toISOString(), // Convert to ISO string for consistency with CalendarDayCell
+        date: new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString(), // Normalize date to avoid timezone issues
         location: "",  // Empty string for location since we removed the field
         notes: "",     // Empty string for notes since we removed the field
         restDayShiftInterest
