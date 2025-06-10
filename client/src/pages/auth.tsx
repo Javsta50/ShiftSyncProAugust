@@ -17,8 +17,8 @@ export default function Auth() {
   return (
     <>
       <Helmet>
-        <title>ShiftSync - Sign In</title>
-        <meta name="description" content="Sign in to ShiftSync, the paramedic shift management application. Easily manage your shifts, find swaps, and communicate with colleagues." />
+        <title>ShiftSyncpro - Sign In</title>
+        <meta name="description" content="Sign in to ShiftSyncpro, the paramedic shift management application. Easily manage your shifts, find swaps, and communicate with colleagues." />
       </Helmet>
       <AuthTabs />
     </>

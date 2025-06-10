@@ -77,8 +77,8 @@ function DashboardContent() {
   return (
     <>
       <Helmet>
-        <title>ShiftSync - Dashboard</title>
-        <meta name="description" content="ShiftSync dashboard - View your upcoming shifts, swap requests, and manage your paramedic schedule." />
+        <title>ShiftSyncpro - Dashboard</title>
+        <meta name="description" content="ShiftSyncpro dashboard - View your upcoming shifts, swap requests, and manage your paramedic schedule." />
       </Helmet>
 
       <div className="container mx-auto px-4 py-6">
@@ -231,7 +231,7 @@ function DashboardContent() {
                   <div className="ml-3">
                     <h3 className="text-sm font-medium text-yellow-800">Attention Required</h3>
                     <div className="mt-2 text-sm text-yellow-700">
-                      <p>Please complete your profile and set up your availability preferences to get the most out of ShiftSync.</p>
+                      <p>Please complete your profile and set up your availability preferences to get the most out of ShiftSyncpro.</p>
                     </div>
                   </div>
                 </div>

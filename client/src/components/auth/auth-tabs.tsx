@@ -34,7 +34,7 @@ export default function AuthTabs() {
             </svg>
           </div>
         </div>
-        <h2 className="text-3xl font-extrabold text-gray-900">ShiftSync</h2>
+        <h2 className="text-3xl font-extrabold text-gray-900">ShiftSyncpro</h2>
         <p className="mt-2 text-gray-600">Paramedic shift management made simple</p>
       </div>
 

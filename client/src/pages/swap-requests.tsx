@@ -141,7 +141,7 @@ function SwapRequestsContent() {
   return (
     <>
       <Helmet>
-        <title>ShiftSync - Swap Requests</title>
+        <title>ShiftSyncpro - Swap Requests</title>
         <meta name="description" content="Manage your paramedic shift swap requests. Create new swap requests, review pending swaps, and track swap history." />
       </Helmet>
 

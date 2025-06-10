@@ -203,8 +203,8 @@ function MessagesContent() {
       <Helmet>
         <title>
           {selectedSwapRequest 
-            ? `ShiftSync - Swap Request #${selectedSwapRequest.id}` 
-            : "ShiftSync - Messages"}
+            ? `ShiftSyncpro - Swap Request #${selectedSwapRequest.id}` 
+            : "ShiftSyncpro - Messages"}
         </title>
         <meta name="description" content="Communicate with other paramedics about shift swaps. Arrange swap details and confirm arrangements." />
       </Helmet>

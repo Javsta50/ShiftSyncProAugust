@@ -94,7 +94,7 @@ export default function Sidebar({ className }: SidebarProps) {
               <RefreshCw className="h-5 w-5 text-white" />
             </div>
           )}
-          {!collapsed && <h2 className="text-lg font-semibold">ShiftSync</h2>}
+          {!collapsed && <h2 className="text-lg font-semibold">ShiftSyncpro</h2>}
         </div>
         <Button
           variant="ghost"

@@ -6,8 +6,8 @@ import { Helmet, HelmetProvider } from 'react-helmet-async';
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <Helmet>
-      <title>ShiftSync - Paramedic Shift Management</title>
-      <meta name="description" content="ShiftSync - The simple and efficient way for paramedics to manage, view and swap shifts." />
+      <title>ShiftSyncpro - Paramedic Shift Management</title>
+      <meta name="description" content="ShiftSyncpro - The simple and efficient way for paramedics to manage, view and swap shifts." />
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
     </Helmet>

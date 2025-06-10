@@ -202,7 +202,7 @@ function CalendarPage() {
   return (
     <>
       <Helmet>
-        <title>ShiftSync - Schedule</title>
+        <title>ShiftSyncpro - Schedule</title>
         <meta name="description" content="View and manage your paramedic shifts calendar. Add shifts manually, request swaps, and mark your availability for shift exchanges." />
       </Helmet>
 

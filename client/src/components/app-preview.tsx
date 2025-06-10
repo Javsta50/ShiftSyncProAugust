@@ -9,7 +9,7 @@ export default function AppPreview() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
           </svg>
         </div>
-        <h3 className="font-bold text-lg">ShiftSync Preview</h3>
+        <h3 className="font-bold text-lg">ShiftSyncpro Preview</h3>
       </div>
       
       <div className="bg-gray-50 p-3 rounded-lg mb-3">
