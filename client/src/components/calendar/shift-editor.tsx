@@ -120,7 +120,6 @@ export function ShiftEditor({
     shiftType: shift?.shiftType || 'day',
     startTime: shift?.startTime || getDefaultTimes('day').start,
     endTime: shift?.endTime || getDefaultTimes('day').end,
-    isProtected: shift?.isProtected || false,
     restDayShiftInterest: shift?.restDayShiftInterest || false,
   });
 
@@ -337,14 +336,7 @@ export function ShiftEditor({
             </>
           )}
           
-          <div className="flex items-center space-x-2">
-            <Switch 
-              id="protected" 
-              checked={formState.isProtected} 
-              onCheckedChange={(checked) => setFormState({...formState, isProtected: checked})}
-            />
-            <Label htmlFor="protected">Protected Date (cannot be swapped)</Label>
-          </div>
+
           
           {formState.shiftType === 'rest_day' && (
             <div className="flex items-center space-x-2">
