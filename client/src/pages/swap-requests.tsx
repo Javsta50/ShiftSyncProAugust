@@ -91,9 +91,13 @@ function SwapRequestsContent() {
   );
 
   // Find shifts that can be swapped (not protected)
+  // Exclude seeking_coverage shifts to prevent duplicates
   const swappableShifts = shifts.filter(shift => 
     !shift.isProtected && 
-    new Date(shift.date) > new Date() // Only future shifts
+    new Date(shift.date) > new Date() && // Only future shifts
+    shift.shiftType !== "rest_day" &&
+    shift.shiftType !== "annual_leave" &&
+    shift.shiftType !== "seeking_coverage"
   );
 
   // Get the selected swap request details

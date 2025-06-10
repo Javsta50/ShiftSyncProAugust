@@ -50,11 +50,13 @@ export function SwapConfirmationDialog({
   const [isSending, setIsSending] = useState(false);
 
   // Get user's swappable shifts (future shifts)
+  // Exclude seeking_coverage shifts to prevent duplicates
   const swappableShifts = shifts.filter(shift => 
     shift.userId === user?.id &&
     new Date(shift.date) > new Date() &&
     shift.shiftType !== "rest_day" &&
-    shift.shiftType !== "annual_leave"
+    shift.shiftType !== "annual_leave" &&
+    shift.shiftType !== "seeking_coverage"
   );
 
   const handleConnect = () => {
