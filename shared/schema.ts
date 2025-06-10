@@ -105,10 +105,15 @@ export const insertUserSchema = createInsertSchema(users).omit({ id: true, creat
 export const insertShiftSchema = createInsertSchema(shifts)
   .omit({ id: true })
   .transform((data) => {
-    // Ensure date is a Date object
+    // Ensure date is a Date object and normalize to avoid timezone issues
     if (data.date && !(data.date instanceof Date)) {
       // If it's a string ISO date or date string, convert to Date
-      data.date = new Date(data.date);
+      const parsedDate = new Date(data.date);
+      // Normalize to local date without time components to avoid timezone conversion
+      data.date = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+    } else if (data.date instanceof Date) {
+      // If already a Date object, still normalize to avoid timezone issues
+      data.date = new Date(data.date.getFullYear(), data.date.getMonth(), data.date.getDate());
     }
     return data;
   });
