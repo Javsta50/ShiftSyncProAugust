@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Shift, InsertShift, Availability, InsertAvailability } from "@shared/schema";
-import { addDays, startOfMonth, endOfMonth, format, parseISO, isAfter, isBefore, isSameDay } from "date-fns";
+import { addDays, addMonths, startOfMonth, endOfMonth, format, parseISO, isAfter, isBefore, isSameDay } from "date-fns";
 
 interface CalendarContextType {
   currentDate: Date;
@@ -27,33 +27,34 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   
-  // Calculate date range for current month view
-  const startDate = startOfMonth(currentDate);
-  const endDate = endOfMonth(currentDate);
+  // Calculate extended date range - from today to 12 months in the future
+  const today = new Date();
+  const startDate = today;
+  const endDate = addMonths(today, 12);
   
   // No sample shifts - users start with a blank calendar and import/create their own
   
-  // Fetch shifts for date range
+  // Fetch shifts for extended 12-month range
   const { 
     data: apiShifts = [], 
     isLoading: isLoadingShifts,
     refetch: refetchShifts
   } = useQuery<Shift[]>({ 
     queryKey: ['/api/shifts', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
-    staleTime: 60000, // 1 minute
+    staleTime: 300000, // 5 minutes for longer cache since we're fetching more data
   });
   
   // Use API shifts only - blank calendar for new users
   const shifts = apiShifts;
   
-  // Fetch availabilities for date range
+  // Fetch availabilities for extended 12-month range
   const { 
     data: availabilities = [], 
     isLoading: isLoadingAvailabilities,
     refetch: refetchAvailabilities
   } = useQuery<Availability[]>({ 
     queryKey: ['/api/availability', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
-    staleTime: 60000, // 1 minute
+    staleTime: 300000, // 5 minutes for longer cache
   });
   
   // Add shift mutation

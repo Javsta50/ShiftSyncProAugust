@@ -257,7 +257,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(200).json(shifts);
       }
       
-      const shifts = await storage.getShiftsByUserId(req.session.userId!);
+      // Default to 12-month range from today if no date range specified
+      const today = new Date();
+      const twelveMonthsFromNow = new Date();
+      twelveMonthsFromNow.setFullYear(today.getFullYear() + 1);
+      
+      const shifts = await storage.getShiftsByUserIdAndDateRange(
+        req.session.userId!,
+        today,
+        twelveMonthsFromNow
+      );
       res.status(200).json(shifts);
     } catch (error) {
       res.status(500).json({ message: "Failed to get shifts" });
@@ -563,7 +572,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(200).json(availabilities);
       }
       
-      const availabilities = await storage.getAvailabilityByUserId(req.session.userId!);
+      // Default to 12-month range from today if no date range specified
+      const today = new Date();
+      const twelveMonthsFromNow = new Date();
+      twelveMonthsFromNow.setFullYear(today.getFullYear() + 1);
+      
+      const availabilities = await storage.getAvailabilityByUserIdAndDateRange(
+        req.session.userId!,
+        today,
+        twelveMonthsFromNow
+      );
       res.status(200).json(availabilities);
     } catch (error) {
       res.status(500).json({ message: "Failed to get availability" });
@@ -691,10 +709,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fromDateStr = req.query.fromDate as string;
       const toDateStr = req.query.toDate as string;
       
-      // Set default date range if not provided (current date to 30 days in future)
+      // Set default date range if not provided (current date to 12 months in future)
       const today = new Date();
       const fromDate = fromDateStr ? new Date(fromDateStr) : today;
-      const toDate = toDateStr ? new Date(toDateStr) : new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const twelveMonthsFromNow = new Date();
+      twelveMonthsFromNow.setFullYear(today.getFullYear() + 1);
+      const toDate = toDateStr ? new Date(toDateStr) : twelveMonthsFromNow;
       
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
