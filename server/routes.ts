@@ -622,26 +622,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allUsers = await storage.getUsersByHub("", req.session.userId!);
       const seekingCoverageShifts = [];
       
+      // Define date range - if not provided, use a wide future range
+      let searchStartDate: Date;
+      let searchEndDate: Date;
+      
+      if (startDate && endDate && startDate !== "undefined" && endDate !== "undefined") {
+        searchStartDate = new Date(startDate as string);
+        searchEndDate = new Date(endDate as string);
+        console.log(`Using provided date range: ${searchStartDate.toISOString()} to ${searchEndDate.toISOString()}`);
+      } else {
+        // Use a wide future range to capture all seeking coverage shifts
+        searchStartDate = new Date(); // Today
+        searchEndDate = new Date();
+        searchEndDate.setFullYear(searchEndDate.getFullYear() + 2); // 2 years in the future
+        console.log(`Using default wide future range: ${searchStartDate.toISOString()} to ${searchEndDate.toISOString()}`);
+      }
+      
       for (const user of allUsers) {
-        let shifts;
-        // Only apply date filtering if BOTH startDate and endDate are provided and not "undefined" strings
-        if (startDate && endDate && startDate !== "undefined" && endDate !== "undefined") {
-          console.log(`Fetching shifts for user ${user.firstName} with date range: ${startDate} to ${endDate}`);
-          shifts = await storage.getShiftsByUserIdAndDateRange(
-            user.id,
-            new Date(startDate as string),
-            new Date(endDate as string)
-          );
-        } else {
-          console.log(`Fetching all shifts for user ${user.firstName} (no date filter)`);
-          shifts = await storage.getShiftsByUserId(user.id);
-        }
+        console.log(`Fetching shifts for user ${user.firstName} with date range: ${searchStartDate.toISOString()} to ${searchEndDate.toISOString()}`);
         
-        // Filter for seeking_coverage shifts
-        const coverageShifts = shifts.filter(shift => 
-          shift.shiftType === "seeking_coverage" && 
-          new Date(shift.date) > new Date() // Only future shifts
+        // Always use date range query to ensure we get all shifts in the specified period
+        const shifts = await storage.getShiftsByUserIdAndDateRange(
+          user.id,
+          searchStartDate,
+          searchEndDate
         );
+        
+        console.log(`Found ${shifts.length} total shifts for ${user.firstName} in date range`);
+        
+        // Filter for seeking_coverage shifts that are in the future
+        const coverageShifts = shifts.filter(shift => {
+          const shiftDate = new Date(shift.date);
+          const isSeekingCoverage = shift.shiftType === "seeking_coverage";
+          const isFuture = shiftDate > new Date();
+          
+          if (isSeekingCoverage) {
+            console.log(`Found seeking_coverage shift for ${user.firstName}: ${shiftDate.toISOString()} (future: ${isFuture})`);
+          }
+          
+          return isSeekingCoverage && isFuture;
+        });
         
         console.log(`User ${user.firstName} has ${coverageShifts.length} seeking coverage shifts`);
         
@@ -664,7 +684,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sort by date
       seekingCoverageShifts.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
       
-      console.log(`Total seeking coverage shifts found: ${seekingCoverageShifts.length}`);
+      console.log(`Total seeking coverage shifts found across all users: ${seekingCoverageShifts.length}`);
       
       res.status(200).json(seekingCoverageShifts);
     } catch (error) {
@@ -691,10 +711,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fromDateStr = req.query.fromDate as string;
       const toDateStr = req.query.toDate as string;
       
-      // Set default date range if not provided (current date to 30 days in future)
+      // Set default date range if not provided (current date to 2 years in future to capture all shifts)
       const today = new Date();
       const fromDate = fromDateStr ? new Date(fromDateStr) : today;
-      const toDate = toDateStr ? new Date(toDateStr) : new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const defaultToDate = new Date();
+      defaultToDate.setFullYear(defaultToDate.getFullYear() + 2); // 2 years in the future
+      const toDate = toDateStr ? new Date(toDateStr) : defaultToDate;
       
       console.log(`Date range: ${fromDate.toDateString()} to ${toDate.toDateString()}`);
       
