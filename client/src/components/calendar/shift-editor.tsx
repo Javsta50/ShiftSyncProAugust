@@ -283,6 +283,16 @@ export function ShiftEditor({
             </Select>
           </div>
           
+          {/* Auto-match information */}
+          {autoMatchInfo && (
+            <div className="p-3 bg-green-50 border border-green-200 rounded-md">
+              <div className="flex items-center">
+                <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                <span className="text-sm text-green-700 font-medium">{autoMatchInfo}</span>
+              </div>
+            </div>
+          )}
+          
           {(formState.shiftType === 'day' || formState.shiftType === 'night' || formState.shiftType === 'seeking_coverage') && (
             <>
               <div className="grid grid-cols-2 gap-4">
