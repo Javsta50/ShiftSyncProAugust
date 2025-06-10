@@ -10,8 +10,8 @@ export default function CalendarDemo() {
   return (
     <>
       <Helmet>
-        <title>Calendar Demo | ShiftSync</title>
-        <meta name="description" content="ShiftSync's manual shift entry calendar demo. See how easy it is to manage your paramedic shifts." />
+        <title>Calendar Demo | ShiftSyncpro</title>
+        <meta name="description" content="ShiftSyncpro's manual shift entry calendar demo. See how easy it is to manage your paramedic shifts." />
       </Helmet>
 
       <div className="container py-6 space-y-6">
@@ -88,7 +88,7 @@ export default function CalendarDemo() {
             
             <Card className="mt-4">
               <CardHeader>
-                <CardTitle>ShiftSync Features</CardTitle>
+                <CardTitle>ShiftSyncpro Features</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
