@@ -112,11 +112,11 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
               </div>
             )}
             
-            {shift.isProtected && (
+            {shift.shiftType === "annual_leave" && (
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Protected:</span>
+                <span className="text-sm font-medium">Leave Type:</span>
                 <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
-                  Yes
+                  Annual Leave
                 </Badge>
               </div>
             )}
@@ -136,7 +136,7 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
             >
               Close
             </Button>
-            {!shift.isProtected && (
+            {shift.shiftType !== "annual_leave" && shift.shiftType !== "rest_day" && (
               <Button>
                 Request Swap
               </Button>

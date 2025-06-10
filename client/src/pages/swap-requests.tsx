@@ -90,10 +90,11 @@ function SwapRequestsContent() {
     req.status === "declined" || req.status === "cancelled"
   );
 
-  // Find shifts that can be swapped (not protected)
+  // Find shifts that can be swapped 
   const swappableShifts = shifts.filter(shift => 
-    !shift.isProtected && 
-    new Date(shift.date) > new Date() // Only future shifts
+    new Date(shift.date) > new Date() && // Only future shifts
+    shift.shiftType !== "rest_day" &&
+    shift.shiftType !== "annual_leave"
   );
 
   // Get the selected swap request details
