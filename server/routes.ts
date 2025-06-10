@@ -374,9 +374,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (matchingShift) {
           console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
+          console.log(`Original parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
           parsedBody.startTime = matchingShift.startTime;
           parsedBody.endTime = matchingShift.endTime;
           parsedBody.location = matchingShift.location || parsedBody.location;
+          console.log(`Updated parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
         } else {
           console.log(`No matching shift found on ${sameDate}, using default times`);
           // If no matching shift found, use default times based on existing shift pattern or day shift as fallback
@@ -447,9 +449,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (matchingShift) {
           console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
+          console.log(`Original parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
           parsedBody.startTime = matchingShift.startTime;
           parsedBody.endTime = matchingShift.endTime;
           parsedBody.location = matchingShift.location || parsedBody.location;
+          console.log(`Updated parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
         } else {
           // If no matching shift found, keep existing times or use the current shift's times
           console.log(`No matching shift found on ${sameDate}, keeping existing times or using defaults`);
