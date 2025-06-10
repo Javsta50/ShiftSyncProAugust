@@ -49,7 +49,7 @@ export default function Header() {
                 <div className="bg-white p-1 rounded-full mr-2">
                   <RefreshCw className="h-5 w-5 text-primary-600" />
                 </div>
-                <h1 className="text-xl font-semibold text-white">ShiftSyncpro</h1>
+                <h1 className="text-xl font-semibold text-white">ShiftSync</h1>
               </a>
             </Link>
           </div>
@@ -115,7 +115,7 @@ export default function Header() {
                 <div className="p-4 space-y-4">
                   <div>
                     <p className="text-sm mb-2">
-                      <strong>Set Up First:</strong> Ensure your name, ID number, and paramedic base are set before browsing ShiftSyncpro.
+                      <strong>Set Up First:</strong> Ensure your name, ID number, and paramedic base are set before browsing ShiftSync.
                     </p>
                     <p className="text-sm mb-4">
                       <strong>Swap Status:</strong><br />
@@ -141,7 +141,7 @@ export default function Header() {
                       <p>Choose the shift date and submit a request with "Yes, correct."</p>
                       <p>The clinician will receive an automatic message to inbox.</p>
                       <p>Chat with the clinician to confirm details, then either party can submit the request on GRS.</p>
-                      <p>Both parties must click "Agree" below the chat to finalize the swap on ShiftSyncpro.</p>
+                      <p>Both parties must click "Agree" below the chat to finalize the swap on shiftsync.</p>
                       
                       <p className="italic text-xs mt-3">
                         <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.

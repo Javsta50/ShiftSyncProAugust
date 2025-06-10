@@ -199,10 +199,10 @@ export default function CalendarView() {
                   </div>
                 )}
                 
-                {dayShifts.some(s => s.shiftType === "annual_leave") && (
+                {dayShifts.some(s => s.isProtected) && (
                   <div className="mt-1 bg-yellow-100 text-yellow-800 text-xs p-1 rounded flex items-center">
                     <CircleAlert className="h-3 w-3 text-yellow-500 mr-1" />
-                    <span>Leave</span>
+                    <span>Protected</span>
                   </div>
                 )}
               </div>

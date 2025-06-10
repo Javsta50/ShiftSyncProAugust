@@ -134,6 +134,7 @@ export default function ClinicianListing({
               startTime: shift.startTime || "",
               endTime: shift.endTime || "",
               location: shift.location || "",
+              isProtected: !!shift.isProtected,
               notes: shift.notes || "",
               restDayShiftInterest: shift.restDayShiftInterest || false
             }));
@@ -147,6 +148,7 @@ export default function ClinicianListing({
               startTime: shift.startTime || "",
               endTime: shift.endTime || "",
               location: shift.location || "",
+              isProtected: !!shift.isProtected,
               notes: shift.notes || "",
               restDayShiftInterest: shift.restDayShiftInterest || false
             }));

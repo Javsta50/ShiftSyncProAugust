@@ -35,11 +35,10 @@ export default function SwapRequestModal({
   const [selectedResponderId, setSelectedResponderId] = useState<number | null>(null);
   const [selectedAvailabilityId, setSelectedAvailabilityId] = useState<number | null>(null);
 
-  // Filter eligible shifts (future shifts that can be swapped)
+  // Filter eligible shifts (future shifts that aren't protected)
   const eligibleShifts = shifts.filter(shift => 
-    new Date(shift.date) > new Date() &&
-    shift.shiftType !== "rest_day" &&
-    shift.shiftType !== "annual_leave"
+    !shift.isProtected && 
+    new Date(shift.date) > new Date()
   );
 
   useEffect(() => {
