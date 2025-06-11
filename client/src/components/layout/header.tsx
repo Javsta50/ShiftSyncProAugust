@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Lightbulb, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw, Home } from "lucide-react";
+import { Lightbulb, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw, Home, Bell } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useMessageCount } from "@/hooks/use-message-count";
@@ -142,6 +142,17 @@ export default function Header() {
                       <p>The clinician will receive an automatic message to inbox.</p>
                       <p>Chat with the clinician to confirm details, then either party can submit the request on GRS.</p>
                       <p>Both parties must click "Agree" below the chat to finalize the swap on ShiftSyncpro.</p>
+                      
+                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                        <div className="flex items-center mb-2">
+                          <Bell className="h-4 w-4 text-red-600 mr-2" />
+                          <h4 className="font-bold underline text-red-600 text-sm">Essential</h4>
+                        </div>
+                        <div className="text-xs text-red-800 space-y-1">
+                          <p>Ensure your <strong>'seeking coverage'</strong> time matches your shift time on the date. Times can be adjusted by clicking the yellow <strong>'seeking coverage'</strong> and adjusting the time.</p>
+                          <p>Ensure that once a shift has been mutually agreed and complete through GRS, please manually remove old wanted shift swaps by deleting (shift coverage) and any (available off days) which have been used. This will avoid any duplicate request causing confusion.</p>
+                        </div>
+                      </div>
                       
                       <p className="italic text-xs mt-3">
                         <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.
