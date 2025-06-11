@@ -27,22 +27,14 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   
-  // First, get the dynamic date range based on user's shifts
-  const { 
-    data: dateRange,
-    isLoading: isLoadingDateRange,
-    refetch: refetchDateRange
-  } = useQuery<{ startDate: string; endDate: string }>({ 
-    queryKey: ['/api/shifts/date-range'],
-    staleTime: 300000, // 5 minutes cache
-  });
-  
-  // Calculate date range - use dynamic range if available, otherwise default
+  // Calculate extended date range - from today to 12 months in the future
   const today = new Date();
-  const startDate = dateRange ? new Date(dateRange.startDate) : today;
-  const endDate = dateRange ? new Date(dateRange.endDate) : addMonths(today, 12);
+  const startDate = today;
+  const endDate = addMonths(today, 12);
   
-  // Fetch shifts for the dynamic date range
+  // No sample shifts - users start with a blank calendar and import/create their own
+  
+  // Fetch shifts for extended 12-month range
   const { 
     data: apiShifts = [], 
     isLoading: isLoadingShifts,
@@ -50,13 +42,12 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   } = useQuery<Shift[]>({ 
     queryKey: ['/api/shifts', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
     staleTime: 300000, // 5 minutes for longer cache since we're fetching more data
-    enabled: !isLoadingDateRange, // Only fetch shifts after we have the date range
   });
   
   // Use API shifts only - blank calendar for new users
   const shifts = apiShifts;
   
-  // Fetch availabilities for the dynamic date range
+  // Fetch availabilities for extended 12-month range
   const { 
     data: availabilities = [], 
     isLoading: isLoadingAvailabilities,
@@ -64,7 +55,6 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   } = useQuery<Availability[]>({ 
     queryKey: ['/api/availability', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
     staleTime: 300000, // 5 minutes for longer cache
-    enabled: !isLoadingDateRange, // Only fetch availability after we have the date range
   });
   
   // Add shift mutation
@@ -85,7 +75,6 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/shifts/date-range'] });
       toast({
         title: "Shift added",
         description: "Your shift has been added to the calendar.",
@@ -120,7 +109,6 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/shifts/date-range'] });
       toast({
         title: "Shift updated",
         description: "Your shift has been updated on the calendar.",
@@ -143,7 +131,6 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/shifts/date-range'] });
       toast({
         title: "Shift deleted",
         description: "Your shift has been removed from the calendar.",
@@ -253,29 +240,13 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   
   // Refresh calendar data
   const refreshCalendar = async () => {
-    await Promise.all([refetchDateRange(), refetchShifts(), refetchAvailabilities()]);
+    await Promise.all([refetchShifts(), refetchAvailabilities()]);
   };
   
   // Load new data when month changes
   useEffect(() => {
     refreshCalendar();
   }, [currentDate]);
-
-  // Auto-navigate to earliest shift when shifts are first loaded
-  useEffect(() => {
-    if (shifts.length > 0 && dateRange) {
-      const earliestShiftDate = new Date(Math.min(...shifts.map(shift => new Date(shift.date).getTime())));
-      // Only auto-navigate if we're currently on today's month and have imported shifts from other months
-      const today = new Date();
-      const currentMonth = format(currentDate, 'yyyy-MM');
-      const todayMonth = format(today, 'yyyy-MM');
-      const earliestMonth = format(earliestShiftDate, 'yyyy-MM');
-      
-      if (currentMonth === todayMonth && earliestMonth !== todayMonth) {
-        setCurrentDate(earliestShiftDate);
-      }
-    }
-  }, [shifts.length, dateRange]);
   
   return (
     <CalendarContext.Provider
@@ -283,7 +254,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
         currentDate,
         shifts,
         availabilities,
-        isLoading: isLoadingDateRange || isLoadingShifts || isLoadingAvailabilities,
+        isLoading: isLoadingShifts || isLoadingAvailabilities,
         setCurrentDate,
         addShift,
         updateShift,

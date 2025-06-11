@@ -26,21 +26,6 @@ export function EditableCalendarView() {
   const goToNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const goToCurrentMonth = () => setCurrentDate(new Date());
   
-  // Navigate to first and last shift dates
-  const goToFirstShift = () => {
-    if (shifts.length > 0) {
-      const earliestShiftDate = new Date(Math.min(...shifts.map(shift => new Date(shift.date).getTime())));
-      setCurrentDate(earliestShiftDate);
-    }
-  };
-  
-  const goToLastShift = () => {
-    if (shifts.length > 0) {
-      const latestShiftDate = new Date(Math.max(...shifts.map(shift => new Date(shift.date).getTime())));
-      setCurrentDate(latestShiftDate);
-    }
-  };
-  
   // Calculate all days to display in the calendar grid
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -78,7 +63,7 @@ export function EditableCalendarView() {
   return (
     <Card className="shadow-lg">
       <CardHeader className="pb-3">
-        <div className="flex justify-between items-center mb-2">
+        <div className="flex justify-between items-center">
           <CardTitle>{format(currentDate, 'MMMM yyyy')}</CardTitle>
           <div className="flex space-x-2">
             <Button variant="outline" size="sm" onClick={() => handleMonthChange(goToPreviousMonth)}>
@@ -92,16 +77,6 @@ export function EditableCalendarView() {
             </Button>
           </div>
         </div>
-        {shifts.length > 0 && (
-          <div className="flex justify-center space-x-2">
-            <Button variant="ghost" size="sm" onClick={() => handleMonthChange(goToFirstShift)} className="text-xs">
-              First Shift
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => handleMonthChange(goToLastShift)} className="text-xs">
-              Last Shift
-            </Button>
-          </div>
-        )}
       </CardHeader>
       
       <CardContent>
