@@ -273,6 +273,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Get date range of all user shifts (for calendar display)
+  app.get("/api/shifts/date-range", requireAuth, async (req, res) => {
+    try {
+      const shifts = await storage.getShiftsByUserId(req.session.userId!);
+      
+      if (shifts.length === 0) {
+        // If no shifts, return a default range (current month to 12 months ahead)
+        const today = new Date();
+        const endDate = new Date();
+        endDate.setFullYear(today.getFullYear() + 1);
+        
+        return res.status(200).json({
+          startDate: today.toISOString().split('T')[0],
+          endDate: endDate.toISOString().split('T')[0]
+        });
+      }
+      
+      // Find the earliest and latest shift dates
+      const dates = shifts.map(shift => new Date(shift.date));
+      const earliestDate = new Date(Math.min(...dates.map(d => d.getTime())));
+      const latestDate = new Date(Math.max(...dates.map(d => d.getTime())));
+      
+      // Extend the range slightly to ensure good UX
+      const startDate = new Date(earliestDate);
+      startDate.setMonth(startDate.getMonth() - 1); // 1 month before earliest
+      
+      const endDate = new Date(latestDate);
+      endDate.setMonth(endDate.getMonth() + 3); // 3 months after latest
+      
+      res.status(200).json({
+        startDate: startDate.toISOString().split('T')[0],
+        endDate: endDate.toISOString().split('T')[0]
+      });
+    } catch (error) {
+      console.error("Error getting shift date range:", error);
+      res.status(500).json({ message: "Failed to get shift date range" });
+    }
+  });
+
   // Get all shifts for the current user (for the Auto Match Finder)
   app.get("/api/shifts/me", requireAuth, async (req, res) => {
     try {
