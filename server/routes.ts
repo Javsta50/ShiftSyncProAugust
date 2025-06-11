@@ -257,7 +257,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(200).json(shifts);
       }
       
-      // Default to 12-month range from today if no date range specified
+      // Get the user's shift date range to show all imported shifts
+      const dateRange = await storage.getUserShiftDateRange(req.session.userId!);
+      
+      // If user has shifts, use their full date range
+      if (dateRange.minDate && dateRange.maxDate) {
+        const shifts = await storage.getShiftsByUserIdAndDateRange(
+          req.session.userId!,
+          dateRange.minDate,
+          dateRange.maxDate
+        );
+        return res.status(200).json(shifts);
+      }
+      
+      // Default to 12-month range from today if no shifts exist
       const today = new Date();
       const twelveMonthsFromNow = new Date();
       twelveMonthsFromNow.setFullYear(today.getFullYear() + 1);

@@ -27,27 +27,42 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   
-  // Calculate extended date range - from today to 12 months in the future
-  const today = new Date();
-  const startDate = today;
-  const endDate = addMonths(today, 12);
-  
-  // No sample shifts - users start with a blank calendar and import/create their own
-  
-  // Fetch shifts for extended 12-month range
+  // Fetch all shifts without date range restrictions to show full imported data
   const { 
     data: apiShifts = [], 
     isLoading: isLoadingShifts,
     refetch: refetchShifts
   } = useQuery<Shift[]>({ 
-    queryKey: ['/api/shifts', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
+    queryKey: ['/api/shifts'],
     staleTime: 300000, // 5 minutes for longer cache since we're fetching more data
   });
   
   // Use API shifts only - blank calendar for new users
   const shifts = apiShifts;
   
-  // Fetch availabilities for extended 12-month range
+  // Calculate date range from actual shifts for availability fetching
+  const getShiftDateRange = () => {
+    if (shifts.length === 0) {
+      const today = new Date();
+      return {
+        startDate: today,
+        endDate: addMonths(today, 12)
+      };
+    }
+    
+    const dates = shifts.map(shift => new Date(shift.date));
+    const minDate = new Date(Math.min(...dates.map(d => d.getTime())));
+    const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
+    
+    return {
+      startDate: minDate,
+      endDate: maxDate
+    };
+  };
+  
+  const { startDate, endDate } = getShiftDateRange();
+  
+  // Fetch availabilities for the same date range as shifts
   const { 
     data: availabilities = [], 
     isLoading: isLoadingAvailabilities,
@@ -55,6 +70,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   } = useQuery<Availability[]>({ 
     queryKey: ['/api/availability', format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')],
     staleTime: 300000, // 5 minutes for longer cache
+    enabled: shifts.length > 0, // Only fetch if we have shifts
   });
   
   // Add shift mutation
