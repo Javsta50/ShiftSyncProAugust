@@ -228,19 +228,20 @@ export class DatabaseStorage implements IStorage {
 
   async getUserShiftDateRange(userId: number): Promise<{ minDate: Date | null, maxDate: Date | null }> {
     try {
-      const result = await db
-        .select({
-          minDate: sql<Date>`min(${shifts.date})`,
-          maxDate: sql<Date>`max(${shifts.date})`
-        })
+      const userShifts = await db
+        .select({ date: shifts.date })
         .from(shifts)
         .where(eq(shifts.userId, userId));
         
-      const row = result[0];
-      return {
-        minDate: row?.minDate || null,
-        maxDate: row?.maxDate || null
-      };
+      if (userShifts.length === 0) {
+        return { minDate: null, maxDate: null };
+      }
+      
+      const dates = userShifts.map(shift => new Date(shift.date));
+      const minDate = new Date(Math.min(...dates.map(d => d.getTime())));
+      const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
+      
+      return { minDate, maxDate };
     } catch (error) {
       console.error("Error getting user shift date range:", error);
       return { minDate: null, maxDate: null };

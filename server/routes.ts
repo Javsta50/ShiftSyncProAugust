@@ -257,31 +257,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(200).json(shifts);
       }
       
-      // Get the user's shift date range to show all imported shifts
-      const dateRange = await storage.getUserShiftDateRange(req.session.userId!);
-      
-      // If user has shifts, use their full date range
-      if (dateRange.minDate && dateRange.maxDate) {
-        const shifts = await storage.getShiftsByUserIdAndDateRange(
-          req.session.userId!,
-          dateRange.minDate,
-          dateRange.maxDate
-        );
-        return res.status(200).json(shifts);
-      }
-      
-      // Default to 12-month range from today if no shifts exist
-      const today = new Date();
-      const twelveMonthsFromNow = new Date();
-      twelveMonthsFromNow.setFullYear(today.getFullYear() + 1);
-      
-      const shifts = await storage.getShiftsByUserIdAndDateRange(
-        req.session.userId!,
-        today,
-        twelveMonthsFromNow
-      );
+      // Get all shifts for the user without date range restrictions
+      const shifts = await storage.getShiftsByUserId(req.session.userId!);
       res.status(200).json(shifts);
     } catch (error) {
+      console.error("Error in shifts API:", error);
       res.status(500).json({ message: "Failed to get shifts" });
     }
   });
