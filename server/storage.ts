@@ -24,6 +24,7 @@ export interface IStorage {
   getShift(id: number): Promise<Shift | undefined>;
   getShiftsByUserId(userId: number): Promise<Shift[]>;
   getShiftsByUserIdAndDateRange(userId: number, startDate: Date, endDate: Date): Promise<Shift[]>;
+  getUserShiftDateRange(userId: number): Promise<{ minDate: Date | null, maxDate: Date | null }>;
   createShift(shift: InsertShift): Promise<Shift>;
   updateShift(id: number, shift: Partial<InsertShift>): Promise<Shift | undefined>;
   deleteShift(id: number): Promise<boolean>;
@@ -193,6 +194,20 @@ export class MemStorage implements IStorage {
       const shiftDate = new Date(shift.date);
       return shift.userId === userId && shiftDate >= startDate && shiftDate <= endDate;
     });
+  }
+
+  async getUserShiftDateRange(userId: number): Promise<{ minDate: Date | null, maxDate: Date | null }> {
+    const userShifts = Array.from(this.shifts.values()).filter(shift => shift.userId === userId);
+    
+    if (userShifts.length === 0) {
+      return { minDate: null, maxDate: null };
+    }
+    
+    const dates = userShifts.map(shift => new Date(shift.date));
+    const minDate = new Date(Math.min(...dates.map(d => d.getTime())));
+    const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
+    
+    return { minDate, maxDate };
   }
 
   async createShift(insertShift: InsertShift): Promise<Shift> {

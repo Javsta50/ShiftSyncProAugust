@@ -226,6 +226,27 @@ export class DatabaseStorage implements IStorage {
     );
   }
 
+  async getUserShiftDateRange(userId: number): Promise<{ minDate: Date | null, maxDate: Date | null }> {
+    try {
+      const result = await db
+        .select({
+          minDate: sql<Date>`min(${shifts.date})`,
+          maxDate: sql<Date>`max(${shifts.date})`
+        })
+        .from(shifts)
+        .where(eq(shifts.userId, userId));
+        
+      const row = result[0];
+      return {
+        minDate: row?.minDate || null,
+        maxDate: row?.maxDate || null
+      };
+    } catch (error) {
+      console.error("Error getting user shift date range:", error);
+      return { minDate: null, maxDate: null };
+    }
+  }
+
   async createShift(insertShift: InsertShift): Promise<Shift> {
     const result = await db.insert(shifts).values(insertShift).returning();
     return result[0];
