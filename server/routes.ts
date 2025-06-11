@@ -493,6 +493,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const shiftId = parseInt(req.params.id);
       
+      if (isNaN(shiftId)) {
+        return res.status(400).json({ message: "Invalid shift ID" });
+      }
+      
       // Check if shift exists and belongs to user
       const existingShift = await storage.getShift(shiftId);
       if (!existingShift) {
@@ -503,10 +507,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to delete this shift" });
       }
       
-      await storage.deleteShift(shiftId);
-      res.status(200).json({ message: "Shift deleted successfully" });
+      const deleted = await storage.deleteShift(shiftId);
+      if (deleted) {
+        res.status(200).json({ message: "Shift deleted successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to delete shift - no rows affected" });
+      }
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete shift" });
+      console.error("Error deleting shift:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete shift";
+      res.status(500).json({ message: errorMessage });
     }
   });
 
@@ -529,12 +539,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const deletedCount = await storage.clearShiftsByMonth(req.session.userId!, year, month);
       res.status(200).json({ 
-        message: `Successfully cleared ${deletedCount} shifts for ${year}-${month}`,
+        message: `Successfully cleared ${deletedCount} shifts for ${year}-${String(month).padStart(2, '0')}`,
         deletedCount
       });
     } catch (error) {
       console.error("Error clearing shifts by month:", error);
-      res.status(500).json({ message: "Failed to clear shifts" });
+      const errorMessage = error instanceof Error ? error.message : "Failed to clear shifts";
+      res.status(500).json({ message: errorMessage });
     }
   });
   
@@ -543,8 +554,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const year = parseInt(req.params.year);
       
-      if (isNaN(year)) {
-        return res.status(400).json({ message: "Invalid year" });
+      if (isNaN(year) || year < 1900 || year > 2100) {
+        return res.status(400).json({ message: "Invalid year parameter" });
       }
       
       const deletedCount = await storage.clearShiftsByYear(req.session.userId!, year);
@@ -554,7 +565,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error clearing shifts by year:", error);
-      res.status(500).json({ message: "Failed to clear shifts" });
+      const errorMessage = error instanceof Error ? error.message : "Failed to clear shifts";
+      res.status(500).json({ message: errorMessage });
     }
   });
 

@@ -241,43 +241,159 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteShift(id: number): Promise<boolean> {
-    const result = await db.delete(shifts).where(eq(shifts.id, id)).returning();
-    return result.length > 0;
+    try {
+      // First delete all messages for swap requests that reference this shift
+      await db
+        .delete(messages)
+        .where(
+          inArray(
+            messages.swapRequestId,
+            db
+              .select({ id: swapRequests.id })
+              .from(swapRequests)
+              .where(eq(swapRequests.requesterShiftId, id))
+          )
+        );
+
+      // Then delete all swap requests that reference this shift
+      await db
+        .delete(swapRequests)
+        .where(eq(swapRequests.requesterShiftId, id));
+
+      // Finally delete the shift
+      const result = await db.delete(shifts).where(eq(shifts.id, id)).returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting shift:", error);
+      return false;
+    }
   }
   
   async clearShiftsByMonth(userId: number, year: number, month: number): Promise<number> {
-    // JavaScript months are 0-indexed, but we accept 1-indexed months for user convenience
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0); // Last day of the month
-    
-    const result = await db
-      .delete(shifts)
-      .where(
-        and(
-          eq(shifts.userId, userId),
-          between(shifts.date, startDate, endDate)
+    try {
+      // Validate inputs
+      if (isNaN(year) || isNaN(month) || month < 1 || month > 12) {
+        throw new Error("Invalid year or month parameters");
+      }
+
+      // JavaScript months are 0-indexed, but we accept 1-indexed months for user convenience
+      const startDate = new Date(year, month - 1, 1);
+      const endDate = new Date(year, month, 0); // Last day of the month
+      
+      // First, get all shifts that will be deleted to find related swap requests
+      const shiftsToDelete = await db
+        .select({ id: shifts.id })
+        .from(shifts)
+        .where(
+          and(
+            eq(shifts.userId, userId),
+            between(shifts.date, startDate, endDate)
+          )
+        );
+
+      if (shiftsToDelete.length === 0) {
+        return 0;
+      }
+
+      const shiftIds = shiftsToDelete.map(shift => shift.id);
+
+      // Delete all messages for swap requests that reference these shifts
+      await db
+        .delete(messages)
+        .where(
+          inArray(
+            messages.swapRequestId,
+            db
+              .select({ id: swapRequests.id })
+              .from(swapRequests)
+              .where(inArray(swapRequests.requesterShiftId, shiftIds))
+          )
+        );
+
+      // Delete all swap requests that reference these shifts
+      await db
+        .delete(swapRequests)
+        .where(inArray(swapRequests.requesterShiftId, shiftIds));
+
+      // Now delete the shifts
+      const result = await db
+        .delete(shifts)
+        .where(
+          and(
+            eq(shifts.userId, userId),
+            between(shifts.date, startDate, endDate)
+          )
         )
-      )
-      .returning();
-    
-    return result.length;
+        .returning();
+      
+      return result.length;
+    } catch (error) {
+      console.error("Error clearing shifts by month:", error);
+      throw new Error(`Failed to clear shifts for ${year}-${month}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
   
   async clearShiftsByYear(userId: number, year: number): Promise<number> {
-    const startDate = new Date(year, 0, 1); // January 1st
-    const endDate = new Date(year, 11, 31); // December 31st
-    
-    const result = await db
-      .delete(shifts)
-      .where(
-        and(
-          eq(shifts.userId, userId),
-          between(shifts.date, startDate, endDate)
+    try {
+      // Validate inputs
+      if (isNaN(year) || year < 1900 || year > 2100) {
+        throw new Error("Invalid year parameter");
+      }
+
+      const startDate = new Date(year, 0, 1); // January 1st
+      const endDate = new Date(year, 11, 31); // December 31st
+      
+      // First, get all shifts that will be deleted to find related swap requests
+      const shiftsToDelete = await db
+        .select({ id: shifts.id })
+        .from(shifts)
+        .where(
+          and(
+            eq(shifts.userId, userId),
+            between(shifts.date, startDate, endDate)
+          )
+        );
+
+      if (shiftsToDelete.length === 0) {
+        return 0;
+      }
+
+      const shiftIds = shiftsToDelete.map(shift => shift.id);
+
+      // Delete all messages for swap requests that reference these shifts
+      await db
+        .delete(messages)
+        .where(
+          inArray(
+            messages.swapRequestId,
+            db
+              .select({ id: swapRequests.id })
+              .from(swapRequests)
+              .where(inArray(swapRequests.requesterShiftId, shiftIds))
+          )
+        );
+
+      // Delete all swap requests that reference these shifts
+      await db
+        .delete(swapRequests)
+        .where(inArray(swapRequests.requesterShiftId, shiftIds));
+
+      // Now delete the shifts
+      const result = await db
+        .delete(shifts)
+        .where(
+          and(
+            eq(shifts.userId, userId),
+            between(shifts.date, startDate, endDate)
+          )
         )
-      )
-      .returning();
-    
-    return result.length;
+        .returning();
+      
+      return result.length;
+    } catch (error) {
+      console.error("Error clearing shifts by year:", error);
+      throw new Error(`Failed to clear shifts for ${year}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   // Availability methods
