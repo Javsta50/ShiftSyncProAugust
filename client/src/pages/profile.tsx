@@ -42,7 +42,11 @@ import {
   Clock,
   Check,
   Info,
-  Trash2
+  Trash2,
+  Bell,
+  Lightbulb,
+  Home,
+  RefreshCw
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -460,6 +464,66 @@ export default function ProfilePage() {
                 </Button>
               </div>
             )}
+
+            {/* Guide Section */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xl flex items-center">
+                  <Lightbulb className="h-5 w-5 mr-2 text-blue-500" />
+                  Guide
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm mb-2">
+                      <strong>Set Up First:</strong> Ensure your name, ID number, and paramedic base are set before browsing ShiftSyncpro.
+                    </p>
+                    <p className="text-sm mb-4">
+                      <strong>Swap Status:</strong><br />
+                      Green: Urgent - Actively Seeking Swaps<br />
+                      Red: Unavailable (you won't receive shift requests)
+                    </p>
+                    
+                    <h3 className="font-bold text-sm mb-2">Shift Upload</h3>
+                    <div className="text-sm space-y-2 mb-4">
+                      <p>Upload shifts via downloaded XLS from GRS or manually input shifts using the (+) button.</p>
+                      <p>Mark shifts you want covered on calendar add "Seeking Coverage" to that date and clinicians will see only those dates.</p>
+                      <p>Mark "Available Off Day" for shifts you're offering up for swap.</p>
+                    </div>
+                    
+                    <h3 className="font-bold text-sm mb-2">Finding Swaps</h3>
+                    <div className="text-sm space-y-2">
+                      <p className="italic">Navigate to Home {'>'} Browse By Hub, select All Hubs or a Specific Hub then view clinicians.</p>
+                      <p>Select a clinician who:</p>
+                      <ul className="list-disc ml-4 space-y-1">
+                        <li>Has a "Seeking Coverage" shift you can work.</li>
+                        <li>Has a "Available Off Day" available to match your needs.</li>
+                      </ul>
+                      <p>Choose the shift date and submit a request with "Yes, correct."</p>
+                      <p>The clinician will receive an automatic message to inbox.</p>
+                      <p>Chat with the clinician to confirm details, then either party can submit the request on GRS.</p>
+                      <p>Both parties must click "Agree" below the chat to finalize the swap on ShiftSyncpro.</p>
+                      
+                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                        <div className="flex items-center mb-2">
+                          <Bell className="h-4 w-4 text-red-600 mr-2" />
+                          <h4 className="font-bold underline text-red-600 text-sm">Essential</h4>
+                        </div>
+                        <div className="text-xs text-red-800 space-y-1">
+                          <p>Ensure your <strong>'seeking coverage'</strong> time matches your shift time on the date. Times can be adjusted by clicking the yellow <strong>'seeking coverage'</strong> and adjusting the time.</p>
+                          <p>Ensure that once a shift has been mutually agreed and complete through GRS, please manually remove old wanted shift swaps by deleting (shift coverage) and any (available off days) which have been used. This will avoid any duplicate request causing confusion.</p>
+                        </div>
+                      </div>
+                      
+                      <p className="italic text-xs mt-3">
+                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Delete Account Section */}
             <Card className="border-red-200">
