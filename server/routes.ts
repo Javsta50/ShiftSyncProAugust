@@ -42,6 +42,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
+  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+  console.log('Environment settings:', {
+    nodeEnv: process.env.NODE_ENV,
+    replitDeployment: process.env.REPLIT_DEPLOYMENT,
+    isProduction,
+    secure: isProduction
+  });
+  
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
     resave: false,
@@ -49,7 +57,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days for longer persistence
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', // Secure in production only
+      secure: isProduction, // Fixed: Use deployment-aware detection
       sameSite: "lax"
     },
     store: storage.sessionStore // Use the database session store
@@ -1313,33 +1321,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
     try {
       const userId = req.session.userId!;
-      console.log(`Getting unread count for user ${userId}`);
       
-      // Get client from pool with proper error handling
-      let client;
-      try {
-        client = await pool.connect();
-        const result = await client.query(`
-          SELECT COUNT(*) as count 
-          FROM messages m
-          INNER JOIN swap_requests sr ON m.swap_request_id = sr.id
-          WHERE (sr.requester_id = $1 OR sr.responder_id = $1)
-          AND m.sender_id != $1
-          AND (m.is_read = false OR m.is_read IS NULL)
-        `, [userId]);
-        
-        const count = parseInt(result.rows[0]?.count || '0', 10);
-        console.log(`Unread count for user ${userId}: ${count}`);
-        res.json(count);
-      } catch (dbError) {
-        console.error("Database query error:", dbError);
-        res.json(0);
-      } finally {
-        if (client) client.release();
-      }
+      // Use storage method instead of direct pool query for consistency
+      const count = await storage.getUnreadMessageCount(userId);
+      res.status(200).json(count);
     } catch (error) {
-      console.error("General error in unread count:", error);
-      res.json(0);
+      console.error("Error getting unread message count:", error);
+      // Return 0 on error to prevent UI issues
+      res.status(200).json(0);
     }
   });
 
