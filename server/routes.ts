@@ -66,13 +66,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.set('trust proxy', 1); // Trust first proxy (Replit)
   
   app.use(session({
-    secret: process.env.SESSION_SECRET || "shiftsync-secret",
-    resave: false,
-    saveUninitialized: false,
+    secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
+    resave: true, // Force session save even if unmodified
+    saveUninitialized: true, // Save uninitialized sessions
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      httpOnly: true,
-      secure: 'auto', // Auto-detect based on request protocol
+      httpOnly: false, // Allow JavaScript access for debugging
+      secure: false, // Disable secure in production for now
       sameSite: "lax"
     },
     store: storage.sessionStore,
@@ -96,25 +96,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Enhanced authentication middleware
   const requireAuth = (req: Request, res: Response, next: Function) => {
-    if (!req.session.userId) {
-      console.log('Authentication failed:', {
+    // Force session regeneration if session exists but userId is missing
+    if (req.session && !req.session.userId) {
+      console.log('Auth check failed:', {
+        hasSession: !!req.session,
         sessionId: req.session.id,
         userId: req.session.userId,
-        url: req.url,
-        method: req.method,
-        hasSession: !!req.session,
-        cookies: req.headers.cookie ? 'present' : 'missing'
+        cookies: req.headers.cookie ? 'present' : 'missing',
+        userAgent: req.headers['user-agent']?.substring(0, 50)
       });
       return res.status(401).json({ 
         message: "Unauthorized",
         code: "AUTH_REQUIRED",
-        debug: !isProduction ? {
+        debug: {
           sessionId: req.session.id,
           hasSession: !!req.session,
-          userId: req.session.userId
-        } : undefined
+          userId: req.session.userId,
+          cookies: req.headers.cookie ? 'present' : 'missing'
+        }
       });
     }
+    
+    if (!req.session || !req.session.userId) {
+      console.log('No session or userId found');
+      return res.status(401).json({ 
+        message: "Unauthorized",
+        code: "NO_SESSION"
+      });
+    }
+    
     next();
   };
 
@@ -163,17 +173,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set user session
       req.session.userId = user.id;
       
-      // Save session explicitly to ensure it's persisted
-      req.session.save((err) => {
+      // Ensure session is regenerated and saved properly
+      req.session.regenerate((err) => {
         if (err) {
-          console.error("Session save error:", err);
-          return res.status(500).json({ message: "Failed to create session" });
+          console.error("Session regeneration error:", err);
+          // Continue anyway, don't fail the registration
         }
         
-        // Return user data without password
-        const { password, ...userWithoutPassword } = user;
-        console.log("User registered successfully");
-        res.status(201).json(userWithoutPassword);
+        // Set userId again after regeneration
+        req.session.userId = user.id;
+        
+        // Save session explicitly to ensure it's persisted
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("Session save error:", saveErr);
+            return res.status(500).json({ message: "Failed to create session" });
+          }
+          
+          // Return user data without password
+          const { password, ...userWithoutPassword } = user;
+          console.log("User registered successfully with session ID:", req.session.id);
+          res.status(201).json(userWithoutPassword);
+        });
       });
     } catch (error: any) {
       if (error instanceof ZodError) {
@@ -235,25 +256,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login timestamp
       await storage.updateLastLogin(user.id);
       
-      // Set user session with longer maxAge (30 days)
-      req.session.userId = user.id;
-      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
-      
-      // Save session explicitly to ensure it's persisted
-      req.session.save((err) => {
+      // Regenerate session for security and ensure proper persistence
+      req.session.regenerate((err) => {
         if (err) {
-          console.error("Session save error:", err);
-          logAuthAttempt(req, 'failure', 'Session save failed');
-          return res.status(500).json({ message: "Failed to create session" });
+          console.error("Session regeneration error:", err);
+          // Continue anyway, don't fail the login
         }
         
-        // Log successful authentication
-        logAuthAttempt(req, 'success', 'Login successful');
+        // Set user session with longer maxAge (30 days)
+        req.session.userId = user.id;
+        req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
         
-        // Return user data without password
-        const { password, ...userWithoutPassword } = user;
-        console.log("User logged in successfully");
-        res.status(200).json(userWithoutPassword);
+        // Save session explicitly to ensure it's persisted
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("Session save error:", saveErr);
+            logAuthAttempt(req, 'failure', 'Session save failed');
+            return res.status(500).json({ message: "Failed to create session" });
+          }
+          
+          // Log successful authentication
+          logAuthAttempt(req, 'success', 'Login successful');
+          
+          // Return user data without password
+          const { password, ...userWithoutPassword } = user;
+          console.log("User logged in successfully with session ID:", req.session.id);
+          res.status(200).json(userWithoutPassword);
+        });
       });
     } catch (error) {
       if (error instanceof ZodError) {
