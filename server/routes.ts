@@ -43,10 +43,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
-  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+  // Detect production environment more reliably
+  const isProduction = !!(
+    process.env.REPLIT_DEPLOYMENT || 
+    process.env.NODE_ENV === 'production' ||
+    process.env.REPL_ID || // Replit environment indicator
+    process.env.REPL_SLUG // Another Replit indicator
+  );
   console.log('Environment settings:', {
     nodeEnv: process.env.NODE_ENV,
     replitDeployment: process.env.REPLIT_DEPLOYMENT,
+    replId: process.env.REPL_ID,
+    replSlug: process.env.REPL_SLUG,
     isProduction,
     secure: isProduction
   });
@@ -54,19 +62,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Run authentication configuration test
   testSessionConfiguration();
   
+  // Configure session with production-safe settings
+  app.set('trust proxy', 1); // Trust first proxy (Replit)
+  
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
     resave: false,
-    saveUninitialized: false, // Only save session when user data is added
+    saveUninitialized: false,
     cookie: {
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days for longer persistence
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true,
-      secure: isProduction, // Use deployment-aware detection
-      sameSite: isProduction ? "lax" : "lax" // Keep lax for both environments
+      secure: 'auto', // Auto-detect based on request protocol
+      sameSite: "lax"
     },
-    store: storage.sessionStore, // Use the database session store
-    name: 'shiftsync.sid', // Custom session name for better identification
-    proxy: isProduction // Trust proxy in production (Replit uses proxies)
+    store: storage.sessionStore,
+    name: 'shiftsync.sid'
   }));
   
   // Enhanced session debugging
