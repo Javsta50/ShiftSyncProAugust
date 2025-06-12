@@ -18,6 +18,7 @@ import { importShifts } from "./controllers/import-controller";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
+import { testSessionConfiguration, logAuthAttempt } from "./test-auth";
 
 // Extend the Express session interface with our custom properties
 declare module 'express-session' {
@@ -50,6 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     secure: isProduction
   });
   
+  // Run authentication configuration test
+  testSessionConfiguration();
+  
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret",
     resave: false,
@@ -57,10 +61,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days for longer persistence
       httpOnly: true,
-      secure: isProduction, // Fixed: Use deployment-aware detection
-      sameSite: "lax"
+      secure: isProduction, // Use deployment-aware detection
+      sameSite: isProduction ? "lax" : "lax" // Keep lax for both environments
     },
-    store: storage.sessionStore // Use the database session store
+    store: storage.sessionStore, // Use the database session store
+    name: 'shiftsync.sid', // Custom session name for better identification
+    proxy: isProduction // Trust proxy in production (Replit uses proxies)
   }));
   
   // Enhanced session debugging
@@ -226,8 +232,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.session.save((err) => {
         if (err) {
           console.error("Session save error:", err);
+          logAuthAttempt(req, 'failure', 'Session save failed');
           return res.status(500).json({ message: "Failed to create session" });
         }
+        
+        // Log successful authentication
+        logAuthAttempt(req, 'success', 'Login successful');
         
         // Return user data without password
         const { password, ...userWithoutPassword } = user;
@@ -282,6 +292,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching user data:", error);
       res.status(500).json({ message: "Failed to get user data" });
     }
+  });
+
+  // Test endpoint to verify authentication setup
+  app.get("/api/test/auth", (req, res) => {
+    const authStatus = {
+      sessionExists: !!req.session,
+      sessionId: req.session?.id,
+      userId: req.session?.userId,
+      isAuthenticated: !!req.session?.userId,
+      cookies: req.headers.cookie ? 'present' : 'missing',
+      secure: req.secure,
+      protocol: req.protocol
+    };
+    
+    console.log('Auth test endpoint called:', authStatus);
+    res.json(authStatus);
   });
 
   // Shifts routes
