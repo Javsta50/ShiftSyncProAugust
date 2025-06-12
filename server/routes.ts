@@ -170,31 +170,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`User created with ID: ${user.id}`);
       
-      // Set user session
+      // Set user session directly without regeneration to avoid data loss
       req.session.userId = user.id;
       
-      // Ensure session is regenerated and saved properly
-      req.session.regenerate((err) => {
-        if (err) {
-          console.error("Session regeneration error:", err);
-          // Continue anyway, don't fail the registration
+      // Save session explicitly to ensure it's persisted
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error("Session save error:", saveErr);
+          return res.status(500).json({ message: "Failed to create session" });
         }
         
-        // Set userId again after regeneration
-        req.session.userId = user.id;
-        
-        // Save session explicitly to ensure it's persisted
-        req.session.save((saveErr) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            return res.status(500).json({ message: "Failed to create session" });
-          }
-          
-          // Return user data without password
-          const { password, ...userWithoutPassword } = user;
-          console.log("User registered successfully with session ID:", req.session.id);
-          res.status(201).json(userWithoutPassword);
-        });
+        // Return user data without password
+        const { password, ...userWithoutPassword } = user;
+        console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
+        res.status(201).json(userWithoutPassword);
       });
     } catch (error: any) {
       if (error instanceof ZodError) {
@@ -256,33 +245,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login timestamp
       await storage.updateLastLogin(user.id);
       
-      // Regenerate session for security and ensure proper persistence
-      req.session.regenerate((err) => {
-        if (err) {
-          console.error("Session regeneration error:", err);
-          // Continue anyway, don't fail the login
+      // Set user session directly without regeneration to avoid data loss
+      req.session.userId = user.id;
+      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
+      
+      // Save session explicitly to ensure it's persisted
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error("Session save error:", saveErr);
+          logAuthAttempt(req, 'failure', 'Session save failed');
+          return res.status(500).json({ message: "Failed to create session" });
         }
         
-        // Set user session with longer maxAge (30 days)
-        req.session.userId = user.id;
-        req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
+        // Log successful authentication
+        logAuthAttempt(req, 'success', 'Login successful');
         
-        // Save session explicitly to ensure it's persisted
-        req.session.save((saveErr) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            logAuthAttempt(req, 'failure', 'Session save failed');
-            return res.status(500).json({ message: "Failed to create session" });
-          }
-          
-          // Log successful authentication
-          logAuthAttempt(req, 'success', 'Login successful');
-          
-          // Return user data without password
-          const { password, ...userWithoutPassword } = user;
-          console.log("User logged in successfully with session ID:", req.session.id);
-          res.status(200).json(userWithoutPassword);
-        });
+        // Return user data without password
+        const { password, ...userWithoutPassword } = user;
+        console.log("User logged in successfully with session ID:", req.session.id, "userId:", req.session.userId);
+        res.status(200).json(userWithoutPassword);
       });
     } catch (error) {
       if (error instanceof ZodError) {
