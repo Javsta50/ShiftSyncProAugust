@@ -17,7 +17,16 @@ export async function importShifts(req: Request, res: Response) {
     }
 
     if (!req.session.userId) {
-      return res.status(401).json({ error: 'User not authenticated. Please log in to import shifts.' });
+      console.log('File upload auth failure:', {
+        sessionId: req.session.id,
+        hasSession: !!req.session,
+        cookies: req.headers.cookie ? 'present' : 'missing',
+        userAgent: req.headers['user-agent']
+      });
+      return res.status(401).json({ 
+        error: 'Authentication required. Please log in and try again.',
+        code: 'AUTH_REQUIRED'
+      });
     }
     
     console.log(`Processing file upload: ${req.file.originalname} (${req.file.size} bytes)`);

@@ -107,12 +107,23 @@ export function FileImport() {
     } catch (error) {
       console.error("Error uploading file:", error);
       setUploadStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Failed to import shifts');
-      toast({
-        title: "Import failed",
-        description: "An error occurred while uploading the file",
-        variant: "destructive",
-      });
+      
+      // Check if it's an authentication error
+      if (error instanceof Error && error.message.includes('401')) {
+        setErrorMessage('Session expired. Please refresh the page and log in again.');
+        toast({
+          title: "Authentication Required",
+          description: "Your session has expired. Please refresh the page and log in again.",
+          variant: "destructive",
+        });
+      } else {
+        setErrorMessage(error instanceof Error ? error.message : 'Failed to import shifts');
+        toast({
+          title: "Import failed",
+          description: "An error occurred while uploading the file",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsUploading(false);
     }

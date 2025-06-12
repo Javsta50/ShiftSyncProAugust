@@ -63,16 +63,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     store: storage.sessionStore // Use the database session store
   }));
   
-  // Session debug middleware
+  // Enhanced session debugging
   app.use((req, res, next) => {
-    console.log(`Session ID: ${req.session.id}, User ID: ${req.session.userId || 'not logged in'}`);
+    const sessionInfo = {
+      sessionId: req.session.id,
+      userId: req.session.userId || 'not logged in',
+      secure: req.secure,
+      protocol: req.protocol,
+      isProduction: isProduction,
+      cookies: req.headers.cookie ? 'present' : 'missing'
+    };
+    console.log('Session Debug:', JSON.stringify(sessionInfo));
     next();
   });
   
-  // Middleware to check if user is authenticated
+  // Enhanced authentication middleware
   const requireAuth = (req: Request, res: Response, next: Function) => {
     if (!req.session.userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+      console.log('Authentication failed:', {
+        sessionId: req.session.id,
+        userId: req.session.userId,
+        url: req.url,
+        method: req.method,
+        hasSession: !!req.session,
+        cookies: req.headers.cookie ? 'present' : 'missing'
+      });
+      return res.status(401).json({ 
+        message: "Unauthorized",
+        code: "AUTH_REQUIRED",
+        debug: !isProduction ? {
+          sessionId: req.session.id,
+          hasSession: !!req.session,
+          userId: req.session.userId
+        } : undefined
+      });
     }
     next();
   };
@@ -107,11 +131,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(userData.password, salt);
       
-      // Create user with hashed password
+      // Create user with hashed password and complete profile data
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword,
-        username: userData.email // Using email as username
+        username: userData.email, // Using email as username
+        // Ensure default values are set for profile completeness
+        activelySeekingSwaps: userData.activelySeekingSwaps ?? false,
+        swapUrgency: userData.swapUrgency ?? "none"
       });
       
       console.log(`User created with ID: ${user.id}`);
@@ -229,9 +256,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get("/api/auth/user", async (req, res) => {
     try {
-      // If not authenticated, return 401
+      // Enhanced authentication check with detailed logging
       if (!req.session || !req.session.userId) {
-        console.log("User not authenticated, no session or userId");
+        console.log("Auth check failed:", {
+          hasSession: !!req.session,
+          sessionId: req.session?.id,
+          userId: req.session?.userId,
+          cookies: req.headers.cookie ? 'present' : 'missing',
+          userAgent: req.headers['user-agent']?.substring(0, 50)
+        });
         return res.status(401).json({ message: "Unauthorized" });
       }
       
