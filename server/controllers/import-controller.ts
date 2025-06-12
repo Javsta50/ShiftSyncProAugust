@@ -16,18 +16,7 @@ export async function importShifts(req: Request, res: Response) {
       return res.status(400).json({ error: 'No file uploaded. Please select a file to import.' });
     }
 
-    if (!req.session.userId) {
-      console.log('File upload auth failure:', {
-        sessionId: req.session.id,
-        hasSession: !!req.session,
-        cookies: req.headers.cookie ? 'present' : 'missing',
-        userAgent: req.headers['user-agent']
-      });
-      return res.status(401).json({ 
-        error: 'Authentication required. Please log in and try again.',
-        code: 'AUTH_REQUIRED'
-      });
-    }
+    // Authentication is now handled in the route before this controller
     
     console.log(`Processing file upload: ${req.file.originalname} (${req.file.size} bytes)`);
     

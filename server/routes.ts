@@ -76,7 +76,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       sameSite: "lax"
     },
     store: storage.sessionStore,
-    name: 'shiftsync.sid'
+    name: 'shiftsync.sid',
+    rolling: true // Refresh session on each request
   }));
   
   // Enhanced session debugging
@@ -590,11 +591,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Import shifts from file (XML/Excel)
-  app.post("/api/shifts/import", requireAuth, upload.single('file'), async (req, res) => {
-    // This endpoint uses the importShifts controller which handles the file parsing
-    // Pass control to the importShifts controller which will use req.session.userId for auth
-    return importShifts(req, res);
+  // Import shifts from file (XML/Excel) - Custom auth for multipart requests
+  app.post("/api/shifts/import", async (req, res) => {
+    try {
+      // Handle file upload first
+      upload.single('file')(req, res, async (uploadErr) => {
+        if (uploadErr) {
+          console.log('File upload error:', uploadErr.message);
+          return res.status(400).json({ error: uploadErr.message });
+        }
+        
+        // Check authentication after multer processing
+        if (!req.session?.userId) {
+          console.log('File upload auth failure:', {
+            sessionId: req.session?.id,
+            hasSession: !!req.session,
+            cookies: req.headers.cookie ? 'present' : 'missing',
+            userAgent: req.headers['user-agent']?.substring(0, 50),
+            path: req.path,
+            contentType: req.headers['content-type']
+          });
+          return res.status(401).json({ 
+            error: 'Authentication required. Please log in and try again.',
+            code: 'AUTH_REQUIRED'
+          });
+        }
+        
+        console.log('File upload authenticated successfully for user:', req.session.userId);
+        
+        // Pass control to the importShifts controller
+        return importShifts(req, res);
+      });
+    } catch (error) {
+      console.error('File upload route error:', error);
+      res.status(500).json({ error: 'Internal server error during file upload' });
+    }
   });
   
   // Clear shifts by month
