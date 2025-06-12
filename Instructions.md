@@ -10,48 +10,29 @@ After deep analysis of the codebase, I've identified multiple critical authentic
 
 **Root Cause:** Session configuration security mismatch in production
 - **Location:** `server/routes.ts` lines 45-56
-- **Problem:** `secure: process.env.NODE_ENV === 'production'` but `NODE_ENV` is undefined in deployment
+- **Problem:** Session environment detection logic is flawed
+- **Current Code:** `secure: process.env.NODE_ENV === 'production'` but `NODE_ENV` is undefined in deployment
 - **Impact:** Cookies not being sent with requests in production, causing authentication failures
 
 **Evidence:**
-- Environment check shows `NODE_ENV` is empty/undefined
-- Session cookies require `secure: true` in production but browser can't send them
+- Environment check shows `NODE_ENV` is empty/undefined in Replit deployment
+- Session cookies require `secure: true` in production but browser can't send them over HTTPS
 - Upload endpoint at `/api/shifts/import` requires authentication via `requireAuth` middleware
+- Console logs show "User not authenticated, no session or userId"
 
-### 2. Profile Data Not Appearing After Signup
+### 2. Environment Detection Issues
 
-**Root Cause:** Missing required fields in signup form
-- **Location:** `client/src/components/auth/signup-form.tsx`
-- **Problem:** Signup form only collects basic fields but profile page expects additional data
-- **Missing Fields:**
-  - `paramedicBase` (required for hub assignment)
-  - `phoneNumber`
-  - `experience`
-  - `activelySeekingSwaps`
-  - `swapUrgency`
+**Current Implementation:**
+```javascript
+const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+```
 
-**Evidence:**
-- Schema in `shared/schema.ts` defines these fields as optional but profile form treats them as required
-- User registration succeeds but profile appears incomplete
-- Hub assignment logic depends on `paramedicBase` which isn't collected during signup
+**Problem:** While the code attempts to detect Replit deployment, the session configuration still relies on `NODE_ENV`:
+```javascript
+secure: process.env.NODE_ENV === 'production'  // ❌ Always false in Replit
+```
 
-### 3. Manual Shift Creation Failures
-
-**Root Cause:** Authentication middleware inconsistency
-- **Location:** `server/routes.ts` line 347 (`app.post("/api/shifts")`)
-- **Problem:** Same session security issue affecting shift creation endpoint
-- **Impact:** Authenticated users can't create shifts manually
-
-### 4. Message Count API Errors
-
-**Root Cause:** Database query execution without proper session validation
-- **Location:** `server/routes.ts` unread message count endpoint
-- **Problem:** Pool connection errors when session is invalid
-- **Impact:** Header component shows errors instead of message counts
-
-## Technical Analysis
-
-### Session Management Issues
+### 3. Session Management Issues
 
 1. **Session Store Configuration**
    - Using PostgreSQL session store correctly
@@ -73,7 +54,7 @@ After deep analysis of the codebase, I've identified multiple critical authentic
    - Causes `secure: false` in production
    - Results in cookie rejection by browsers in HTTPS environment
 
-### Authentication Flow Analysis
+### 4. Authentication Flow Analysis
 
 1. **Login Process**: ✅ Working
    - Password hashing: Correct
@@ -90,103 +71,157 @@ After deep analysis of the codebase, I've identified multiple critical authentic
    - Authentication check: ❌ Failing due to session issues
    - File processing: ✅ Would work if auth passes
 
-## Fix Implementation Plan
+### 5. User Profile Data Issues
 
-### Phase 1: Critical Session Fix (Immediate)
+**Missing Profile Information After Registration:**
+- Users created without hub assignment
+- Default values not properly set
+- Profile incomplete causing UI issues
 
-1. **Fix Environment Detection**
-   ```javascript
-   // Replace current logic with deployment-aware detection
-   secure: process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production'
-   ```
+### 6. Client-Side Authentication Issues
 
-2. **Add Session Debugging**
-   ```javascript
-   // Enhanced session logging
-   console.log('Environment:', process.env.NODE_ENV, 'Replit:', process.env.REPLIT_DEPLOYMENT);
-   console.log('Cookie settings:', { secure, httpOnly, sameSite });
-   ```
+**Frontend API Calls:**
+- Using `credentials: 'include'` correctly
+- Error handling triggers page refresh on 401
+- FormData handling in `apiRequest` function is correct
 
-### Phase 2: User Experience Improvements
+## Fix Implementation Strategy
 
-1. **Enhanced Signup Form**
-   - Add `paramedicBase` selection during signup
-   - Include hub assignment logic
-   - Collect optional profile fields with defaults
+### Phase 1: Session Configuration Fix (Critical)
 
-2. **Profile Data Completion**
-   - Modify signup flow to include profile completion step
-   - Auto-populate hub based on paramedic base selection
-   - Set sensible defaults for optional fields
-
-### Phase 3: Error Handling Enhancements
-
-1. **Authentication Error Recovery**
-   ```javascript
-   // Add auth retry logic for file uploads
-   if (response.status === 401) {
-     // Attempt session refresh
-     await refetchUser();
-     // Retry upload
-   }
-   ```
-
-2. **Message Count Error Handling**
-   - Add fallback to return 0 on database errors
-   - Improve connection error handling
-   - Add retry logic for transient failures
-
-### Phase 4: Data Integrity Fixes
-
-1. **Hub Assignment Logic**
-   ```javascript
-   // Map paramedic base to hub during signup
-   const hubMapping = {
-     'Birmingham': 'Erdington Hub',
-     'Coventry': 'Coventry Hub',
-     // ... complete mapping
-   };
-   ```
-
-2. **Profile Completion Validation**
-   - Ensure all required fields are populated
-   - Validate hub assignments
-   - Handle legacy users with incomplete profiles
-
-## File-by-File Changes Required
-
-### `server/routes.ts`
+**File:** `server/routes.ts`
+**Current Code:**
 ```javascript
-// Line 52: Fix session security
-secure: !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production'),
+cookie: {
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production', // ❌ Problem
+  sameSite: "lax"
+}
+```
 
-// Add environment logging
-console.log('Session config:', {
-  nodeEnv: process.env.NODE_ENV,
-  replitDeployment: process.env.REPLIT_DEPLOYMENT,
-  secure: !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production')
+**Fixed Code:**
+```javascript
+cookie: {
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+  httpOnly: true,
+  secure: isProduction, // ✅ Use deployment-aware detection
+  sameSite: "lax"
+}
+```
+
+### Phase 2: Enhanced Error Handling
+
+**Add Authentication Debug Logging:**
+```javascript
+app.use((req, res, next) => {
+  console.log(`Session Debug - ID: ${req.session.id}, User: ${req.session.userId || 'none'}, Secure: ${req.secure}, Protocol: ${req.protocol}`);
+  next();
 });
 ```
 
-### `client/src/components/auth/signup-form.tsx`
-```javascript
-// Add missing fields to form schema
-paramedicBase: z.string().min(1, "Paramedic base is required"),
-activelySeekingSwaps: z.boolean().default(false),
-swapUrgency: z.enum(["urgent", "none", "not_available"]).default("none"),
+### Phase 3: User Registration Enhancement
 
-// Add hub assignment logic
-const hubFromBase = mapParamedicBaseToHub(values.paramedicBase);
-const userData = { ...values, hub: hubFromBase };
+**Complete Profile Data on Signup:**
+- Ensure hub assignment is working
+- Set default values for all required fields
+- Validate profile completeness
+
+### Phase 4: File Upload Error Recovery
+
+**Enhanced Error Messages:**
+- Distinguish between authentication and file processing errors
+- Provide actionable feedback to users
+- Add retry mechanisms
+
+## Detailed Fix Steps
+
+### Step 1: Fix Session Cookie Configuration
+
+**Location:** `server/routes.ts` around line 45
+**Change:**
+```javascript
+// FROM:
+secure: process.env.NODE_ENV === 'production',
+
+// TO:
+secure: isProduction,
 ```
 
-### `client/src/lib/queryClient.ts`
+### Step 2: Add Session Debugging
+
+**Add after session configuration:**
 ```javascript
-// Add auth retry logic
-if (!res.ok && res.status === 401) {
-  // Trigger auth refresh
-  window.location.reload(); // Simple approach
-  return;
+// Enhanced session debugging
+app.use((req, res, next) => {
+  const sessionInfo = {
+    sessionId: req.session.id,
+    userId: req.session.userId || 'not logged in',
+    secure: req.secure,
+    protocol: req.protocol,
+    isProduction: isProduction
+  };
+  console.log('Session Debug:', JSON.stringify(sessionInfo));
+  next();
+});
+```
+
+### Step 3: Improve Authentication Middleware
+
+**Enhanced requireAuth middleware:**
+```javascript
+const requireAuth = (req: Request, res: Response, next: Function) => {
+  if (!req.session.userId) {
+    console.log('Authentication failed:', {
+      sessionId: req.session.id,
+      userId: req.session.userId,
+      url: req.url,
+      method: req.method
+    });
+    return res.status(401).json({ 
+      message: "Unauthorized",
+      debug: process.env.NODE_ENV === 'development' ? {
+        sessionId: req.session.id,
+        hasSession: !!req.session,
+        userId: req.session.userId
+      } : undefined
+    });
+  }
+  next();
+};
+```
+
+### Step 4: Fix User Registration Data
+
+**Location:** `server/routes.ts` registration endpoint
+**Ensure complete user data:**
+```javascript
+// Verify hub assignment is working
+const user = await storage.createUser({
+  ...userData,
+  password: hashedPassword,
+  username: userData.email,
+  hub: userData.hub || null, // Ensure hub is set
+  activelySeekingSwaps: false,
+  swapUrgency: "none"
+});
+```
+
+### Step 5: Enhanced File Upload Error Handling
+
+**Location:** `server/controllers/import-controller.ts`
+**Add better error context:**
+```javascript
+if (!req.session.userId) {
+  console.log('File upload auth failure:', {
+    sessionId: req.session.id,
+    hasSession: !!req.session,
+    cookies: req.headers.cookie ? 'present' : 'missing'
+  });
+  return res.status(401).json({ 
+    error: 'Authentication required. Please log in and try again.',
+    code: 'AUTH_REQUIRED'
+  });
 }
 ```
 
@@ -244,11 +279,11 @@ After implementing these fixes:
 - ✅ Message count errors will be resolved
 - ✅ User experience will be significantly improved
 
-## Priority Order
+## Implementation Priority
 
-1. **Immediate (Critical)**: Session security fix
-2. **High**: Profile data completion
-3. **Medium**: Error handling improvements
-4. **Low**: Enhanced debugging and monitoring
+1. **CRITICAL:** Session cookie security fix
+2. **HIGH:** Authentication debugging
+3. **MEDIUM:** User registration enhancements  
+4. **LOW:** UI/UX improvements
 
-This comprehensive analysis addresses all identified issues with actionable solutions that maintain system reliability while improving user experience.
+The primary issue is the session cookie configuration mismatch between development and production environments. Once this is fixed, file uploads and other authenticated operations should work correctly in the deployed environment.
