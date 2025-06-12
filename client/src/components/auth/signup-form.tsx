@@ -15,9 +15,10 @@ export default function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
-  // Extended schema with password confirmation
+  // Extended schema with password confirmation and required fields
   const formSchema = insertUserSchema.extend({
     confirmPassword: z.string().min(1, "Confirm password is required"),
+    paramedicBase: z.string().min(1, "Paramedic base is required"),
   }).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
@@ -32,20 +33,54 @@ export default function SignupForm() {
       email: "",
       paramedicId: "",
       clinicalGrade: undefined,
+      paramedicBase: "",
       username: "",
       password: "",
       confirmPassword: "",
     },
   });
   
+  // Helper function to map paramedic base to hub
+  const mapParamedicBaseToHub = (paramedicBase: string) => {
+    // Map paramedic bases to their corresponding hubs (using valid enum values)
+    const hubMapping: Record<string, "Coventry Hub" | "Dudley Hub" | "Erdington Hub" | "Hollymoor Hub" | "Lichfield Hub" | "Sandwell Hub" | "Shrewsbury Hub" | "Stoke Hub" | "Warwick Hub" | "Willenhall Hub"> = {
+      "Bromsgrove Hub": "Coventry Hub",
+      "Coventry Hub": "Coventry Hub", 
+      "Dudley Hub": "Dudley Hub",
+      "Erdington Hub": "Erdington Hub",
+      "Hollymoor Hub": "Hollymoor Hub",
+      "Lichfield Hub": "Lichfield Hub",
+      "Sandwell Hub": "Sandwell Hub", 
+      "Shrewsbury Hub": "Shrewsbury Hub",
+      "Stoke Hub": "Stoke Hub",
+      "Warwick Hub": "Warwick Hub",
+      "Willenhall Hub": "Willenhall Hub",
+      "Worcester Hub": "Coventry Hub"
+    };
+    
+    return hubMapping[paramedicBase] || "Coventry Hub";
+  };
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       // Clear any previous server errors
       form.clearErrors();
       
-      // Remove confirmPassword before submission
+      // Remove confirmPassword and add hub assignment
       const { confirmPassword, ...userData } = values;
-      await register(userData);
+      
+      // Auto-assign hub based on paramedic base
+      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
+      
+      // Add default values for profile completeness
+      const completeUserData = {
+        ...userData,
+        hub: hubAssignment as any, // Type assertion to handle enum compatibility
+        activelySeekingSwaps: false,
+        swapUrgency: "none" as const,
+      };
+      
+      await register(completeUserData);
     } catch (error: any) {
       // Handle field-specific errors from server
       if (error.field) {
@@ -163,6 +198,41 @@ export default function SignupForm() {
                   <SelectItem value="student_paramedic">Student Paramedic</SelectItem>
                   <SelectItem value="technician">Technician</SelectItem>
                   <SelectItem value="paramedic">Paramedic</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="paramedicBase"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Paramedic Base</FormLabel>
+              <Select 
+                onValueChange={field.onChange} 
+                defaultValue={field.value}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your paramedic base" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="Bromsgrove Hub">Bromsgrove Hub</SelectItem>
+                  <SelectItem value="Coventry Hub">Coventry Hub</SelectItem>
+                  <SelectItem value="Dudley Hub">Dudley Hub</SelectItem>
+                  <SelectItem value="Erdington Hub">Erdington Hub</SelectItem>
+                  <SelectItem value="Hollymoor Hub">Hollymoor Hub</SelectItem>
+                  <SelectItem value="Lichfield Hub">Lichfield Hub</SelectItem>
+                  <SelectItem value="Sandwell Hub">Sandwell Hub</SelectItem>
+                  <SelectItem value="Shrewsbury Hub">Shrewsbury Hub</SelectItem>
+                  <SelectItem value="Stoke Hub">Stoke Hub</SelectItem>
+                  <SelectItem value="Warwick Hub">Warwick Hub</SelectItem>
+                  <SelectItem value="Willenhall Hub">Willenhall Hub</SelectItem>
+                  <SelectItem value="Worcester Hub">Worcester Hub</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

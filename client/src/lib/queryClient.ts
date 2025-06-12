@@ -2,6 +2,15 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
+    // Special handling for 401 authentication errors
+    if (res.status === 401) {
+      const text = (await res.text()) || res.statusText;
+      // Trigger a page refresh to reset authentication state
+      console.log("Authentication failed, refreshing page to reset session");
+      window.location.reload();
+      return;
+    }
+    
     const text = (await res.text()) || res.statusText;
     throw new Error(`${res.status}: ${text}`);
   }
