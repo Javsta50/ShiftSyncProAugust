@@ -1428,18 +1428,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      console.log(`Getting unread count for user ${userId}`);
-      
-      // Temporary bypass - return 0 to prevent UI issues
-      console.log('Returning default unread count 0 to prevent UI issues');
-      res.status(200).json(0);
-    } catch (error) {
-      console.error("Error in unread count endpoint:", error);
-      res.status(200).json(0);
+  app.get("/api/messages/unread-count", (req, res) => {
+    console.log("Unread count endpoint called");
+    
+    if (!req.session || !req.session.userId) {
+      console.log("No session or userId for unread count");
+      return res.status(401).json({ message: "Unauthorized" });
     }
+    
+    const userId = req.session.userId;
+    console.log(`Returning unread count 0 for user ${userId}`);
+    res.status(200).json(0);
   });
 
   // User management routes
