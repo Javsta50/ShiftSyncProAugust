@@ -43,13 +43,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
-  // Detect production environment more reliably
-  const isProduction = !!(
-    process.env.REPLIT_DEPLOYMENT || 
-    process.env.NODE_ENV === 'production' ||
-    process.env.REPL_ID || // Replit environment indicator
-    process.env.REPL_SLUG // Another Replit indicator
-  );
+  // Detect production environment - only use REPLIT_DEPLOYMENT as reliable indicator
+  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
   console.log('Environment settings:', {
     nodeEnv: process.env.NODE_ENV,
     replitDeployment: process.env.REPLIT_DEPLOYMENT,
@@ -67,13 +62,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
-    resave: true, // Force session save even if unmodified
-    saveUninitialized: true, // Save uninitialized sessions
+    resave: false,
+    saveUninitialized: false,
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      httpOnly: false, // Allow JavaScript access for debugging
-      secure: false, // Disable secure in production for now
-      sameSite: "lax"
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax"
     },
     store: storage.sessionStore,
     name: 'shiftsync.sid',
