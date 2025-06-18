@@ -54,26 +54,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     secure: isProduction
   });
   
-  // Run authentication configuration test
-  testSessionConfiguration();
-  
-  // Configure session with production-safe settings
-  app.set('trust proxy', 1); // Trust first proxy (Replit)
+  // Configure session with simplified settings for development
+  app.set('trust proxy', 1);
   
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
     resave: false,
     saveUninitialized: false,
     cookie: {
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? "none" : "lax"
+      secure: false, // Always false for now to ensure it works
+      sameSite: "lax"
     },
     store: storage.sessionStore,
     name: 'shiftsync.sid',
-    rolling: true // Refresh session on each request
+    rolling: true
   }));
+  
+  // Run test after session setup
+  testSessionConfiguration();
   
   // Enhanced session debugging
   app.use((req, res, next) => {
