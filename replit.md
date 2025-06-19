@@ -5,6 +5,24 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 19, 2025)
 
+### ✅ EMAIL VERIFICATION SYSTEM IMPLEMENTED
+**Feature**: Complete email verification system with NHS domain restrictions
+**Implementation**: 
+- Enhanced database schema with email verification fields (emailVerified, emailVerificationToken, emailVerificationExpires)
+- Added NHS email domain validation (@wmas.nhs.uk only) in registration
+- Created email service using nodemailer for verification emails
+- Implemented protected routes requiring email verification for swap features
+- Built frontend components: EmailVerificationBanner and verify-email page
+- Added middleware to check verification status before accessing swap functionality
+
+**Result**: Secure authentication system with required email verification:
+- ✅ Only @wmas.nhs.uk email addresses permitted for registration
+- ✅ Verification emails sent automatically upon signup
+- ✅ Email verification banner shows for unverified users
+- ✅ Swap features blocked until email verification (403 responses)
+- ✅ User-friendly verification flow with resend capability
+- ✅ Automatic redirect to dashboard after successful verification
+
 ### ✅ SHIFT TIME COPYING BUG RESOLVED
 **Issue**: When converting shifts to "Seeking Coverage", times weren't consistently copying from the original shift
 **Root Cause**: Frontend time preservation logic and server-side auto-matching had inconsistent priority handling
@@ -61,10 +79,11 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 - **Authentication**: Context-based auth with persistent sessions
 
 ### Key Routes
-- `/api/auth/*` - Authentication endpoints
-- `/api/shifts/*` - Shift management
+- `/api/auth/*` - Authentication endpoints (including email verification)
+- `/api/shifts/*` - Shift management (email verification required for creation)
 - `/api/messages/*` - Messaging system
-- `/api/swap-requests/*` - Shift swap functionality
+- `/api/swap-requests/*` - Shift swap functionality (email verification required)
+- `/verify-email` - Email verification page
 
 ## Environment Variables
 Access through Replit's Secrets tab:
