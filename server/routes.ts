@@ -67,13 +67,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
-    resave: true, // Force session save even if unmodified
-    saveUninitialized: true, // Save uninitialized sessions
+    resave: false, // Don't force session save if unmodified 
+    saveUninitialized: false, // Don't save uninitialized sessions
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      httpOnly: false, // Allow JavaScript access for debugging
-      secure: false, // Disable secure in production for now
-      sameSite: "lax"
+      httpOnly: true, // Secure cookie access
+      secure: isProduction, // Use secure cookies in production
+      sameSite: "lax", // Use lax for better compatibility
+      domain: undefined // Let browser handle domain automatically
     },
     store: storage.sessionStore,
     name: 'shiftsync.sid',
@@ -1429,12 +1430,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
-    const userId = req.session.userId!;
-    console.log(`Getting unread count for user ${userId}`);
-    
-    // Return 0 for now - messaging functionality works, just count feature simplified
-    console.log('Returning 0 unread messages (simplified implementation)');
-    res.status(200).json(0);
+    try {
+      const userId = req.session.userId!;
+      console.log(`Getting unread count for user ${userId}`);
+      
+      // Get unread count from storage
+      const unreadCount = await storage.getUnreadMessageCount(userId);
+      console.log(`Found ${unreadCount} unread messages for user ${userId}`);
+      
+      res.status(200).json(unreadCount);
+    } catch (error) {
+      console.error('Error getting unread count:', error);
+      // Return 0 on error to prevent UI issues
+      res.status(200).json(0);
+    }
   });
 
   // User management routes
