@@ -5,6 +5,24 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 19, 2025)
 
+### ✅ SHIFT TIME COPYING BUG RESOLVED
+**Issue**: When converting shifts to "Seeking Coverage", times weren't consistently copying from the original shift
+**Root Cause**: Frontend time preservation logic and server-side auto-matching had inconsistent priority handling
+**Solution**: 
+- Enhanced frontend logic to prioritize existing shift times when converting to seeking coverage
+- Improved server-side auto-matching with clear priority system:
+  - Priority 1: Preserve original shift times when converting existing shifts
+  - Priority 2: Use times provided from frontend
+  - Priority 3: Find matching shifts on same date
+- Updated both POST and PATCH API endpoints for consistency
+- Added informative auto-match messages for user feedback
+
+**Result**: Time copying now works consistently for all shift conversions:
+- ✅ Converting "18:30–06:30 Night Shift" to "Seeking Coverage" preserves exact times
+- ✅ All shift types (Day/Night) maintain their original times when seeking coverage
+- ✅ Auto-matching fallback works when no existing times available
+- ✅ User sees confirmation message when times are preserved or auto-matched
+
 ### ✅ PRODUCTION AUTHENTICATION ISSUE RESOLVED
 **Issue**: 401 Unauthorized errors in deployed app while local development worked fine
 **Root Cause**: Environment detection logic incorrectly flagging development as production, causing session cookie mismatches

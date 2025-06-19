@@ -141,9 +141,6 @@ export function ShiftEditor({
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
-    console.log("handleShiftTypeChange called with:", value);
-    console.log("Current formState:", formState);
-    
     let actualShiftType: "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
     let restDayShiftInterest = false;
     
@@ -155,8 +152,6 @@ export function ShiftEditor({
       actualShiftType = value as "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
       restDayShiftInterest = value === "rest_day" ? false : formState.restDayShiftInterest;
     }
-    
-    console.log("Changing to actualShiftType:", actualShiftType);
     
     const newState = { 
       ...formState, 
@@ -172,31 +167,23 @@ export function ShiftEditor({
       let newEndTime = '';
       
       if (actualShiftType === 'seeking_coverage') {
-        console.log("Processing seeking coverage conversion");
-        console.log("Current times in formState:", formState.startTime, formState.endTime);
-        
         // For seeking coverage, always preserve the current form times first
         if (formState.startTime && formState.endTime && 
             formState.startTime !== '' && formState.endTime !== '') {
           // Keep existing times from the current form state
           newStartTime = formState.startTime;
           newEndTime = formState.endTime;
-          console.log("Preserving existing times:", newStartTime, newEndTime);
           setAutoMatchInfo(`Preserving shift times: ${formState.startTime}-${formState.endTime}`);
         } else {
-          console.log("No existing times found, looking for matches or defaults");
           // If no current times, try to find a matching shift or use defaults
           const times = getDefaultTimes(actualShiftType, date);
           newStartTime = times.start;
           newEndTime = times.end;
-          console.log("Got times from getDefaultTimes:", newStartTime, newEndTime);
           
           if ((times as any).matchedShift) {
             const matchedShift = (times as any).matchedShift;
-            console.log("Found matched shift:", matchedShift);
             setAutoMatchInfo(`Auto-matched with ${matchedShift.shiftType} shift: ${matchedShift.startTime}-${matchedShift.endTime}`);
           } else {
-            console.log("No matched shift, using default times");
             setAutoMatchInfo(`Using default times: ${newStartTime}-${newEndTime}`);
           }
         }
@@ -209,14 +196,12 @@ export function ShiftEditor({
       
       newState.startTime = newStartTime;
       newState.endTime = newEndTime;
-      console.log("Final newState times:", newState.startTime, newState.endTime);
     } else {
       // For non-shift types, clear the times
       newState.startTime = '';
       newState.endTime = '';
     }
     
-    console.log("Setting new form state:", newState);
     setFormState(newState);
   };
   
