@@ -38,6 +38,11 @@ export const users = pgTable("users", {
   experience: text("experience"),
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
+  emailVerified: boolean("email_verified").default(false),
+  emailVerificationToken: text("email_verification_token"),
+  emailVerificationExpires: timestamp("email_verification_expires"),
+  passwordResetToken: text("password_reset_token"),
+  passwordResetExpires: timestamp("password_reset_expires"),
   createdAt: timestamp("created_at").defaultNow(),
   lastLoginAt: timestamp("last_login_at"),
 });
@@ -98,8 +103,27 @@ export const sessions = pgTable("sessions", {
   expire: timestamp("expire", { mode: 'date' }).notNull(),
 });
 
-// Create insert schemas
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
+// Create insert schemas with NHS email validation
+export const insertUserSchema = createInsertSchema(users)
+  .omit({ 
+    id: true, 
+    createdAt: true, 
+    emailVerified: true, 
+    emailVerificationToken: true, 
+    emailVerificationExpires: true,
+    passwordResetToken: true,
+    passwordResetExpires: true,
+    lastLoginAt: true
+  })
+  .extend({
+    email: z.string()
+      .email("Invalid email address")
+      .refine(
+        (email) => email.endsWith("@wmas.nhs.uk"),
+        "Only NHS WMAS email addresses (@wmas.nhs.uk) are allowed"
+      ),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+  });
 
 // Create shift schema with custom date parsing
 export const insertShiftSchema = createInsertSchema(shifts)
@@ -133,6 +157,34 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// NHS email validation schema
+export const nhsEmailSchema = z.object({
+  email: z.string()
+    .email("Invalid email address")
+    .refine(
+      (email) => email.endsWith("@wmas.nhs.uk"),
+      "Only NHS WMAS email addresses (@wmas.nhs.uk) are allowed"
+    ),
+});
+
+// Email verification schemas
+export const emailVerificationSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().email("Invalid email address"),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Invalid email address"),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
 // Hub selection schema
 export const hubSelectionSchema = z.object({
   hub: z.enum([
@@ -163,3 +215,8 @@ export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Login = z.infer<typeof loginSchema>;
 export type HubSelection = z.infer<typeof hubSelectionSchema>;
+export type NhsEmail = z.infer<typeof nhsEmailSchema>;
+export type EmailVerification = z.infer<typeof emailVerificationSchema>;
+export type ResendVerification = z.infer<typeof resendVerificationSchema>;
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;
