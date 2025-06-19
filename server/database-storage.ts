@@ -613,7 +613,23 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log('Getting unread message count for user:', userId);
       
-      // First, get all swap requests where user is involved
+      // Simplified query to avoid complex joins
+      const userMessages = await db
+        .select({
+          id: messages.id,
+          isRead: messages.isRead,
+          senderId: messages.senderId,
+          swapRequestId: messages.swapRequestId
+        })
+        .from(messages)
+        .where(ne(messages.senderId, userId));
+      
+      if (userMessages.length === 0) {
+        console.log('No messages found for user');
+        return 0;
+      }
+      
+      // Get user's swap requests
       const userSwapRequests = await db
         .select({ id: swapRequests.id })
         .from(swapRequests)
@@ -624,33 +640,17 @@ export class DatabaseStorage implements IStorage {
           )
         );
       
-      console.log('User swap requests found:', userSwapRequests.length);
-      
-      if (userSwapRequests.length === 0) {
-        console.log('No swap requests for user, returning 0');
-        return 0;
-      }
-      
       const swapRequestIds = userSwapRequests.map(sr => sr.id);
       
-      // Then get unread messages from those swap requests
-      const unreadMessages = await db
-        .select({ id: messages.id })
-        .from(messages)
-        .where(
-          and(
-            inArray(messages.swapRequestId, swapRequestIds),
-            ne(messages.senderId, userId),
-            eq(messages.isRead, false)
-          )
-        );
+      // Count unread messages in user's swaps
+      const unreadCount = userMessages.filter(msg => 
+        !msg.isRead && swapRequestIds.includes(msg.swapRequestId)
+      ).length;
       
-      const unreadCount = unreadMessages.length;
       console.log('Unread message count:', unreadCount);
       return unreadCount;
     } catch (error) {
       console.error("Error getting unread message count:", error);
-      console.error("Error details:", error);
       return 0;
     }
   }

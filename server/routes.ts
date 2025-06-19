@@ -43,8 +43,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
-  // Detect production environment - only use REPLIT_DEPLOYMENT as reliable indicator
-  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+  // Detect production environment more reliably
+  const isProduction = !!(
+    process.env.REPLIT_DEPLOYMENT || 
+    process.env.NODE_ENV === 'production' ||
+    process.env.REPL_ID || // Replit environment indicator
+    process.env.REPL_SLUG // Another Replit indicator
+  );
   console.log('Environment settings:', {
     nodeEnv: process.env.NODE_ENV,
     replitDeployment: process.env.REPLIT_DEPLOYMENT,
@@ -62,13 +67,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
-    resave: false,
-    saveUninitialized: false,
+    resave: true, // Force session save even if unmodified
+    saveUninitialized: true, // Save uninitialized sessions
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? "none" : "lax"
+      httpOnly: false, // Allow JavaScript access for debugging
+      secure: false, // Disable secure in production for now
+      sameSite: "lax"
     },
     store: storage.sessionStore,
     name: 'shiftsync.sid',
@@ -1423,17 +1428,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/messages/unread-count", (req, res) => {
-    console.log("Unread count endpoint called");
-    
-    if (!req.session || !req.session.userId) {
-      console.log("No session or userId for unread count");
-      return res.status(401).json({ message: "Unauthorized" });
+  app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      console.log(`Getting unread count for user ${userId}`);
+      
+      // Use storage method with error handling
+      const count = await storage.getUnreadMessageCount(userId);
+      console.log(`Unread count result: ${count}`);
+      res.status(200).json(count);
+    } catch (error) {
+      console.error("Error getting unread message count:", error);
+      // Return 0 on error to prevent UI issues
+      res.status(200).json(0);
     }
-    
-    const userId = req.session.userId;
-    console.log(`Returning unread count 0 for user ${userId}`);
-    res.status(200).json(0);
   });
 
   // User management routes

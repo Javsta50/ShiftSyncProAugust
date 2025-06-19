@@ -44,11 +44,13 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <Link href="/dashboard" className="flex items-center">
-              <div className="bg-white p-1 rounded-full mr-2">
-                <RefreshCw className="h-5 w-5 text-primary-600" />
-              </div>
-              <h1 className="text-xl font-semibold text-white">ShiftSyncpro</h1>
+            <Link href="/dashboard">
+              <a className="flex items-center">
+                <div className="bg-white p-1 rounded-full mr-2">
+                  <RefreshCw className="h-5 w-5 text-primary-600" />
+                </div>
+                <h1 className="text-xl font-semibold text-white">ShiftSyncpro</h1>
+              </a>
             </Link>
           </div>
           

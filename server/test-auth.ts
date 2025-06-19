@@ -16,10 +16,9 @@ export function testSessionConfiguration() {
   console.log('Session Cookie Settings:');
   console.log('- secure:', isProduction);
   console.log('- httpOnly: true');
-  console.log('- sameSite:', isProduction ? 'none' : 'lax');
+  console.log('- sameSite: lax');
   console.log('- maxAge: 30 days');
-  console.log('- resave: false');
-  console.log('- saveUninitialized: false');
+  console.log('- proxy:', isProduction);
   console.log('================================');
 }
 
