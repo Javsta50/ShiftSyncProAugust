@@ -11,6 +11,7 @@ import CalendarDemo from "@/pages/calendar-demo"; // Import the demo page
 import SwapRequests from "@/pages/swap-requests";
 import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
+import VerifyEmail from "@/pages/verify-email";
 import Header from "@/components/layout/header";
 import MobileNavigation from "@/components/layout/mobile-navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
@@ -48,6 +49,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Auth} />
+      <Route path="/verify-email" component={VerifyEmail} />
       <Route path="/calendar-demo" component={CalendarDemo} />
       <ProtectedRoute path="/dashboard" component={Dashboard} />
       <ProtectedRoute path="/calendar" component={Calendar} />
@@ -65,7 +67,7 @@ function App() {
   const isMobile = useIsMobile();
   
   // Check if current location is auth page or our special demo page
-  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo";
+  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo" || location === "/verify-email";
   
   return (
     <QueryClientProvider client={queryClient}>
