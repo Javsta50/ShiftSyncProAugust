@@ -208,6 +208,63 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Email verification methods
+  async setEmailVerificationToken(userId: number, token: string, expires: Date): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerificationToken: token, 
+        emailVerificationExpires: expires 
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserByVerificationToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users)
+      .where(and(
+        eq(users.emailVerificationToken, token),
+        sql`${users.emailVerificationExpires} > NOW()`
+      ));
+    return result[0];
+  }
+
+  async verifyUserEmail(userId: number): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async setPasswordResetToken(userId: number, token: string, expires: Date): Promise<void> {
+    await db.update(users)
+      .set({ 
+        passwordResetToken: token, 
+        passwordResetExpires: expires 
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserByPasswordResetToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users)
+      .where(and(
+        eq(users.passwordResetToken, token),
+        sql`${users.passwordResetExpires} > NOW()`
+      ));
+    return result[0];
+  }
+
+  async resetUserPassword(userId: number, hashedPassword: string): Promise<void> {
+    await db.update(users)
+      .set({ 
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null
+      })
+      .where(eq(users.id, userId));
+  }
+
   // Shift methods
   async getShift(id: number): Promise<Shift | undefined> {
     const result = await db.select().from(shifts).where(eq(shifts.id, id));
