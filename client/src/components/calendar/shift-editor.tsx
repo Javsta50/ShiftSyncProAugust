@@ -114,13 +114,26 @@ export function ShiftEditor({
     }
   };
   
-  // Initialize form state
-  const [formState, setFormState] = useState({
-    userId: shift?.userId,
-    shiftType: shift?.shiftType || 'day',
-    startTime: shift?.startTime || getDefaultTimes('day').start,
-    endTime: shift?.endTime || getDefaultTimes('day').end,
-    restDayShiftInterest: shift?.restDayShiftInterest || false,
+  // Initialize form state with proper time handling
+  const [formState, setFormState] = useState(() => {
+    const initialShiftType = shift?.shiftType || 'day';
+    let initialStartTime = shift?.startTime || '';
+    let initialEndTime = shift?.endTime || '';
+    
+    // If no existing times, get defaults based on shift type
+    if (!initialStartTime || !initialEndTime) {
+      const defaultTimes = getDefaultTimes(initialShiftType, date);
+      initialStartTime = initialStartTime || defaultTimes.start;
+      initialEndTime = initialEndTime || defaultTimes.end;
+    }
+    
+    return {
+      userId: shift?.userId,
+      shiftType: initialShiftType,
+      startTime: initialStartTime,
+      endTime: initialEndTime,
+      restDayShiftInterest: shift?.restDayShiftInterest || false,
+    };
   });
 
   // State for showing auto-match information
@@ -150,15 +163,37 @@ export function ShiftEditor({
     setAutoMatchInfo(null);
     
     if (actualShiftType === 'day' || actualShiftType === 'night' || actualShiftType === 'seeking_coverage') {
-      const times = getDefaultTimes(actualShiftType, date);
-      newState.startTime = times.start;
-      newState.endTime = times.end;
+      let newStartTime = '';
+      let newEndTime = '';
       
-      // Show auto-match information for seeking coverage
-      if (actualShiftType === 'seeking_coverage' && (times as any).matchedShift) {
-        const matchedShift = (times as any).matchedShift;
-        setAutoMatchInfo(`Auto-matched with ${matchedShift.shiftType} shift: ${matchedShift.startTime}-${matchedShift.endTime}`);
+      if (actualShiftType === 'seeking_coverage') {
+        // For seeking coverage, prioritize existing times first
+        if (formState.startTime && formState.endTime && 
+            formState.startTime !== '' && formState.endTime !== '') {
+          // Keep existing times if they're already set
+          newStartTime = formState.startTime;
+          newEndTime = formState.endTime;
+          setAutoMatchInfo(`Using current shift times: ${formState.startTime}-${formState.endTime}`);
+        } else {
+          // If no existing times, try to find a matching shift
+          const times = getDefaultTimes(actualShiftType, date);
+          newStartTime = times.start;
+          newEndTime = times.end;
+          
+          if ((times as any).matchedShift) {
+            const matchedShift = (times as any).matchedShift;
+            setAutoMatchInfo(`Auto-matched with ${matchedShift.shiftType} shift: ${matchedShift.startTime}-${matchedShift.endTime}`);
+          }
+        }
+      } else {
+        // For day/night shifts, use default times
+        const times = getDefaultTimes(actualShiftType, date);
+        newStartTime = times.start;
+        newEndTime = times.end;
       }
+      
+      newState.startTime = newStartTime;
+      newState.endTime = newEndTime;
     } else {
       // For non-shift types, clear the times
       newState.startTime = '';

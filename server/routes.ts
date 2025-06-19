@@ -444,38 +444,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Auto-match shift times for "seeking_coverage" shifts
       if (parsedBody.shiftType === "seeking_coverage" && parsedBody.date) {
-        console.log("Auto-matching shift times for seeking coverage on date:", parsedBody.date);
+        console.log("Processing new seeking coverage shift on date:", parsedBody.date);
         
-        // Get all shifts for the user on the same date
-        const existingShifts = await storage.getShiftsByUserId(req.session.userId!);
-        const sameDate = parsedBody.date.toDateString();
-        
-        // Find an existing shift on the same date (excluding seeking_coverage)
-        const matchingShift = existingShifts.find(shift => {
-          const shiftDate = new Date(shift.date).toDateString();
-          return shiftDate === sameDate && 
-                 shift.shiftType !== "seeking_coverage" && 
-                 shift.shiftType !== "rest_day" && 
-                 shift.shiftType !== "annual_leave" &&
-                 shift.startTime && 
-                 shift.endTime;
-        });
-        
-        if (matchingShift) {
-          console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
-          console.log(`Original parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
-          parsedBody.startTime = matchingShift.startTime;
-          parsedBody.endTime = matchingShift.endTime;
-          parsedBody.location = matchingShift.location || parsedBody.location;
-          console.log(`Updated parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
-        } else {
-          console.log(`No matching shift found on ${sameDate}, using default times`);
-          // If no matching shift found, use default times based on existing shift pattern or day shift as fallback
-          if (!parsedBody.startTime || !parsedBody.endTime) {
-            parsedBody.startTime = "07:00";
-            parsedBody.endTime = "19:00";
+        // Priority 1: If times are provided from frontend, use those
+        if (parsedBody.startTime && parsedBody.endTime) {
+          console.log(`Using provided times for seeking coverage: ${parsedBody.startTime}-${parsedBody.endTime}`);
+        }
+        // Priority 2: Try to find another shift on the same date
+        else {
+          console.log("Looking for matching shift times on the same date");
+          const existingShifts = await storage.getShiftsByUserId(req.session.userId!);
+          const sameDate = parsedBody.date.toDateString();
+          
+          const matchingShift = existingShifts.find(shift => {
+            const shiftDate = new Date(shift.date).toDateString();
+            return shiftDate === sameDate && 
+                   shift.shiftType !== "seeking_coverage" && 
+                   shift.shiftType !== "rest_day" && 
+                   shift.shiftType !== "annual_leave" &&
+                   shift.startTime && 
+                   shift.endTime;
+          });
+          
+          if (matchingShift) {
+            console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
+            parsedBody.startTime = matchingShift.startTime;
+            parsedBody.endTime = matchingShift.endTime;
+            parsedBody.location = parsedBody.location || matchingShift.location;
+          } else {
+            console.log(`No matching shift found on ${sameDate}, using default day shift times`);
+            parsedBody.startTime = parsedBody.startTime || "07:00";
+            parsedBody.endTime = parsedBody.endTime || "19:00";
           }
         }
+        
+        console.log(`Final seeking coverage times: ${parsedBody.startTime}-${parsedBody.endTime}`);
       }
       
       console.log("Parsed shift data for validation:", parsedBody);
@@ -516,48 +519,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Auto-match shift times when changing TO "seeking_coverage"
-      if (parsedBody.shiftType === "seeking_coverage" && existingShift.shiftType !== "seeking_coverage") {
+      if (parsedBody.shiftType === "seeking_coverage") {
         const shiftDate = parsedBody.date || existingShift.date;
-        console.log("Auto-matching shift times when converting to seeking coverage on date:", shiftDate);
+        console.log("Processing seeking coverage shift on date:", shiftDate);
         
-        // Get all shifts for the user on the same date
-        const existingShifts = await storage.getShiftsByUserId(req.session.userId!);
-        const sameDate = new Date(shiftDate).toDateString();
-        
-        // Find an existing shift on the same date (excluding seeking_coverage and the current shift)
-        const matchingShift = existingShifts.find(shift => {
-          const shiftDateStr = new Date(shift.date).toDateString();
-          return shiftDateStr === sameDate && 
-                 shift.id !== shiftId &&  // Exclude the current shift being updated
-                 shift.shiftType !== "seeking_coverage" && 
-                 shift.shiftType !== "rest_day" && 
-                 shift.shiftType !== "annual_leave" &&
-                 shift.startTime && 
-                 shift.endTime;
-        });
-        
-        if (matchingShift) {
-          console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
-          console.log(`Original parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
-          parsedBody.startTime = matchingShift.startTime;
-          parsedBody.endTime = matchingShift.endTime;
-          parsedBody.location = matchingShift.location || parsedBody.location;
-          console.log(`Updated parsedBody times: start=${parsedBody.startTime}, end=${parsedBody.endTime}`);
-        } else {
-          // If no matching shift found, keep existing times or use the current shift's times
-          console.log(`No matching shift found on ${sameDate}, keeping existing times or using defaults`);
-          if (!parsedBody.startTime && existingShift.startTime) {
-            parsedBody.startTime = existingShift.startTime;
-          }
-          if (!parsedBody.endTime && existingShift.endTime) {
-            parsedBody.endTime = existingShift.endTime;
-          }
-          // Use default day shift times if still no times
-          if (!parsedBody.startTime || !parsedBody.endTime) {
-            parsedBody.startTime = "07:00";
-            parsedBody.endTime = "19:00";
+        // Priority 1: If the existing shift has valid times and is being converted to seeking coverage, keep those times
+        if (existingShift.shiftType !== "seeking_coverage" && 
+            existingShift.startTime && existingShift.endTime &&
+            existingShift.shiftType !== "rest_day" && existingShift.shiftType !== "annual_leave") {
+          console.log(`Converting existing ${existingShift.shiftType} shift to seeking coverage, preserving times: ${existingShift.startTime}-${existingShift.endTime}`);
+          parsedBody.startTime = existingShift.startTime;
+          parsedBody.endTime = existingShift.endTime;
+          parsedBody.location = parsedBody.location || existingShift.location;
+        }
+        // Priority 2: If times are already provided from frontend, use those
+        else if (parsedBody.startTime && parsedBody.endTime) {
+          console.log(`Using provided times for seeking coverage: ${parsedBody.startTime}-${parsedBody.endTime}`);
+        }
+        // Priority 3: Try to find another shift on the same date
+        else {
+          console.log("Looking for matching shift times on the same date");
+          const existingShifts = await storage.getShiftsByUserId(req.session.userId!);
+          const sameDate = new Date(shiftDate).toDateString();
+          
+          const matchingShift = existingShifts.find(shift => {
+            const shiftDateStr = new Date(shift.date).toDateString();
+            return shiftDateStr === sameDate && 
+                   shift.id !== shiftId &&  // Exclude the current shift being updated
+                   shift.shiftType !== "seeking_coverage" && 
+                   shift.shiftType !== "rest_day" && 
+                   shift.shiftType !== "annual_leave" &&
+                   shift.startTime && 
+                   shift.endTime;
+          });
+          
+          if (matchingShift) {
+            console.log(`Found matching shift on ${sameDate}: ${matchingShift.shiftType} (${matchingShift.startTime}-${matchingShift.endTime})`);
+            parsedBody.startTime = matchingShift.startTime;
+            parsedBody.endTime = matchingShift.endTime;
+            parsedBody.location = parsedBody.location || matchingShift.location;
+          } else {
+            console.log(`No matching shift found on ${sameDate}, using default day shift times`);
+            parsedBody.startTime = parsedBody.startTime || "07:00";
+            parsedBody.endTime = parsedBody.endTime || "19:00";
           }
         }
+        
+        console.log(`Final seeking coverage times: ${parsedBody.startTime}-${parsedBody.endTime}`);
       }
       
       console.log("Parsed shift update data:", parsedBody);
