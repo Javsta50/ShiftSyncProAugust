@@ -11,8 +11,13 @@ import {
   insertAvailabilitySchema,
   insertSwapRequestSchema,
   insertMessageSchema,
+  emailVerificationSchema,
+  resendVerificationSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   User
 } from "@shared/schema";
+import { emailService } from "./services/email-service";
 import { upload } from "./middlewares/upload";
 import { importShifts } from "./controllers/import-controller";
 import { ZodError } from "zod";
@@ -127,6 +132,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   };
 
+  // Email verification middleware for protected routes
+  const requireEmailVerification = async (req: Request, res: Response, next: Function) => {
+    try {
+      if (!req.session?.userId) {
+        return res.status(401).json({ 
+          message: "Unauthorized",
+          code: "NO_SESSION"
+        });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ 
+          message: "User not found",
+          code: "USER_NOT_FOUND"
+        });
+      }
+
+      if (!user.emailVerified) {
+        return res.status(403).json({ 
+          message: "Email verification required",
+          code: "EMAIL_NOT_VERIFIED",
+          requiresVerification: true
+        });
+      }
+
+      next();
+    } catch (error) {
+      console.error('Email verification check failed:', error);
+      return res.status(500).json({ 
+        message: "Internal server error",
+        code: "SERVER_ERROR"
+      });
+    }
+  };
+
   // Authentication routes
   app.post("/api/auth/register", async (req, res) => {
     try {
@@ -169,6 +210,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`User created with ID: ${user.id}`);
       
+      // Generate email verification token
+      const verificationToken = emailService.generateVerificationToken();
+      const tokenExpiry = emailService.generateTokenExpiry();
+      
+      // Store verification token in database
+      await storage.setEmailVerificationToken(user.id, verificationToken, tokenExpiry);
+      
+      // Send verification email
+      try {
+        await emailService.sendEmailVerification(user.email, user.firstName, verificationToken);
+        console.log(`Verification email sent to ${user.email}`);
+      } catch (emailError) {
+        console.error("Failed to send verification email:", emailError);
+        // Continue with registration but log the error
+      }
+      
       // Set user session directly without regeneration to avoid data loss
       req.session.userId = user.id;
       
@@ -179,10 +236,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(500).json({ message: "Failed to create session" });
         }
         
-        // Return user data without password
-        const { password, ...userWithoutPassword } = user;
+        // Return user data without password and sensitive fields
+        const { password, emailVerificationToken, passwordResetToken, ...userWithoutPassword } = user;
         console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
-        res.status(201).json(userWithoutPassword);
+        res.status(201).json({
+          ...userWithoutPassword,
+          requiresEmailVerification: true,
+          message: "Registration successful! Please check your email to verify your account."
+        });
       });
     } catch (error: any) {
       if (error instanceof ZodError) {
@@ -314,6 +375,154 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email verification endpoints
+  app.post("/api/auth/verify-email", async (req, res) => {
+    try {
+      const { token } = emailVerificationSchema.parse(req.body);
+      
+      const user = await storage.getUserByVerificationToken(token);
+      if (!user) {
+        return res.status(400).json({ 
+          message: "Invalid or expired verification token",
+          code: "INVALID_TOKEN"
+        });
+      }
+      
+      // Verify the user's email
+      await storage.verifyUserEmail(user.id);
+      console.log(`Email verified for user ID: ${user.id}`);
+      
+      res.status(200).json({ 
+        message: "Email verified successfully",
+        emailVerified: true
+      });
+    } catch (error: any) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Failed to verify email" });
+    }
+  });
+
+  app.post("/api/auth/resend-verification", requireAuth, async (req, res) => {
+    try {
+      const { email } = resendVerificationSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ 
+          message: "User not found",
+          code: "USER_NOT_FOUND"
+        });
+      }
+      
+      if (user.emailVerified) {
+        return res.status(400).json({ 
+          message: "Email is already verified",
+          code: "ALREADY_VERIFIED"
+        });
+      }
+      
+      // Generate new verification token
+      const verificationToken = emailService.generateVerificationToken();
+      const tokenExpiry = emailService.generateTokenExpiry();
+      
+      // Update verification token in database
+      await storage.setEmailVerificationToken(user.id, verificationToken, tokenExpiry);
+      
+      // Send verification email
+      await emailService.sendEmailVerification(user.email, user.firstName, verificationToken);
+      console.log(`Verification email resent to ${user.email}`);
+      
+      res.status(200).json({ 
+        message: "Verification email sent successfully"
+      });
+    } catch (error: any) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      
+      console.error("Resend verification error:", error);
+      res.status(500).json({ message: "Failed to resend verification email" });
+    }
+  });
+
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const { email } = forgotPasswordSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Don't reveal if email exists or not for security
+        return res.status(200).json({ 
+          message: "If an account with that email exists, a password reset link has been sent."
+        });
+      }
+      
+      // Generate password reset token
+      const resetToken = emailService.generateVerificationToken();
+      const tokenExpiry = new Date();
+      tokenExpiry.setHours(tokenExpiry.getHours() + 1); // 1 hour expiry
+      
+      // Store reset token in database
+      await storage.setPasswordResetToken(user.id, resetToken, tokenExpiry);
+      
+      // Send password reset email
+      await emailService.sendPasswordReset(user.email, user.firstName, resetToken);
+      console.log(`Password reset email sent to ${user.email}`);
+      
+      res.status(200).json({ 
+        message: "If an account with that email exists, a password reset link has been sent."
+      });
+    } catch (error: any) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      
+      console.error("Forgot password error:", error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const { token, password } = resetPasswordSchema.parse(req.body);
+      
+      const user = await storage.getUserByPasswordResetToken(token);
+      if (!user) {
+        return res.status(400).json({ 
+          message: "Invalid or expired reset token",
+          code: "INVALID_TOKEN"
+        });
+      }
+      
+      // Hash new password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+      
+      // Update user password and clear reset token
+      await storage.resetUserPassword(user.id, hashedPassword);
+      console.log(`Password reset for user ID: ${user.id}`);
+      
+      res.status(200).json({ 
+        message: "Password reset successfully"
+      });
+    } catch (error: any) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
   // Test endpoint to verify authentication setup
   app.get("/api/test/auth", (req, res) => {
     const authStatus = {
@@ -330,7 +539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(authStatus);
   });
 
-  // Shifts routes
+  // Shifts routes (require email verification for swap-related features)
   app.get("/api/shifts", requireAuth, async (req, res) => {
     try {
       const { startDate, endDate } = req.query;
@@ -431,7 +640,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/shifts", requireAuth, async (req, res) => {
+  app.post("/api/shifts", requireAuth, requireEmailVerification, async (req, res) => {
     try {
       console.log("Received shift data:", req.body);
       
@@ -1075,7 +1284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Swap request routes
-  app.get("/api/swap-requests", requireAuth, async (req, res) => {
+  app.get("/api/swap-requests", requireAuth, requireEmailVerification, async (req, res) => {
     try {
       const swapRequests = await storage.getSwapRequestsByUserId(req.session.userId!);
       
@@ -1121,7 +1330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/swap-requests", requireAuth, async (req, res) => {
+  app.post("/api/swap-requests", requireAuth, requireEmailVerification, async (req, res) => {
     try {
       const swapRequestData = insertSwapRequestSchema.parse({
         ...req.body,
