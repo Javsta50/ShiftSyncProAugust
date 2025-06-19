@@ -1655,7 +1655,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(unreadCount);
     } catch (error) {
-      console.error('Error getting unread count:', error);
+      console.error('Detailed error getting unread count:', error);
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       // Return 0 on error to prevent UI issues
       res.status(200).json(0);
     }
