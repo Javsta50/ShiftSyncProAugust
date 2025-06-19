@@ -43,20 +43,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
-  // Detect production environment more reliably
-  const isProduction = !!(
-    process.env.REPLIT_DEPLOYMENT || 
-    process.env.NODE_ENV === 'production' ||
-    process.env.REPL_ID || // Replit environment indicator
-    process.env.REPL_SLUG // Another Replit indicator
-  );
+  // Detect production environment - only use REPLIT_DEPLOYMENT for true production
+  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+  // Detect if we're in Replit environment (but not necessarily production)
+  const isReplit = !!(process.env.REPL_ID || process.env.REPL_SLUG);
   console.log('Environment settings:', {
     nodeEnv: process.env.NODE_ENV,
     replitDeployment: process.env.REPLIT_DEPLOYMENT,
     replId: process.env.REPL_ID,
     replSlug: process.env.REPL_SLUG,
     isProduction,
-    secure: isProduction
+    isReplit,
+    secure: isReplit // Use HTTPS for all Replit environments
   });
   
   // Run authentication configuration test
@@ -72,7 +70,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true, // Secure cookie access
-      secure: isProduction, // Use secure cookies in production
+      secure: isReplit, // Use secure cookies in all Replit environments
       sameSite: "lax", // Use lax for better compatibility
       domain: undefined // Let browser handle domain automatically
     },
