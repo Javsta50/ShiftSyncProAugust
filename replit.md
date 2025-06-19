@@ -126,26 +126,13 @@ ShiftSyncpro is a comprehensive paramedic shift management application designed 
 - **Cookie Security**: Secure, HttpOnly, and SameSite configurations
 - **Session Persistence**: PostgreSQL-backed session storage for scalability
 
-### Authentication Configuration Fixes Applied
-- **Environment Detection**: Fixed incorrect production detection logic that was causing session cookie mismatches
-- **Session Configuration**: Updated to use proper development/production settings with secure: false for development
-- **Message Count API**: Temporarily disabled complex database queries causing 500 errors
-- **DOM Nesting**: Fixed React warnings from nested anchor tags in navigation
-- **Database Connection**: Optimized pool settings to reduce startup latency
-
 ### Known Issues
-- **Server Startup Timeout**: Workflow detection timing issue preventing restart (authentication fixes are correct)
-- **Message Count**: Database query optimization needed for unread message counting
-- **WebSocket**: Real-time messaging may need reconnection handling
-
-## Recent Changes
-- June 14, 2025: Fixed authentication environment detection and session configuration
-- June 14, 2025: Resolved DOM nesting errors in header navigation
-- June 14, 2025: Optimized database connection pool settings
+- **Authentication in Production**: Session cookie security settings need alignment with deployment environment
+- **File Upload**: 401 errors in production due to session configuration mismatches
+- **Environment Variables**: NODE_ENV not consistently set in Replit deployment
 
 ## Changelog
 - June 14, 2025. Initial setup
-- June 14, 2025. Authentication configuration fixes applied
 
 ## User Preferences
 

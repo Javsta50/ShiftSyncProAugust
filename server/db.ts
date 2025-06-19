@@ -12,12 +12,9 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-// Create database pool and client with optimized settings
+// Create database pool and client
 export const pool = new Pool({ 
-  connectionString: process.env.DATABASE_URL,
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionString: process.env.DATABASE_URL
 });
 
 export const db = drizzle(pool, { schema });
