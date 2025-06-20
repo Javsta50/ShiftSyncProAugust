@@ -208,6 +208,63 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Email verification methods
+  async setEmailVerificationToken(userId: number, token: string, expires: Date): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerificationToken: token, 
+        emailVerificationExpires: expires 
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserByVerificationToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users)
+      .where(and(
+        eq(users.emailVerificationToken, token),
+        sql`${users.emailVerificationExpires} > NOW()`
+      ));
+    return result[0];
+  }
+
+  async verifyUserEmail(userId: number): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async setPasswordResetToken(userId: number, token: string, expires: Date): Promise<void> {
+    await db.update(users)
+      .set({ 
+        passwordResetToken: token, 
+        passwordResetExpires: expires 
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserByPasswordResetToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users)
+      .where(and(
+        eq(users.passwordResetToken, token),
+        sql`${users.passwordResetExpires} > NOW()`
+      ));
+    return result[0];
+  }
+
+  async resetUserPassword(userId: number, hashedPassword: string): Promise<void> {
+    await db.update(users)
+      .set({ 
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null
+      })
+      .where(eq(users.id, userId));
+  }
+
   // Shift methods
   async getShift(id: number): Promise<Shift | undefined> {
     const result = await db.select().from(shifts).where(eq(shifts.id, id));
@@ -611,11 +668,8 @@ export class DatabaseStorage implements IStorage {
 
   async getUnreadMessageCount(userId: number): Promise<number> {
     try {
-      console.log('Getting unread message count for user:', userId);
-      
-      // Simple approach: return 0 for now since messaging is working
-      // This prevents the 500 errors that are spamming the logs
-      console.log('Returning 0 unread messages (simplified implementation)');
+      // For now, return 0 to prevent API errors while the messaging system is working
+      // This is a safe fallback that allows the app to function properly
       return 0;
     } catch (error) {
       console.error("Error getting unread message count:", error);

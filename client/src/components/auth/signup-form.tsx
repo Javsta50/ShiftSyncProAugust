@@ -15,10 +15,15 @@ export default function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
-  // Extended schema with password confirmation and required fields
+  // Extended schema with password confirmation, NHS email validation, and required fields
   const formSchema = insertUserSchema.extend({
     confirmPassword: z.string().min(1, "Confirm password is required"),
     paramedicBase: z.string().min(1, "Paramedic base is required"),
+    email: z.string()
+      .email("Please enter a valid email address")
+      .refine((email) => email.endsWith("@wmas.nhs.uk"), {
+        message: "Only @wmas.nhs.uk email addresses are allowed"
+      }),
   }).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
@@ -138,7 +143,7 @@ export default function SignupForm() {
                     <Mail className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input 
-                    placeholder="you@example.com" 
+                    placeholder="yourname@wmas.nhs.uk" 
                     className="pl-10" 
                     type="email"
                     autoComplete="email"
@@ -151,6 +156,9 @@ export default function SignupForm() {
                   />
                 </div>
               </FormControl>
+              <FormDescription className="text-xs text-blue-600">
+                Only NHS WMAS email addresses (@wmas.nhs.uk) are permitted for registration
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

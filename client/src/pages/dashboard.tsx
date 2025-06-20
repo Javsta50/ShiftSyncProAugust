@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import HubSelectionModal from "@/components/swaps/hub-selection-modal";
 import ClinicianListing from "@/components/swaps/clinician-listing";
+import EmailVerificationBanner from "@/components/auth/email-verification-banner";
 
 export default function Dashboard() {
   return (
@@ -86,6 +87,8 @@ function DashboardContent() {
           <h1 className="text-2xl font-bold text-gray-900">Welcome, {user?.firstName}</h1>
           <p className="text-gray-600">Here's an overview of your upcoming shifts and swap requests</p>
         </div>
+
+        {user && <EmailVerificationBanner user={user} />}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Upcoming Shifts Card */}

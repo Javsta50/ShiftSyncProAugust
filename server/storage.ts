@@ -20,6 +20,14 @@ export interface IStorage {
   updateLastLogin(userId: number): Promise<void>;
   deleteUser(id: number): Promise<boolean>;
   
+  // Email verification methods
+  setEmailVerificationToken(userId: number, token: string, expires: Date): Promise<void>;
+  getUserByVerificationToken(token: string): Promise<User | undefined>;
+  verifyUserEmail(userId: number): Promise<void>;
+  setPasswordResetToken(userId: number, token: string, expires: Date): Promise<void>;
+  getUserByPasswordResetToken(token: string): Promise<User | undefined>;
+  resetUserPassword(userId: number, hashedPassword: string): Promise<void>;
+  
   // Shift methods
   getShift(id: number): Promise<Shift | undefined>;
   getShiftsByUserId(userId: number): Promise<Shift[]>;
