@@ -17,7 +17,7 @@ import {
   resetPasswordSchema,
   User
 } from "@shared/schema";
-import { emailService } from "./services/email-service";
+import { emailService } from "./services/mailersend-service";
 import { upload } from "./middlewares/upload";
 import { importShifts } from "./controllers/import-controller";
 import { ZodError } from "zod";
