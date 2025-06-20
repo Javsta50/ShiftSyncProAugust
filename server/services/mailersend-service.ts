@@ -106,6 +106,16 @@ export class EmailService {
       console.log('Email verification sent via MailerSend:', response);
     } catch (error) {
       console.error('Failed to send verification email via MailerSend:', error);
+      // For trial accounts, log the verification link instead of failing
+      if (error && typeof error === 'object' && 'statusCode' in error && error.statusCode === 422) {
+        console.log('='.repeat(80));
+        console.log('EMAIL VERIFICATION LINK (MailerSend trial limitation):');
+        console.log(`Email: ${email}`);
+        console.log(`Verification URL: ${verificationUrl}`);
+        console.log('='.repeat(80));
+        // Don't throw error for trial accounts
+        return;
+      }
       throw new Error('Failed to send verification email');
     }
   }
