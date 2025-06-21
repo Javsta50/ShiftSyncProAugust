@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LoginForm from "@/components/auth/login-form";
 import SignupForm from "@/components/auth/signup-form";
 import ForgotPassword from "@/components/auth/forgot-password";
+import EmailVerification from "@/components/auth/email-verification";
 import AppPreview from "@/components/app-preview";
 import TermsOfService from "@/components/legal/terms-of-service";
 import PrivacyPolicy from "@/components/legal/privacy-policy";
@@ -11,12 +12,15 @@ import PrivacyPolicy from "@/components/legal/privacy-policy";
 export default function AuthTabs() {
   const [activeTab, setActiveTab] = useState<string>("signin");
   const [showForgotPassword, setShowForgotPassword] = useState<boolean>(false);
+  const [showEmailVerification, setShowEmailVerification] = useState<boolean>(false);
+  const [emailToVerify, setEmailToVerify] = useState<string>("");
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showPrivacy, setShowPrivacy] = useState<boolean>(false);
   
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     setShowForgotPassword(false);
+    setShowEmailVerification(false);
   };
   
   const handleForgotPasswordClick = () => {
@@ -25,6 +29,12 @@ export default function AuthTabs() {
   
   const handleBackToLogin = () => {
     setShowForgotPassword(false);
+    setShowEmailVerification(false);
+  };
+
+  const handleShowEmailVerification = (email: string) => {
+    setEmailToVerify(email);
+    setShowEmailVerification(true);
   };
   
   return (
@@ -44,7 +54,9 @@ export default function AuthTabs() {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-200">
-          {showForgotPassword ? (
+          {showEmailVerification ? (
+            <EmailVerification onBack={handleBackToLogin} emailToVerify={emailToVerify} />
+          ) : showForgotPassword ? (
             <ForgotPassword onBackToLogin={handleBackToLogin} />
           ) : (
             <Tabs defaultValue={activeTab} onValueChange={handleTabChange} className="w-full">
@@ -54,11 +66,11 @@ export default function AuthTabs() {
               </TabsList>
               
               <TabsContent value="signin">
-                <LoginForm onForgotPasswordClick={handleForgotPasswordClick} />
+                <LoginForm onForgotPasswordClick={handleForgotPasswordClick} onShowEmailVerification={handleShowEmailVerification} />
               </TabsContent>
               
               <TabsContent value="signup">
-                <SignupForm />
+                <SignupForm onShowEmailVerification={handleShowEmailVerification} />
               </TabsContent>
             </Tabs>
           )}

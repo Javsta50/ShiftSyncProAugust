@@ -13,9 +13,10 @@ import { Eye, EyeOff, Mail, Lock, Phone, Mail as MailIcon } from "lucide-react";
 
 interface LoginFormProps {
   onForgotPasswordClick: () => void;
+  onShowEmailVerification: (email: string) => void;
 }
 
-export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
+export default function LoginForm({ onForgotPasswordClick, onShowEmailVerification }: LoginFormProps) {
   const { login, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   
@@ -32,7 +33,15 @@ export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   });
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    await login(values);
+    try {
+      await login(values);
+    } catch (error: any) {
+      // Handle email verification error
+      if (error.message.includes("verify your email")) {
+        onShowEmailVerification(values.email);
+      }
+      // Error will be handled by the auth context
+    }
   };
   
   return (

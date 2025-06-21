@@ -10,7 +10,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
 
-export default function SignupForm() {
+interface SignupFormProps {
+  onShowEmailVerification: (email: string) => void;
+}
+
+export default function SignupForm({ onShowEmailVerification }: SignupFormProps) {
   const { register, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
