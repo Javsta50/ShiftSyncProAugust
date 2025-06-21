@@ -11,14 +11,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Lightbulb, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw, Home, Bell } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { useMessageCount } from "@/hooks/use-message-count";
 import { Badge } from "@/components/ui/badge";
 
 export default function Header() {
-  const { user: backendUser } = useAuth();
-  const { user: firebaseUser, logout } = useFirebaseAuth();
+  const { user, logout } = useAuth();
   const [location] = useLocation();
   const unreadCount = useMessageCount();
   
@@ -170,10 +168,10 @@ export default function Header() {
                 <Button variant="ghost" className="flex items-center space-x-2 px-3 py-2 h-auto">
                   <div className="relative">
                     <Avatar className="h-8 w-8 bg-primary-700">
-                      <AvatarImage src="" alt={backendUser?.firstName} />
+                      <AvatarImage src="" alt={user?.firstName} />
                       <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
                     </Avatar>
-                    {backendUser && (
+                    {user && (
                       <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
                     )}
                   </div>

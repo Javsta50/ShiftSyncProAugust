@@ -7,18 +7,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
 
-interface SignupFormProps {
-  onShowEmailVerification: (email: string) => void;
-  onShowFirebaseVerification: () => void;
-}
-
-export default function SignupForm({ onShowEmailVerification, onShowFirebaseVerification }: SignupFormProps) {
-  const { register: backendRegister, isLoading: backendLoading } = useAuth();
-  const { register: firebaseRegister, isLoading: firebaseLoading } = useFirebaseAuth();
+export default function SignupForm() {
+  const { register, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
@@ -87,11 +80,7 @@ export default function SignupForm({ onShowEmailVerification, onShowFirebaseVeri
         swapUrgency: "none" as const,
       };
       
-      // Use Firebase authentication for registration
-      await firebaseRegister(completeUserData);
-      
-      // Show Firebase verification screen
-      onShowFirebaseVerification();
+      await register(completeUserData);
     } catch (error: any) {
       // Handle field-specific errors from server
       if (error.field) {
@@ -103,8 +92,6 @@ export default function SignupForm({ onShowEmailVerification, onShowFirebaseVeri
       // Error toast is handled by the mutation's onError callback
     }
   };
-
-  const isLoading = backendLoading || firebaseLoading;
   
   return (
     <Form {...form}>

@@ -4,7 +4,6 @@ import { storage } from "./storage";
 import { WebSocketServer, WebSocket } from "ws";
 import bcrypt from "bcrypt";
 import { pool } from "./db";
-import crypto from "crypto";
 import { 
   loginSchema, 
   insertUserSchema, 
@@ -12,8 +11,6 @@ import {
   insertAvailabilitySchema,
   insertSwapRequestSchema,
   insertMessageSchema,
-  verifyEmailSchema,
-  resendVerificationSchema,
   User
 } from "@shared/schema";
 import { upload } from "./middlewares/upload";
@@ -160,15 +157,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(userData.password, salt);
       
-      // Create user with Firebase UID if provided (for Firebase auth)
+      // Create user with hashed password and complete profile data
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword,
         username: userData.email, // Using email as username
-        firebaseUid: userData.firebaseUid || null,
-        emailVerified: !!userData.firebaseUid, // If Firebase UID provided, assume verified through Firebase
-        emailVerificationToken: null,
-        emailVerificationSentAt: userData.firebaseUid ? new Date() : null,
         // Ensure default values are set for profile completeness
         activelySeekingSwaps: userData.activelySeekingSwaps ?? false,
         swapUrgency: userData.swapUrgency ?? "none"
@@ -176,31 +169,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`User created with ID: ${user.id}`);
       
-      if (userData.firebaseUid) {
-        // Firebase user - verification handled by Firebase
-        console.log(`Firebase user registered: ${user.email}`);
+      // Set user session directly without regeneration to avoid data loss
+      req.session.userId = user.id;
+      
+      // Save session explicitly to ensure it's persisted
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error("Session save error:", saveErr);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        // Return user data without password
         const { password, ...userWithoutPassword } = user;
-        res.status(201).json({
-          ...userWithoutPassword,
-          message: "Registration successful. Firebase email verification required.",
-          verificationRequired: true
-        });
-      } else {
-        // Regular registration - generate verification token
-        const verificationToken = crypto.randomBytes(32).toString('hex');
-        await storage.updateVerificationToken(user.id, verificationToken);
-        
-        console.log(`Verification email would be sent to: ${user.email}`);
-        console.log(`Verification token: ${verificationToken}`);
-        console.log(`Verification URL: ${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`);
-        
-        const { password, emailVerificationToken, ...userWithoutSensitiveData } = user;
-        res.status(201).json({
-          ...userWithoutSensitiveData,
-          message: "Registration successful. Please check your email to verify your account.",
-          verificationRequired: true
-        });
-      }
+        console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
+        res.status(201).json(userWithoutPassword);
+      });
     } catch (error: any) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
@@ -256,16 +239,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid email or password" });
       }
       
-      // Check email verification status
-      if (!user.emailVerified) {
-        console.log(`Login blocked: Email not verified for ${loginData.email}`);
-        return res.status(401).json({ 
-          message: "Please verify your email address before logging in",
-          code: "EMAIL_NOT_VERIFIED",
-          email: user.email
-        });
-      }
-      
       console.log(`User authenticated with ID: ${user.id}`);
       
       // Update last login timestamp
@@ -311,156 +284,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
   
-  // Firebase login endpoint - creates backend session for verified Firebase users
-  app.post("/api/auth/firebase-login", async (req, res) => {
-    try {
-      const { firebaseUid, email } = req.body;
-      
-      if (!firebaseUid || !email) {
-        return res.status(400).json({ message: "Firebase UID and email are required" });
-      }
-      
-      // Find user by Firebase UID or email
-      let user = await storage.getUserByFirebaseUid(firebaseUid);
-      
-      if (!user) {
-        // Also try to find by email in case firebaseUid wasn't stored properly
-        user = await storage.getUserByEmail(email);
-        
-        if (user && !user.firebaseUid) {
-          // Update user with Firebase UID if missing
-          await storage.updateUser(user.id, { firebaseUid });
-          user.firebaseUid = firebaseUid;
-        }
-      }
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      // Update last login
-      await storage.updateLastLogin(user.id);
-      
-      // Create session and clear any old session data first
-      req.session.regenerate((regenErr) => {
-        if (regenErr) {
-          console.error("Session regeneration failed:", regenErr);
-          return res.status(500).json({ message: "Failed to create session" });
-        }
-        
-        req.session.userId = user.id;
-        
-        req.session.save((saveErr) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            return res.status(500).json({ message: "Failed to create session" });
-          }
-          
-          console.log(`Firebase user logged in successfully with session ID: ${req.sessionID}, User ID: ${user.id}`);
-          
-          const { password, ...userWithoutPassword } = user;
-          res.json(userWithoutPassword);
-        });
-      });
-    } catch (error) {
-      console.error("Firebase login error:", error);
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
-  
-  // Additional endpoint to clear session conflicts
-  app.post("/api/auth/clear-session", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        console.error("Session destruction error:", err);
-        return res.status(500).json({ message: "Failed to clear session" });
-      }
-      res.json({ message: "Session cleared successfully" });
-    });
-  });
-
-  // Email verification endpoint
-  app.post("/api/auth/verify-email", async (req, res) => {
-    try {
-      const { token } = verifyEmailSchema.parse(req.body);
-      
-      const user = await storage.getUserByVerificationToken(token);
-      if (!user) {
-        return res.status(400).json({ 
-          message: "Invalid or expired verification token" 
-        });
-      }
-      
-      // Check if token is not too old (24 hours)
-      const tokenAge = Date.now() - new Date(user.emailVerificationSentAt!).getTime();
-      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
-      
-      if (tokenAge > maxAge) {
-        return res.status(400).json({ 
-          message: "Verification token has expired. Please request a new one." 
-        });
-      }
-      
-      // Mark email as verified
-      await storage.verifyUserEmail(user.id);
-      
-      console.log(`Email verified for user: ${user.email}`);
-      
-      res.status(200).json({ 
-        message: "Email verified successfully. You can now log in." 
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const validationError = fromZodError(error);
-        return res.status(400).json({ message: validationError.message });
-      }
-      console.error("Email verification error:", error);
-      res.status(500).json({ message: "Failed to verify email" });
-    }
-  });
-  
-  // Resend verification email endpoint
-  app.post("/api/auth/resend-verification", async (req, res) => {
-    try {
-      const { email } = resendVerificationSchema.parse(req.body);
-      
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        return res.status(404).json({ 
-          message: "No account found with this email address" 
-        });
-      }
-      
-      if (user.emailVerified) {
-        return res.status(400).json({ 
-          message: "Email is already verified" 
-        });
-      }
-      
-      // Generate new verification token
-      const verificationToken = crypto.randomBytes(32).toString('hex');
-      
-      // Update user with new token
-      await storage.updateVerificationToken(user.id, verificationToken);
-      
-      // Send verification email (simulate for now)
-      console.log(`Verification email resent to: ${user.email}`);
-      console.log(`New verification token: ${verificationToken}`);
-      console.log(`Verification URL: ${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`);
-      
-      res.status(200).json({ 
-        message: "Verification email sent. Please check your inbox." 
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const validationError = fromZodError(error);
-        return res.status(400).json({ message: validationError.message });
-      }
-      console.error("Resend verification error:", error);
-      res.status(500).json({ message: "Failed to resend verification email" });
-    }
-  });
-
   app.get("/api/auth/user", async (req, res) => {
     try {
       // Enhanced authentication check with detailed logging
