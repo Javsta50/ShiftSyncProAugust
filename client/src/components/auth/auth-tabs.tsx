@@ -5,6 +5,7 @@ import LoginForm from "@/components/auth/login-form";
 import SignupForm from "@/components/auth/signup-form";
 import ForgotPassword from "@/components/auth/forgot-password";
 import EmailVerification from "@/components/auth/email-verification";
+import FirebaseEmailVerification from "@/components/auth/firebase-email-verification";
 import AppPreview from "@/components/app-preview";
 import TermsOfService from "@/components/legal/terms-of-service";
 import PrivacyPolicy from "@/components/legal/privacy-policy";
@@ -13,6 +14,7 @@ export default function AuthTabs() {
   const [activeTab, setActiveTab] = useState<string>("signin");
   const [showForgotPassword, setShowForgotPassword] = useState<boolean>(false);
   const [showEmailVerification, setShowEmailVerification] = useState<boolean>(false);
+  const [showFirebaseVerification, setShowFirebaseVerification] = useState<boolean>(false);
   const [emailToVerify, setEmailToVerify] = useState<string>("");
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showPrivacy, setShowPrivacy] = useState<boolean>(false);
@@ -21,6 +23,7 @@ export default function AuthTabs() {
     setActiveTab(value);
     setShowForgotPassword(false);
     setShowEmailVerification(false);
+    setShowFirebaseVerification(false);
   };
   
   const handleForgotPasswordClick = () => {
@@ -30,11 +33,16 @@ export default function AuthTabs() {
   const handleBackToLogin = () => {
     setShowForgotPassword(false);
     setShowEmailVerification(false);
+    setShowFirebaseVerification(false);
   };
 
   const handleShowEmailVerification = (email: string) => {
     setEmailToVerify(email);
     setShowEmailVerification(true);
+  };
+
+  const handleShowFirebaseVerification = () => {
+    setShowFirebaseVerification(true);
   };
   
   return (
@@ -54,7 +62,9 @@ export default function AuthTabs() {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-200">
-          {showEmailVerification ? (
+          {showFirebaseVerification ? (
+            <FirebaseEmailVerification onBack={handleBackToLogin} />
+          ) : showEmailVerification ? (
             <EmailVerification onBack={handleBackToLogin} emailToVerify={emailToVerify} />
           ) : showForgotPassword ? (
             <ForgotPassword onBackToLogin={handleBackToLogin} />
@@ -66,11 +76,18 @@ export default function AuthTabs() {
               </TabsList>
               
               <TabsContent value="signin">
-                <LoginForm onForgotPasswordClick={handleForgotPasswordClick} onShowEmailVerification={handleShowEmailVerification} />
+                <LoginForm 
+                  onForgotPasswordClick={handleForgotPasswordClick} 
+                  onShowEmailVerification={handleShowEmailVerification}
+                  onShowFirebaseVerification={handleShowFirebaseVerification}
+                />
               </TabsContent>
               
               <TabsContent value="signup">
-                <SignupForm onShowEmailVerification={handleShowEmailVerification} />
+                <SignupForm 
+                  onShowEmailVerification={handleShowEmailVerification}
+                  onShowFirebaseVerification={handleShowFirebaseVerification}
+                />
               </TabsContent>
             </Tabs>
           )}

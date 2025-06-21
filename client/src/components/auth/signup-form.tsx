@@ -7,15 +7,18 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
 
 interface SignupFormProps {
   onShowEmailVerification: (email: string) => void;
+  onShowFirebaseVerification: () => void;
 }
 
-export default function SignupForm({ onShowEmailVerification }: SignupFormProps) {
-  const { register, isLoading } = useAuth();
+export default function SignupForm({ onShowEmailVerification, onShowFirebaseVerification }: SignupFormProps) {
+  const { register: backendRegister, isLoading: backendLoading } = useAuth();
+  const { register: firebaseRegister, isLoading: firebaseLoading } = useFirebaseAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   

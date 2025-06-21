@@ -53,6 +53,11 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async getUserByFirebaseUid(firebaseUid: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.firebaseUid, firebaseUid));
+    return result[0];
+  }
+
   async verifyUserEmail(userId: number): Promise<void> {
     await db.update(users)
       .set({ 

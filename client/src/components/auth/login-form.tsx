@@ -8,16 +8,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { loginSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, Phone, Mail as MailIcon } from "lucide-react";
 
 interface LoginFormProps {
   onForgotPasswordClick: () => void;
   onShowEmailVerification: (email: string) => void;
+  onShowFirebaseVerification: () => void;
 }
 
-export default function LoginForm({ onForgotPasswordClick, onShowEmailVerification }: LoginFormProps) {
-  const { login, isLoading } = useAuth();
+export default function LoginForm({ onForgotPasswordClick, onShowEmailVerification, onShowFirebaseVerification }: LoginFormProps) {
+  const { login: backendLogin, isLoading: backendLoading } = useAuth();
+  const { login: firebaseLogin, isLoading: firebaseLoading } = useFirebaseAuth();
   const [showPassword, setShowPassword] = useState(false);
   
   // Form validation schema
@@ -34,15 +37,18 @@ export default function LoginForm({ onForgotPasswordClick, onShowEmailVerificati
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      await login(values);
+      // Use Firebase authentication for login
+      await firebaseLogin(values);
     } catch (error: any) {
       // Handle email verification error
       if (error.message.includes("verify your email")) {
-        onShowEmailVerification(values.email);
+        onShowFirebaseVerification();
       }
       // Error will be handled by the auth context
     }
   };
+
+  const isLoading = backendLoading || firebaseLoading;
   
   return (
     <Form {...form}>

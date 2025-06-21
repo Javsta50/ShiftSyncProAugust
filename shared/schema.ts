@@ -38,6 +38,7 @@ export const users = pgTable("users", {
   experience: text("experience"),
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
+  firebaseUid: text("firebase_uid").unique(),
   emailVerified: boolean("email_verified").default(false),
   emailVerificationToken: text("email_verification_token"),
   emailVerificationSentAt: timestamp("email_verification_sent_at"),
