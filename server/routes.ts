@@ -341,23 +341,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login
       await storage.updateLastLogin(user.id);
       
-      // Create session
-      req.session.userId = user.id;
-      
-      req.session.save((saveErr) => {
-        if (saveErr) {
-          console.error("Session save error:", saveErr);
+      // Create session and clear any old session data first
+      req.session.regenerate((regenErr) => {
+        if (regenErr) {
+          console.error("Session regeneration failed:", regenErr);
           return res.status(500).json({ message: "Failed to create session" });
         }
         
-        const { password, ...userWithoutPassword } = user;
-        console.log("Firebase user logged in successfully with session ID:", req.session.id);
-        res.status(200).json(userWithoutPassword);
+        req.session.userId = user.id;
+        
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("Session save error:", saveErr);
+            return res.status(500).json({ message: "Failed to create session" });
+          }
+          
+          console.log(`Firebase user logged in successfully with session ID: ${req.sessionID}, User ID: ${user.id}`);
+          
+          const { password, ...userWithoutPassword } = user;
+          res.json(userWithoutPassword);
+        });
       });
     } catch (error) {
       console.error("Firebase login error:", error);
-      res.status(500).json({ message: "Failed to log in" });
+      res.status(500).json({ message: "Internal server error" });
     }
+  });
+  
+  // Additional endpoint to clear session conflicts
+  app.post("/api/auth/clear-session", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error("Session destruction error:", err);
+        return res.status(500).json({ message: "Failed to clear session" });
+      }
+      res.json({ message: "Session cleared successfully" });
+    });
   });
 
   // Email verification endpoint

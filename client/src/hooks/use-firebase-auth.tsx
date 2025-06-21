@@ -181,6 +181,12 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
       
       // Email is verified, try to get user from backend or create if needed
       try {
+        // Clear any existing session conflicts first
+        await fetch('/api/auth/clear-session', {
+          method: 'POST',
+          credentials: 'include'
+        });
+        
         // First try to get existing user
         let response = await fetch('/api/auth/firebase-login', {
           method: 'POST',
