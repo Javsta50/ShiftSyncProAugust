@@ -165,7 +165,7 @@ export default function Header() {
             
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full" size="icon">
+                <Button variant="ghost" className="flex items-center space-x-2 px-3 py-2 h-auto">
                   <div className="relative">
                     <Avatar className="h-8 w-8 bg-primary-700">
                       <AvatarImage src="" alt={user?.firstName} />
@@ -175,6 +175,7 @@ export default function Header() {
                       <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
                     )}
                   </div>
+                  <span className="text-white font-medium text-sm">Profile</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
