@@ -200,9 +200,6 @@ export default function ProfilePage() {
             <div>
               <div className="flex items-center space-x-3 mb-2">
                 <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-                <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-                  Profile
-                </div>
               </div>
               <p className="text-gray-600 text-sm">Manage your personal information and swap preferences</p>
             </div>
