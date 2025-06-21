@@ -20,6 +20,7 @@ interface FirebaseAuthContextType {
   register: (data: InsertUser) => Promise<void>;
   logout: () => Promise<void>;
   resendVerification: () => Promise<void>;
+  clearPendingRegistration: () => void;
   isAuthenticated: boolean;
   isEmailVerified: boolean;
   pendingRegistrationData: InsertUser | null;
@@ -109,6 +110,9 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
         title: "Registration successful",
         description: "Please check your email to verify your account before logging in.",
       });
+      
+      // Clear any existing Firebase auth state to prevent conflicts
+      await signOut(auth);
       
     } catch (error: any) {
       console.error('Registration error:', error);
@@ -370,6 +374,14 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
         register,
         logout,
         resendVerification,
+        clearPendingRegistration: () => {
+          Object.keys(localStorage).forEach(key => {
+            if (key.startsWith('pendingUser_')) {
+              localStorage.removeItem(key);
+            }
+          });
+          setPendingRegistrationData(null);
+        },
         isAuthenticated,
         isEmailVerified,
         pendingRegistrationData
