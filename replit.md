@@ -3,7 +3,25 @@
 ## Overview
 ShiftSyncPro is a shift management and swap application for paramedics. The system allows users to manage their schedules, request shift swaps, and communicate with colleagues.
 
-## Recent Changes (June 19, 2025)
+## Recent Changes (June 21, 2025)
+
+### ✅ REGISTRATION SECURITY ENHANCEMENTS
+**New Features**: Enhanced registration form with strict validation requirements
+**Implementation**: 
+- Email validation: Only accepts @wmas.nhs.uk addresses
+- Paramedic ID validation: Limited to exactly 8 numeric digits
+- Input filtering: Paramedic ID field automatically removes non-numeric characters
+- Security: Email placeholder text removed to prevent unauthorized format disclosure
+- Both frontend and backend validation ensures data integrity
+
+**Result**: Registration now enforces NHS email requirements and proper ID formatting:
+- ✅ Email validation with @wmas.nhs.uk requirement
+- ✅ Paramedic ID restricted to 8 numbers only
+- ✅ Real-time input validation and filtering
+- ✅ Error messages guide users without revealing format to unauthorized users
+- ✅ Server-side validation prevents bypass attempts
+
+## Previous Changes (June 19, 2025)
 
 ### ✅ SHIFT TIME COPYING BUG RESOLVED
 **Issue**: When converting shifts to "Seeking Coverage", times weren't consistently copying from the original shift

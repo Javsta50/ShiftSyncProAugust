@@ -138,7 +138,7 @@ export default function SignupForm() {
                     <Mail className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input 
-                    placeholder="firstname.lastname@wmas.nhs.uk" 
+                    placeholder="Enter your email address" 
                     className="pl-10" 
                     type="email"
                     autoComplete="email"
