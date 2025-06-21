@@ -5,10 +5,14 @@ import LoginForm from "@/components/auth/login-form";
 import SignupForm from "@/components/auth/signup-form";
 import ForgotPassword from "@/components/auth/forgot-password";
 import AppPreview from "@/components/app-preview";
+import TermsOfService from "@/components/legal/terms-of-service";
+import PrivacyPolicy from "@/components/legal/privacy-policy";
 
 export default function AuthTabs() {
   const [activeTab, setActiveTab] = useState<string>("signin");
   const [showForgotPassword, setShowForgotPassword] = useState<boolean>(false);
+  const [showTerms, setShowTerms] = useState<boolean>(false);
+  const [showPrivacy, setShowPrivacy] = useState<boolean>(false);
   
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -63,13 +67,19 @@ export default function AuthTabs() {
         <div className="mt-6 text-center text-sm text-gray-600">
           <p>
             By signing up, you agree to our{' '}
-            <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
+            <button 
+              onClick={() => setShowTerms(true)}
+              className="font-medium text-primary-600 hover:text-primary-500 underline"
+            >
               Terms
-            </a>{' '}
+            </button>{' '}
             and{' '}
-            <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
+            <button 
+              onClick={() => setShowPrivacy(true)}
+              className="font-medium text-primary-600 hover:text-primary-500 underline"
+            >
               Privacy Policy
-            </a>
+            </button>
             .
           </p>
         </div>
@@ -79,6 +89,10 @@ export default function AuthTabs() {
       <div className="fixed bottom-6 right-6 z-10 md:block hidden">
         <AppPreview />
       </div>
+
+      {/* Legal Documents Modals */}
+      <TermsOfService open={showTerms} onOpenChange={setShowTerms} />
+      <PrivacyPolicy open={showPrivacy} onOpenChange={setShowPrivacy} />
     </div>
   );
 }
