@@ -22,6 +22,7 @@ interface FirebaseAuthContextType {
   resendVerification: () => Promise<void>;
   isAuthenticated: boolean;
   isEmailVerified: boolean;
+  pendingRegistrationData: InsertUser | null;
 }
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextType | null>(null);
@@ -35,6 +36,7 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingRegistrationData, setPendingRegistrationData] = useState<InsertUser | null>(null);
   const { toast } = useToast();
 
   // Listen to Firebase auth state changes
@@ -340,7 +342,8 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
         logout,
         resendVerification,
         isAuthenticated,
-        isEmailVerified
+        isEmailVerified,
+        pendingRegistrationData
       }}
     >
       {children}

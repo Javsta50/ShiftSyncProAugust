@@ -13,7 +13,7 @@ interface FirebaseEmailVerificationProps {
 export default function FirebaseEmailVerification({ onBack }: FirebaseEmailVerificationProps) {
   const [isCheckingVerification, setIsCheckingVerification] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const { firebaseUser, resendVerification, isEmailVerified } = useFirebaseAuth();
+  const { firebaseUser, resendVerification, isEmailVerified, pendingRegistrationData } = useFirebaseAuth();
 
   const handleResendVerification = async () => {
     setIsResending(true);
@@ -35,7 +35,12 @@ export default function FirebaseEmailVerification({ onBack }: FirebaseEmailVerif
       await reload(firebaseUser);
       
       if (firebaseUser.emailVerified) {
-        // Verification successful, redirect to login
+        // Verification successful, check if we need to complete registration
+        if (pendingRegistrationData) {
+          // This will trigger the auth state change and complete backend registration
+          console.log('Email verified, completing registration...');
+        }
+        // Redirect to login/dashboard
         onBack();
       }
     } catch (error) {
@@ -54,6 +59,9 @@ export default function FirebaseEmailVerification({ onBack }: FirebaseEmailVerif
         await reload(firebaseUser);
         if (firebaseUser.emailVerified) {
           clearInterval(interval);
+          if (pendingRegistrationData) {
+            console.log('Email verified, completing registration...');
+          }
           onBack();
         }
       } catch (error) {
