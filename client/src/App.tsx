@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Auth from "@/pages/auth";
+import VerifyEmail from "@/pages/verify-email";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
 import CalendarDemo from "@/pages/calendar-demo"; // Import the demo page
@@ -48,6 +49,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Auth} />
+      <Route path="/verify-email" component={VerifyEmail} />
       <Route path="/calendar-demo" component={CalendarDemo} />
       <ProtectedRoute path="/dashboard" component={Dashboard} />
       <ProtectedRoute path="/calendar" component={Calendar} />
@@ -65,7 +67,7 @@ function App() {
   const isMobile = useIsMobile();
   
   // Check if current location is auth page or our special demo page
-  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo";
+  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/verify-email" || location === "/calendar-demo";
   
   return (
     <QueryClientProvider client={queryClient}>

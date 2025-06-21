@@ -154,6 +154,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           description: "Please check your email to verify your account before logging in.",
         });
         // Stay on auth page to allow login after verification
+        // Return the data so the form can handle showing verification screen
+        return userData;
       } else {
         setIsAuthenticated(true);
         await refetchUser();
@@ -232,7 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
   
   const register = async (data: InsertUser) => {
-    await registerMutation.mutateAsync(data);
+    return await registerMutation.mutateAsync(data);
   };
   
   // Email verification mutation
