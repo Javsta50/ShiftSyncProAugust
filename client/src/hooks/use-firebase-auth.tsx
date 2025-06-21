@@ -105,33 +105,6 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
       setPendingRegistrationData(data);
       console.log('Firebase user created, email verification required before backend registration');
       
-      // Create user in backend (but don't authenticate yet)
-      try {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...data,
-            firebaseUid: firebaseUser.uid
-          }),
-          credentials: 'include'
-        });
-        
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || 'Failed to create user profile');
-        }
-        
-        console.log('User profile created in backend');
-      } catch (backendError) {
-        console.error('Backend registration error:', backendError);
-        // Delete Firebase user if backend creation fails
-        await firebaseUser.delete();
-        throw backendError;
-      }
-      
       toast({
         title: "Registration successful",
         description: "Please check your email to verify your account before logging in.",
