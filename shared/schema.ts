@@ -98,8 +98,20 @@ export const sessions = pgTable("sessions", {
   expire: timestamp("expire", { mode: 'date' }).notNull(),
 });
 
-// Create insert schemas
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
+// Create insert schemas with custom validation
+export const insertUserSchema = createInsertSchema(users)
+  .omit({ id: true, createdAt: true })
+  .extend({
+    email: z.string()
+      .email("Invalid email address")
+      .refine((email) => email.endsWith("@wmas.nhs.uk"), {
+        message: "Please sign up with your NHS email"
+      }),
+    paramedicId: z.string()
+      .regex(/^\d{8}$/, "Paramedic ID must be exactly 8 numbers")
+      .min(8, "Paramedic ID must be 8 numbers")
+      .max(8, "Paramedic ID must be 8 numbers")
+  });
 
 // Create shift schema with custom date parsing
 export const insertShiftSchema = createInsertSchema(shifts)

@@ -138,7 +138,7 @@ export default function SignupForm() {
                     <Mail className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input 
-                    placeholder="you@example.com" 
+                    placeholder="firstname.lastname@wmas.nhs.uk" 
                     className="pl-10" 
                     type="email"
                     autoComplete="email"
@@ -152,6 +152,12 @@ export default function SignupForm() {
                 </div>
               </FormControl>
               <FormMessage />
+              {/* Show helper text for email requirement */}
+              {field.value && !field.value.endsWith("@wmas.nhs.uk") && (
+                <p className="text-sm text-red-600 mt-1">
+                  Please sign up with your NHS email
+                </p>
+              )}
             </FormItem>
           )}
         />
@@ -168,9 +174,15 @@ export default function SignupForm() {
                     <IdCard className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input 
-                    placeholder="Your paramedic identification number" 
+                    placeholder="12345678" 
                     className="pl-10"
-                    {...field} 
+                    maxLength={8}
+                    {...field}
+                    onChange={(e) => {
+                      // Only allow numbers and limit to 8 characters
+                      const value = e.target.value.replace(/\D/g, '').slice(0, 8);
+                      field.onChange(value);
+                    }}
                   />
                 </div>
               </FormControl>
