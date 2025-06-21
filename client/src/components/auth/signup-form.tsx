@@ -7,13 +7,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
+import EmailVerification from "./email-verification";
 
 export default function SignupForm() {
   const { register, isLoading } = useAuth();
+  const { registerWithFirebase } = useFirebaseAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showEmailVerification, setShowEmailVerification] = useState(false);
   
   // Extended schema with password confirmation and required fields
   const formSchema = insertUserSchema.extend({
@@ -66,16 +70,26 @@ export default function SignupForm() {
       // Clear any previous server errors
       form.clearErrors();
       
-      // Remove confirmPassword and add hub assignment
-      const { confirmPassword, ...userData } = values;
+      // First, register with Firebase and send verification email
+      const firebaseResult = await registerWithFirebase(values.email, values.password);
       
-      // Auto-assign hub based on paramedic base
+      if (!firebaseResult.success) {
+        throw new Error(firebaseResult.error);
+      }
+      
+      if (firebaseResult.requiresVerification) {
+        // Show email verification screen instead of proceeding to database registration
+        setShowEmailVerification(true);
+        return;
+      }
+      
+      // If email is already verified (unlikely on first registration), proceed with database registration
+      const { confirmPassword, ...userData } = values;
       const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
       
-      // Add default values for profile completeness
       const completeUserData = {
         ...userData,
-        hub: hubAssignment as any, // Type assertion to handle enum compatibility
+        hub: hubAssignment as any,
         activelySeekingSwaps: false,
         swapUrgency: "none" as const,
       };
@@ -93,6 +107,31 @@ export default function SignupForm() {
     }
   };
   
+  const handleVerificationComplete = async () => {
+    try {
+      // After email verification, complete the database registration
+      const values = form.getValues();
+      const { confirmPassword, ...userData } = values;
+      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
+      
+      const completeUserData = {
+        ...userData,
+        hub: hubAssignment as any,
+        activelySeekingSwaps: false,
+        swapUrgency: "none" as const,
+      };
+      
+      await register(completeUserData);
+      setShowEmailVerification(false);
+    } catch (error: any) {
+      console.error("Database registration error:", error);
+    }
+  };
+
+  if (showEmailVerification) {
+    return <EmailVerification onVerificationComplete={handleVerificationComplete} />;
+  }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
