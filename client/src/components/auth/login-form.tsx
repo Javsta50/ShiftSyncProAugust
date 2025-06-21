@@ -8,11 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { loginSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, Phone, Mail as MailIcon } from "lucide-react";
-import EmailVerification from "./email-verification";
-import { useToast } from "@/hooks/use-toast";
 
 interface LoginFormProps {
   onForgotPasswordClick: () => void;
@@ -20,10 +17,7 @@ interface LoginFormProps {
 
 export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   const { login, isLoading } = useAuth();
-  const { loginWithFirebase, checkEmailVerification } = useFirebaseAuth();
-  const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
-  const [showEmailVerification, setShowEmailVerification] = useState(false);
   
   // Form validation schema
   const formSchema = loginSchema;
@@ -38,59 +32,8 @@ export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   });
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      // First, authenticate with Firebase
-      const firebaseResult = await loginWithFirebase(values.email, values.password);
-      
-      if (!firebaseResult.success) {
-        throw new Error(firebaseResult.error);
-      }
-      
-      if (firebaseResult.requiresVerification) {
-        // Show email verification screen if email is not verified
-        setShowEmailVerification(true);
-        return;
-      }
-      
-      // If Firebase authentication successful and email verified, proceed with app login
-      await login(values);
-    } catch (error: any) {
-      // Let the useAuth login mutation handle the error display
-      await login(values);
-    }
+    await login(values);
   };
-
-  const handleVerificationComplete = async () => {
-    try {
-      // First verify that Firebase email is actually verified
-      const isActuallyVerified = await checkEmailVerification();
-      
-      if (!isActuallyVerified) {
-        toast({
-          variant: "destructive",
-          title: "Email not verified",
-          description: "Please verify your email before proceeding.",
-        });
-        return;
-      }
-      
-      // After email verification, proceed with app login
-      const values = form.getValues();
-      await login(values);
-      setShowEmailVerification(false);
-    } catch (error: any) {
-      console.error("Login verification error:", error);
-      toast({
-        variant: "destructive",
-        title: "Login failed",
-        description: "Please try again or contact support.",
-      });
-    }
-  };
-
-  if (showEmailVerification) {
-    return <EmailVerification onVerificationComplete={handleVerificationComplete} />;
-  }
   
   return (
     <Form {...form}>

@@ -7,19 +7,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
-import EmailVerification from "./email-verification";
+import AccountSetup from "./account-setup";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SignupForm() {
   const { register, isLoading } = useAuth();
-  const { registerWithFirebase, checkEmailVerification } = useFirebaseAuth();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showEmailVerification, setShowEmailVerification] = useState(false);
+  const [showAccountSetup, setShowAccountSetup] = useState(false);
   
   // Extended schema with password confirmation and required fields
   const formSchema = insertUserSchema.extend({
@@ -72,31 +70,8 @@ export default function SignupForm() {
       // Clear any previous server errors
       form.clearErrors();
       
-      // First, register with Firebase and send verification email
-      const firebaseResult = await registerWithFirebase(values.email, values.password);
-      
-      if (!firebaseResult.success) {
-        throw new Error(firebaseResult.error);
-      }
-      
-      if (firebaseResult.requiresVerification) {
-        // Show email verification screen instead of proceeding to database registration
-        setShowEmailVerification(true);
-        return;
-      }
-      
-      // If email is already verified (unlikely on first registration), proceed with database registration
-      const { confirmPassword, ...userData } = values;
-      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
-      
-      const completeUserData = {
-        ...userData,
-        hub: hubAssignment as any,
-        activelySeekingSwaps: false,
-        swapUrgency: "none" as const,
-      };
-      
-      await register(completeUserData);
+      // Show account setup screen first
+      setShowAccountSetup(true);
     } catch (error: any) {
       // Handle field-specific errors from server
       if (error.field) {
@@ -109,21 +84,9 @@ export default function SignupForm() {
     }
   };
   
-  const handleVerificationComplete = async () => {
+  const handleSetupComplete = async () => {
     try {
-      // First verify that Firebase email is actually verified
-      const isActuallyVerified = await checkEmailVerification();
-      
-      if (!isActuallyVerified) {
-        toast({
-          variant: "destructive",
-          title: "Email not verified",
-          description: "Please verify your email before proceeding.",
-        });
-        return;
-      }
-      
-      // After email verification, complete the database registration
+      // Complete the database registration after setup screen
       const values = form.getValues();
       const { confirmPassword, ...userData } = values;
       const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
@@ -136,7 +99,7 @@ export default function SignupForm() {
       };
       
       await register(completeUserData);
-      setShowEmailVerification(false);
+      setShowAccountSetup(false);
     } catch (error: any) {
       console.error("Database registration error:", error);
       toast({
@@ -144,11 +107,12 @@ export default function SignupForm() {
         title: "Registration failed",
         description: "Please try again or contact support.",
       });
+      setShowAccountSetup(false);
     }
   };
 
-  if (showEmailVerification) {
-    return <EmailVerification onVerificationComplete={handleVerificationComplete} />;
+  if (showAccountSetup) {
+    return <AccountSetup onSetupComplete={handleSetupComplete} />;
   }
 
   return (

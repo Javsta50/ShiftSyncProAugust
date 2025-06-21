@@ -14,10 +14,8 @@ import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
 import MobileNavigation from "@/components/layout/mobile-navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { FirebaseAuthProvider, useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import EmailVerification from "@/components/auth/email-verification";
 
 function ProtectedRoute({ component: Component, path }: { component: React.ComponentType, path: string }) {
   return (
@@ -25,19 +23,13 @@ function ProtectedRoute({ component: Component, path }: { component: React.Compo
       path={path}
       component={() => {
         const { isAuthenticated, isLoading } = useAuth();
-        const { firebaseUser, isFirebaseLoading } = useFirebaseAuth();
         
-        if (isLoading || isFirebaseLoading) {
+        if (isLoading) {
           return (
             <div className="flex items-center justify-center h-screen">
               <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
             </div>
           );
-        }
-        
-        // Check Firebase authentication and email verification
-        if (firebaseUser && !firebaseUser.emailVerified) {
-          return <EmailVerification onVerificationComplete={() => window.location.reload()} />;
         }
         
         if (!isAuthenticated) {
@@ -78,18 +70,16 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <FirebaseAuthProvider>
-          <TooltipProvider>
-            <div className="min-h-screen flex flex-col">
-              {!isAuthPage && <Header />}
-              <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
-                <Router />
-              </main>
-              {!isAuthPage && isMobile && <MobileNavigation />}
-              <Toaster />
-            </div>
-          </TooltipProvider>
-        </FirebaseAuthProvider>
+        <TooltipProvider>
+          <div className="min-h-screen flex flex-col">
+            {!isAuthPage && <Header />}
+            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
+              <Router />
+            </main>
+            {!isAuthPage && isMobile && <MobileNavigation />}
+            <Toaster />
+          </div>
+        </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
