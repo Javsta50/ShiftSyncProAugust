@@ -87,7 +87,11 @@ export default function SignupForm({ onShowEmailVerification, onShowFirebaseVeri
         swapUrgency: "none" as const,
       };
       
-      await register(completeUserData);
+      // Use Firebase authentication for registration
+      await firebaseRegister(completeUserData);
+      
+      // Show Firebase verification screen
+      onShowFirebaseVerification();
     } catch (error: any) {
       // Handle field-specific errors from server
       if (error.field) {
@@ -99,6 +103,8 @@ export default function SignupForm({ onShowEmailVerification, onShowFirebaseVeri
       // Error toast is handled by the mutation's onError callback
     }
   };
+
+  const isLoading = backendLoading || firebaseLoading;
   
   return (
     <Form {...form}>

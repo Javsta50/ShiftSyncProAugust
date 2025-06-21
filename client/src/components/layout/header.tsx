@@ -11,12 +11,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Lightbulb, Calendar, MessageSquare, User, Settings, LogOut, RefreshCw, Home, Bell } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { useMessageCount } from "@/hooks/use-message-count";
 import { Badge } from "@/components/ui/badge";
 
 export default function Header() {
-  const { user, logout } = useAuth();
+  const { user: backendUser } = useAuth();
+  const { user: firebaseUser, logout } = useFirebaseAuth();
   const [location] = useLocation();
   const unreadCount = useMessageCount();
   

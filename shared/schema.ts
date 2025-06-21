@@ -114,7 +114,8 @@ export const insertUserSchema = createInsertSchema(users)
     paramedicId: z.string()
       .regex(/^\d{8}$/, "Paramedic ID must be exactly 8 numbers")
       .min(8, "Paramedic ID must be 8 numbers")
-      .max(8, "Paramedic ID must be 8 numbers")
+      .max(8, "Paramedic ID must be 8 numbers"),
+    firebaseUid: z.string().optional()
   });
 
 // Create shift schema with custom date parsing
