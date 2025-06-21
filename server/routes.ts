@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { WebSocketServer, WebSocket } from "ws";
 import bcrypt from "bcrypt";
 import { pool } from "./db";
+import crypto from "crypto";
 import { 
   loginSchema, 
   insertUserSchema, 
@@ -11,6 +12,8 @@ import {
   insertAvailabilitySchema,
   insertSwapRequestSchema,
   insertMessageSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
   User
 } from "@shared/schema";
 import { upload } from "./middlewares/upload";
@@ -157,11 +160,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(userData.password, salt);
       
-      // Create user with hashed password and complete profile data
+      // Generate email verification token
+      const verificationToken = crypto.randomBytes(32).toString('hex');
+      
+      // Create user with hashed password and verification token
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword,
         username: userData.email, // Using email as username
+        emailVerified: false,
+        emailVerificationToken: verificationToken,
+        emailVerificationSentAt: new Date(),
         // Ensure default values are set for profile completeness
         activelySeekingSwaps: userData.activelySeekingSwaps ?? false,
         swapUrgency: userData.swapUrgency ?? "none"
@@ -169,20 +178,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`User created with ID: ${user.id}`);
       
-      // Set user session directly without regeneration to avoid data loss
-      req.session.userId = user.id;
+      // Send verification email (simulate email sending for now)
+      console.log(`Verification email would be sent to: ${user.email}`);
+      console.log(`Verification token: ${verificationToken}`);
+      console.log(`Verification URL: ${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`);
       
-      // Save session explicitly to ensure it's persisted
-      req.session.save((saveErr) => {
-        if (saveErr) {
-          console.error("Session save error:", saveErr);
-          return res.status(500).json({ message: "Failed to create session" });
-        }
-        
-        // Return user data without password
-        const { password, ...userWithoutPassword } = user;
-        console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
-        res.status(201).json(userWithoutPassword);
+      // Don't set session for unverified users
+      // Instead, return success with verification required flag
+      const { password, emailVerificationToken, ...userWithoutSensitiveData } = user;
+      
+      res.status(201).json({
+        ...userWithoutSensitiveData,
+        message: "Registration successful. Please check your email to verify your account.",
+        verificationRequired: true
       });
     } catch (error: any) {
       if (error instanceof ZodError) {
@@ -239,6 +247,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid email or password" });
       }
       
+      // Check email verification status
+      if (!user.emailVerified) {
+        console.log(`Login blocked: Email not verified for ${loginData.email}`);
+        return res.status(401).json({ 
+          message: "Please verify your email address before logging in",
+          code: "EMAIL_NOT_VERIFIED",
+          email: user.email
+        });
+      }
+      
       console.log(`User authenticated with ID: ${user.id}`);
       
       // Update last login timestamp
@@ -284,6 +302,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
   
+  // Email verification endpoint
+  app.post("/api/auth/verify-email", async (req, res) => {
+    try {
+      const { token } = verifyEmailSchema.parse(req.body);
+      
+      const user = await storage.getUserByVerificationToken(token);
+      if (!user) {
+        return res.status(400).json({ 
+          message: "Invalid or expired verification token" 
+        });
+      }
+      
+      // Check if token is not too old (24 hours)
+      const tokenAge = Date.now() - new Date(user.emailVerificationSentAt!).getTime();
+      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+      
+      if (tokenAge > maxAge) {
+        return res.status(400).json({ 
+          message: "Verification token has expired. Please request a new one." 
+        });
+      }
+      
+      // Mark email as verified
+      await storage.verifyUserEmail(user.id);
+      
+      console.log(`Email verified for user: ${user.email}`);
+      
+      res.status(200).json({ 
+        message: "Email verified successfully. You can now log in." 
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Failed to verify email" });
+    }
+  });
+  
+  // Resend verification email endpoint
+  app.post("/api/auth/resend-verification", async (req, res) => {
+    try {
+      const { email } = resendVerificationSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ 
+          message: "No account found with this email address" 
+        });
+      }
+      
+      if (user.emailVerified) {
+        return res.status(400).json({ 
+          message: "Email is already verified" 
+        });
+      }
+      
+      // Generate new verification token
+      const verificationToken = crypto.randomBytes(32).toString('hex');
+      
+      // Update user with new token
+      await storage.updateVerificationToken(user.id, verificationToken);
+      
+      // Send verification email (simulate for now)
+      console.log(`Verification email resent to: ${user.email}`);
+      console.log(`New verification token: ${verificationToken}`);
+      console.log(`Verification URL: ${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`);
+      
+      res.status(200).json({ 
+        message: "Verification email sent. Please check your inbox." 
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      console.error("Resend verification error:", error);
+      res.status(500).json({ message: "Failed to resend verification email" });
+    }
+  });
+
   app.get("/api/auth/user", async (req, res) => {
     try {
       // Enhanced authentication check with detailed logging

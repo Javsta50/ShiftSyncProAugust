@@ -38,6 +38,9 @@ export const users = pgTable("users", {
   experience: text("experience"),
   activelySeekingSwaps: boolean("actively_seeking_swaps").default(false),
   swapUrgency: swapUrgencyEnum("swap_urgency").default("none"),
+  emailVerified: boolean("email_verified").default(false),
+  emailVerificationToken: text("email_verification_token"),
+  emailVerificationSentAt: timestamp("email_verification_sent_at"),
   createdAt: timestamp("created_at").defaultNow(),
   lastLoginAt: timestamp("last_login_at"),
 });
@@ -145,6 +148,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// Email verification schemas
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().email("Invalid email address"),
+});
+
 // Hub selection schema
 export const hubSelectionSchema = z.object({
   hub: z.enum([
@@ -175,3 +187,5 @@ export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Login = z.infer<typeof loginSchema>;
 export type HubSelection = z.infer<typeof hubSelectionSchema>;
+export type VerifyEmail = z.infer<typeof verifyEmailSchema>;
+export type ResendVerification = z.infer<typeof resendVerificationSchema>;
