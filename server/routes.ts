@@ -322,8 +322,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Find user by Firebase UID or email
       let user = await storage.getUserByFirebaseUid(firebaseUid);
+      
       if (!user) {
+        // Also try to find by email in case firebaseUid wasn't stored properly
         user = await storage.getUserByEmail(email);
+        
+        if (user && !user.firebaseUid) {
+          // Update user with Firebase UID if missing
+          await storage.updateUser(user.id, { firebaseUid });
+          user.firebaseUid = firebaseUid;
+        }
       }
       
       if (!user) {

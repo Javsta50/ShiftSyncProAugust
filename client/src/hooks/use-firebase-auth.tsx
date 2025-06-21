@@ -175,9 +175,10 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error('Please verify your email address before logging in');
       }
       
-      // Email is verified, create backend session
+      // Email is verified, try to get user from backend or create if needed
       try {
-        const response = await fetch('/api/auth/firebase-login', {
+        // First try to get existing user
+        let response = await fetch('/api/auth/firebase-login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -189,11 +190,50 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
           credentials: 'include'
         });
         
-        if (!response.ok) {
+        let backendUser;
+        
+        if (response.status === 404) {
+          // User doesn't exist in backend, need to complete registration
+          console.log('User not found in backend, completing registration...');
+          
+          // Get user data from localStorage (stored during registration)
+          const pendingUserData = localStorage.getItem(`pendingUser_${firebaseUser.uid}`);
+          if (!pendingUserData) {
+            throw new Error('Registration data not found. Please register again.');
+          }
+          
+          const userData = JSON.parse(pendingUserData);
+          
+          // Create user in backend now that email is verified
+          response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...userData,
+              firebaseUid: firebaseUser.uid,
+              username: userData.email
+            }),
+            credentials: 'include'
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to complete registration');
+          }
+          
+          backendUser = await response.json();
+          
+          // Clear pending registration data
+          localStorage.removeItem(`pendingUser_${firebaseUser.uid}`);
+          console.log('Backend registration completed for verified user');
+        } else if (!response.ok) {
           throw new Error('Failed to create backend session');
+        } else {
+          backendUser = await response.json();
         }
         
-        const backendUser = await response.json();
         setUser(backendUser);
         
         toast({
@@ -275,6 +315,17 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       if (!firebaseUser) {
         throw new Error('No user logged in');
+      }
+      
+      // Reload user first to ensure we have the latest state
+      await reload(firebaseUser);
+      
+      if (firebaseUser.emailVerified) {
+        toast({
+          title: "Email already verified",
+          description: "Your email is already verified. You can now sign in.",
+        });
+        return;
       }
       
       await sendEmailVerification(firebaseUser);
