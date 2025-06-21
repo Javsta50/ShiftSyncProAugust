@@ -100,6 +100,11 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
       await sendEmailVerification(firebaseUser);
       console.log('Verification email sent successfully');
       
+      // Store user data temporarily for after verification
+      localStorage.setItem(`pendingUser_${firebaseUser.uid}`, JSON.stringify(data));
+      setPendingRegistrationData(data);
+      console.log('Firebase user created, email verification required before backend registration');
+      
       // Create user in backend (but don't authenticate yet)
       try {
         const response = await fetch('/api/auth/register', {
