@@ -190,27 +190,81 @@ export default function ProfilePage() {
 
   return (
     <div className="container py-8 max-w-2xl mx-auto">
-      <div className="flex items-center mb-6">
-        <Button variant="ghost" size="icon" className="mr-2">
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <h1 className="text-2xl font-bold text-center flex-1 pr-8">My Profile</h1>
+      {/* Enhanced Profile Header */}
+      <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6 mb-8 border border-purple-100">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-4">
+            <div className="bg-purple-600 text-white rounded-full p-3">
+              <User className="h-8 w-8" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
+              <p className="text-gray-600 text-sm">Manage your personal information and swap preferences</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-full p-2 shadow-sm">
+            <div className="text-xs font-medium text-purple-600 px-3 py-1 bg-purple-50 rounded-full">
+              Profile Settings
+            </div>
+          </div>
+        </div>
+        
+        {/* Quick Profile Summary */}
+        <div className="bg-white rounded-lg p-4 shadow-sm border">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
+                <User className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-900">
+                  {user?.firstName} {user?.lastName}
+                </span>
+              </div>
+              <div className="text-gray-300">•</div>
+              <div className="flex items-center space-x-2">
+                <MapPin className="h-4 w-4 text-gray-500" />
+                <span className="text-gray-600">{user?.paramedicBase || "No base set"}</span>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className={`w-3 h-3 rounded-full ${
+                user?.swapUrgency === 'urgent' ? 'bg-green-500' : 
+                user?.swapUrgency === 'not_available' ? 'bg-red-500' : 
+                'bg-gray-400'
+              }`}></div>
+              <span className="text-sm text-gray-600">
+                {user?.swapUrgency === 'urgent' ? 'Available for Swaps' : 
+                 user?.swapUrgency === 'not_available' ? 'Not Available' : 
+                 'Swap Status Not Set'}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div className="space-y-6">
             {/* Personal Information Card */}
-            <Card>
-              <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-xl">Personal</CardTitle>
+            <Card className="border-l-4 border-l-purple-500 shadow-md">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between bg-purple-50/50">
+                <div className="flex items-center space-x-3">
+                  <div className="bg-purple-100 p-2 rounded-lg">
+                    <User className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl text-gray-900">Personal Information</CardTitle>
+                    <p className="text-sm text-gray-600 mt-1">Your basic profile details</p>
+                  </div>
+                </div>
                 <Button 
                   type="button" 
-                  size="icon" 
-                  variant="ghost" 
+                  size="sm" 
+                  variant={isEditingPersonal ? "default" : "outline"}
                   onClick={() => setIsEditingPersonal(!isEditingPersonal)}
+                  className="flex items-center space-x-2"
                 >
-                  <Pencil className="h-5 w-5 text-purple-500" />
+                  <Pencil className="h-4 w-4" />
+                  <span>{isEditingPersonal ? "Cancel" : "Edit"}</span>
                 </Button>
               </CardHeader>
               <CardContent>
@@ -466,12 +520,17 @@ export default function ProfilePage() {
             )}
 
             {/* Guide Section */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-xl flex items-center">
-                  <Lightbulb className="h-5 w-5 mr-2 text-blue-500" />
-                  Guide
-                </CardTitle>
+            <Card className="border-l-4 border-l-amber-500 shadow-md">
+              <CardHeader className="pb-3 bg-amber-50/50">
+                <div className="flex items-center space-x-3">
+                  <div className="bg-amber-100 p-2 rounded-lg">
+                    <Lightbulb className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl text-gray-900">Profile Setup Guide</CardTitle>
+                    <p className="text-sm text-gray-600 mt-1">How to configure your profile for best results</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
@@ -526,9 +585,17 @@ export default function ProfilePage() {
             </Card>
 
             {/* Delete Account Section */}
-            <Card className="border-red-200">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-xl text-red-600">Danger Zone</CardTitle>
+            <Card className="border-l-4 border-l-red-500 shadow-md border-red-200">
+              <CardHeader className="pb-3 bg-red-50/50">
+                <div className="flex items-center space-x-3">
+                  <div className="bg-red-100 p-2 rounded-lg">
+                    <Trash2 className="h-5 w-5 text-red-600" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl text-gray-900">Danger Zone</CardTitle>
+                    <p className="text-sm text-gray-600 mt-1">Permanently delete your profile and account</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
@@ -585,6 +652,16 @@ export default function ProfilePage() {
           </div>
         </form>
       </Form>
+      
+      {/* Profile Footer */}
+      <div className="mt-8 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-100">
+        <div className="flex items-center justify-center space-x-3 text-sm text-gray-600">
+          <User className="h-4 w-4 text-purple-600" />
+          <span>You are viewing your personal profile settings</span>
+          <div className="text-gray-300">•</div>
+          <span>Last updated: {user?.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'Not set'}</span>
+        </div>
+      </div>
     </div>
   );
 }
