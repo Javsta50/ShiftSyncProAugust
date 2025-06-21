@@ -34,8 +34,13 @@ export const FirebaseAuthProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
 
   useEffect(() => {
+    console.log('Setting up Firebase auth listener...');
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      console.log('Firebase auth state changed:', user ? 'User logged in' : 'User logged out');
       setFirebaseUser(user);
+      setIsFirebaseLoading(false);
+    }, (error) => {
+      console.error('Firebase auth error:', error);
       setIsFirebaseLoading(false);
     });
 
