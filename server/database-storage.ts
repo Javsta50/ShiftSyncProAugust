@@ -47,6 +47,30 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select().from(users).where(eq(users.paramedicId, paramedicId));
     return result[0];
   }
+
+  async getUserByVerificationToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.emailVerificationToken, token));
+    return result[0];
+  }
+
+  async verifyUserEmail(userId: number): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerified: true, 
+        emailVerificationToken: null,
+        emailVerificationSentAt: null
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateVerificationToken(userId: number, token: string): Promise<void> {
+    await db.update(users)
+      .set({ 
+        emailVerificationToken: token,
+        emailVerificationSentAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
   
   // Fetch users by hub, excluding the current user
   async getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]> {

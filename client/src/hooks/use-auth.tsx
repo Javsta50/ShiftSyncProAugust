@@ -11,6 +11,8 @@ interface AuthContextType {
   login: (data: Login) => Promise<void>;
   register: (data: InsertUser) => Promise<void>;
   logout: () => Promise<void>;
+  verifyEmail: (token: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -144,13 +146,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: async (userData) => {
       console.log("Registration successful:", userData);
-      setIsAuthenticated(true);
-      await refetchUser();
-      navigate('/dashboard');
-      toast({
-        title: "Registration successful",
-        description: "Welcome to ShiftSync!",
-      });
+      
+      // Don't set authenticated or navigate if verification is required
+      if (userData.verificationRequired) {
+        toast({
+          title: "Registration successful",
+          description: "Please check your email to verify your account before logging in.",
+        });
+        // Stay on auth page to allow login after verification
+      } else {
+        setIsAuthenticated(true);
+        await refetchUser();
+        navigate('/dashboard');
+        toast({
+          title: "Registration successful",
+          description: "Welcome to ShiftSync!",
+        });
+      }
     },
     onError: (error: any) => {
       console.error("Registration error:", error);
@@ -223,18 +235,94 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await registerMutation.mutateAsync(data);
   };
   
+  // Email verification mutation
+  const verifyEmailMutation = useMutation({
+    mutationFn: async (token: string) => {
+      const res = await fetch('/api/auth/verify-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ token }),
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
+        throw new Error(errorData.message || `Server error: ${res.status}`);
+      }
+      
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Email verified",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Verification failed",
+        description: error.message,
+      });
+    }
+  });
+
+  // Resend verification mutation
+  const resendVerificationMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const res = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
+        throw new Error(errorData.message || `Server error: ${res.status}`);
+      }
+      
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Verification email sent",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Failed to send verification email",
+        description: error.message,
+      });
+    }
+  });
+
   const logout = async () => {
     await logoutMutation.mutateAsync();
+  };
+
+  const verifyEmail = async (token: string) => {
+    await verifyEmailMutation.mutateAsync(token);
+  };
+
+  const resendVerification = async (email: string) => {
+    await resendVerificationMutation.mutateAsync(email);
   };
   
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoading: isLoading || loginMutation.isPending || registerMutation.isPending,
+        isLoading: isLoading || loginMutation.isPending || registerMutation.isPending || verifyEmailMutation.isPending || resendVerificationMutation.isPending,
         login,
         register,
         logout,
+        verifyEmail,
+        resendVerification,
         isAuthenticated
       }}
     >
