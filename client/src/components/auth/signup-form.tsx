@@ -174,7 +174,7 @@ export default function SignupForm() {
                     <IdCard className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input 
-                    placeholder="12345678" 
+                    placeholder="Enter your ID number" 
                     className="pl-10"
                     maxLength={8}
                     {...field}

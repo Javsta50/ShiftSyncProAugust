@@ -1,0 +1,56 @@
+Add these texts below to the green hyperlinks when the user presses the term of service and the privacy policy
+
+Terms of Service
+Welcome to Shiftsyncpro!
+By using our service, you agree to these Terms of Service. Please read them carefully.
+1.	Using Our Service
+You must provide accurate and valid information, including a valid NHS email for registration. You agree not to misuse our service or attempt unauthorized access.
+2.	Account Security
+You are responsible for keeping your account credentials secure. Notify us immediately if you suspect any unauthorized use.
+3.	Email Verification
+We require email verification to ensure valid NHS email addresses. You agree to complete the verification process.
+4.	User Content
+Any content you provide must comply with all applicable laws and must not infringe on third-party rights.
+5.	Service Availability
+We strive to keep our service available but do not guarantee uninterrupted access.
+6.	Limitation of Liability
+We are not liable for any damages resulting from your use of the service, except as required by law.
+7.	Changes to Terms
+We may update these terms from time to time. Continued use of the service means you accept the updated terms.
+8.	Contact
+For questions, contact us at shiftsyncpro@gmail.com
+
+
+
+
+
+
+
+
+
+
+
+
+
+Privacy Policy
+At Shiftsyncpro, your privacy matters. This policy explains how we collect, use, and protect your information.
+1.	Information We Collect
+•	Personal information you provide during registration (e.g., name, Paramedic I.D, email, shifts you upload).
+•	Usage data collected automatically to improve our service.
+2.	How We Use Your Information
+•	To provide and maintain our service.
+•	To verify your NHS email address and allow you to manage your account.
+•	To communicate important updates and support.
+3.	Data Sharing
+We will not and do not sell your personal data. We may share information with trusted service providers only as needed.
+4.	Data Security
+We implement reasonable security measures to protect your data securely and safely. 
+5.	Your Rights
+You may access, update, or request deletion of your personal data by contacting us or deleting your account yourself in your profile.
+6.	Cookies and Tracking
+Our website may use cookies to enhance user experience.
+7.	Changes to this Policy
+We may update this policy occasionally. Please review it periodically.
+8.	Contact
+If you have privacy questions, email us at shiftsyncpro@gmail.com.
+
