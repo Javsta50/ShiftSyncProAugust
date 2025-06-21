@@ -57,7 +57,7 @@ export default function EmailVerification({ onVerificationComplete }: EmailVerif
         toast({
           variant: "destructive",
           title: "Email not yet verified",
-          description: "Please check your email and click the verification link.",
+          description: "Please check your email and click the verification link first.",
         });
       }
     } catch (error) {
@@ -120,19 +120,21 @@ export default function EmailVerification({ onVerificationComplete }: EmailVerif
           </CardHeader>
           
           <CardContent className="space-y-6">
-            <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <div className="flex">
                 <div className="flex-shrink-0">
-                  <AlertCircle className="h-5 w-5 text-yellow-400" />
+                  <AlertCircle className="h-5 w-5 text-red-400" />
                 </div>
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-yellow-800">
-                    Email verification required
+                  <h3 className="text-sm font-medium text-red-800">
+                    Email verification required - Access blocked
                   </h3>
-                  <div className="mt-2 text-sm text-yellow-700">
+                  <div className="mt-2 text-sm text-red-700">
                     <p>
-                      Please check your email inbox and click the verification link to access ShiftSyncPro.
-                      This step ensures the security of your NHS account.
+                      <strong>You must verify your email before accessing ShiftSyncPro.</strong>
+                    </p>
+                    <p className="mt-1">
+                      Check your email inbox and click the verification link. This screen will not disappear until verification is complete.
                     </p>
                   </div>
                 </div>

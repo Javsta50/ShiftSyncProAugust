@@ -11,10 +11,12 @@ import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
 import EmailVerification from "./email-verification";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SignupForm() {
   const { register, isLoading } = useAuth();
-  const { registerWithFirebase } = useFirebaseAuth();
+  const { registerWithFirebase, checkEmailVerification } = useFirebaseAuth();
+  const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showEmailVerification, setShowEmailVerification] = useState(false);
@@ -109,6 +111,18 @@ export default function SignupForm() {
   
   const handleVerificationComplete = async () => {
     try {
+      // First verify that Firebase email is actually verified
+      const isActuallyVerified = await checkEmailVerification();
+      
+      if (!isActuallyVerified) {
+        toast({
+          variant: "destructive",
+          title: "Email not verified",
+          description: "Please verify your email before proceeding.",
+        });
+        return;
+      }
+      
       // After email verification, complete the database registration
       const values = form.getValues();
       const { confirmPassword, ...userData } = values;
@@ -125,6 +139,11 @@ export default function SignupForm() {
       setShowEmailVerification(false);
     } catch (error: any) {
       console.error("Database registration error:", error);
+      toast({
+        variant: "destructive",
+        title: "Registration failed",
+        description: "Please try again or contact support.",
+      });
     }
   };
 

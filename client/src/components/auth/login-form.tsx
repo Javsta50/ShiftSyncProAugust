@@ -12,6 +12,7 @@ import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, Phone, Mail as MailIcon } from "lucide-react";
 import EmailVerification from "./email-verification";
+import { useToast } from "@/hooks/use-toast";
 
 interface LoginFormProps {
   onForgotPasswordClick: () => void;
@@ -19,7 +20,8 @@ interface LoginFormProps {
 
 export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   const { login, isLoading } = useAuth();
-  const { loginWithFirebase } = useFirebaseAuth();
+  const { loginWithFirebase, checkEmailVerification } = useFirebaseAuth();
+  const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showEmailVerification, setShowEmailVerification] = useState(false);
   
@@ -59,10 +61,31 @@ export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   };
 
   const handleVerificationComplete = async () => {
-    // After email verification, proceed with app login
-    const values = form.getValues();
-    await login(values);
-    setShowEmailVerification(false);
+    try {
+      // First verify that Firebase email is actually verified
+      const isActuallyVerified = await checkEmailVerification();
+      
+      if (!isActuallyVerified) {
+        toast({
+          variant: "destructive",
+          title: "Email not verified",
+          description: "Please verify your email before proceeding.",
+        });
+        return;
+      }
+      
+      // After email verification, proceed with app login
+      const values = form.getValues();
+      await login(values);
+      setShowEmailVerification(false);
+    } catch (error: any) {
+      console.error("Login verification error:", error);
+      toast({
+        variant: "destructive",
+        title: "Login failed",
+        description: "Please try again or contact support.",
+      });
+    }
   };
 
   if (showEmailVerification) {
