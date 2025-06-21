@@ -8,8 +8,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { loginSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, Phone, Mail as MailIcon } from "lucide-react";
+import EmailVerification from "./email-verification";
 
 interface LoginFormProps {
   onForgotPasswordClick: () => void;
@@ -17,7 +19,9 @@ interface LoginFormProps {
 
 export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   const { login, isLoading } = useAuth();
+  const { loginWithFirebase } = useFirebaseAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showEmailVerification, setShowEmailVerification] = useState(false);
   
   // Form validation schema
   const formSchema = loginSchema;
@@ -32,8 +36,38 @@ export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   });
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    await login(values);
+    try {
+      // First, authenticate with Firebase
+      const firebaseResult = await loginWithFirebase(values.email, values.password);
+      
+      if (!firebaseResult.success) {
+        throw new Error(firebaseResult.error);
+      }
+      
+      if (firebaseResult.requiresVerification) {
+        // Show email verification screen if email is not verified
+        setShowEmailVerification(true);
+        return;
+      }
+      
+      // If Firebase authentication successful and email verified, proceed with app login
+      await login(values);
+    } catch (error: any) {
+      // Let the useAuth login mutation handle the error display
+      await login(values);
+    }
   };
+
+  const handleVerificationComplete = async () => {
+    // After email verification, proceed with app login
+    const values = form.getValues();
+    await login(values);
+    setShowEmailVerification(false);
+  };
+
+  if (showEmailVerification) {
+    return <EmailVerification onVerificationComplete={handleVerificationComplete} />;
+  }
   
   return (
     <Form {...form}>
