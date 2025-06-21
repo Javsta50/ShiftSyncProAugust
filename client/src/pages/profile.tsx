@@ -191,19 +191,24 @@ export default function ProfilePage() {
   return (
     <div className="container py-8 max-w-2xl mx-auto">
       {/* Enhanced Profile Header */}
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6 mb-8 border border-purple-100">
+      <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-6 mb-8 border border-green-100">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-4">
-            <div className="bg-purple-600 text-white rounded-full p-3">
+            <div className="bg-green-600 text-white rounded-full p-3">
               <User className="h-8 w-8" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
+              <div className="flex items-center space-x-3 mb-2">
+                <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
+                <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Profile
+                </div>
+              </div>
               <p className="text-gray-600 text-sm">Manage your personal information and swap preferences</p>
             </div>
           </div>
           <div className="bg-white rounded-full p-2 shadow-sm">
-            <div className="text-xs font-medium text-purple-600 px-3 py-1 bg-purple-50 rounded-full">
+            <div className="text-xs font-medium text-green-600 px-3 py-1 bg-green-50 rounded-full">
               Profile Settings
             </div>
           </div>
@@ -245,11 +250,11 @@ export default function ProfilePage() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div className="space-y-6">
             {/* Personal Information Card */}
-            <Card className="border-l-4 border-l-purple-500 shadow-md">
-              <CardHeader className="pb-3 flex flex-row items-center justify-between bg-purple-50/50">
+            <Card className="border-l-4 border-l-green-500 shadow-md">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between bg-green-50/50">
                 <div className="flex items-center space-x-3">
-                  <div className="bg-purple-100 p-2 rounded-lg">
-                    <User className="h-5 w-5 text-purple-600" />
+                  <div className="bg-green-100 p-2 rounded-lg">
+                    <User className="h-5 w-5 text-green-600" />
                   </div>
                   <div>
                     <CardTitle className="text-xl text-gray-900">Personal Information</CardTitle>
@@ -520,11 +525,11 @@ export default function ProfilePage() {
             )}
 
             {/* Guide Section */}
-            <Card className="border-l-4 border-l-amber-500 shadow-md">
-              <CardHeader className="pb-3 bg-amber-50/50">
+            <Card className="border-l-4 border-l-green-500 shadow-md">
+              <CardHeader className="pb-3 bg-green-50/50">
                 <div className="flex items-center space-x-3">
-                  <div className="bg-amber-100 p-2 rounded-lg">
-                    <Lightbulb className="h-5 w-5 text-amber-600" />
+                  <div className="bg-green-100 p-2 rounded-lg">
+                    <Lightbulb className="h-5 w-5 text-green-600" />
                   </div>
                   <div>
                     <CardTitle className="text-xl text-gray-900">Profile Setup Guide</CardTitle>
@@ -654,9 +659,9 @@ export default function ProfilePage() {
       </Form>
       
       {/* Profile Footer */}
-      <div className="mt-8 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-100">
+      <div className="mt-8 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
         <div className="flex items-center justify-center space-x-3 text-sm text-gray-600">
-          <User className="h-4 w-4 text-purple-600" />
+          <User className="h-4 w-4 text-green-600" />
           <span>You are viewing your personal profile settings</span>
           <div className="text-gray-300">•</div>
           <span>Last updated: {user?.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'Not set'}</span>
