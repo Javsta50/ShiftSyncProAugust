@@ -231,7 +231,8 @@ function DashboardContent() {
                   <div className="ml-3">
                     <h3 className="text-sm font-medium text-yellow-800">Attention Required</h3>
                     <div className="mt-2 text-sm text-yellow-700">
-                      <p>Please complete your profile and set up your availability preferences to get the most out of ShiftSyncpro.</p>
+                      <p>Thank you for using ShiftSyncPro. Our mission is to help you find and organize shift swaps with ease. Before arranging your first shift swap, please read and understand the Guide section in your profile.</p>
+                      <p className="mt-2">Make sure your status is set to green so other clinicians can see you on browse hub. Also, ensure you upload your shifts correctly—either manually or via XLS Upload—to get the most out of ShiftSyncPro.</p>
                     </div>
                   </div>
                 </div>

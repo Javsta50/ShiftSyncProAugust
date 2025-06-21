@@ -5,6 +5,22 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 21, 2025)
 
+### ✅ DASHBOARD NOTIFICATION MESSAGE UPDATE
+**User Request**: Updated notification text to provide clearer guidance for new users
+**Implementation**: 
+- Kept yellow color scheme as requested
+- Updated message to emphasize ShiftSyncPro's mission and ease of use
+- Added guidance about reading Guide section before first swap
+- Included instructions about setting status to green for visibility
+- Mentioned both manual and XLS upload options for shifts
+
+**Result**: Dashboard notification now provides comprehensive onboarding guidance:
+- ✅ Clear mission statement about helping with shift swaps
+- ✅ Guidance to read Guide section before first use
+- ✅ Instructions to set status to green for visibility
+- ✅ Information about shift upload methods (manual/XLS)
+- ✅ Maintained yellow attention-grabbing color scheme
+
 ### ✅ REGISTRATION SECURITY ENHANCEMENTS
 **New Features**: Enhanced registration form with strict validation requirements
 **Implementation**: 
