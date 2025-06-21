@@ -170,10 +170,10 @@ export default function Header() {
                 <Button variant="ghost" className="flex items-center space-x-2 px-3 py-2 h-auto">
                   <div className="relative">
                     <Avatar className="h-8 w-8 bg-primary-700">
-                      <AvatarImage src="" alt={user?.firstName} />
+                      <AvatarImage src="" alt={backendUser?.firstName} />
                       <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
                     </Avatar>
-                    {user && (
+                    {backendUser && (
                       <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
                     )}
                   </div>
