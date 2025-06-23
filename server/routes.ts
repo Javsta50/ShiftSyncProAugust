@@ -19,6 +19,7 @@ import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
 import { testSessionConfiguration, logAuthAttempt } from "./test-auth";
+import { verifyFirebaseToken, adminAuth } from "./firebase-admin";
 
 // Extend the Express session interface with our custom properties
 declare module 'express-session' {
@@ -93,10 +94,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   });
   
-  // Enhanced authentication middleware
-  const requireAuth = (req: Request, res: Response, next: Function) => {
-    // Force session regeneration if session exists but userId is missing
-    if (req.session && !req.session.userId) {
+  // Enhanced authentication middleware supporting both Firebase and session auth
+  const requireAuth = async (req: Request, res: Response, next: Function) => {
+    try {
+      // Check for Firebase ID token first
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ') && adminAuth) {
+        const idToken = authHeader.split('Bearer ')[1];
+        const verificationResult = await verifyFirebaseToken(idToken);
+        
+        if (verificationResult.success) {
+          // Store Firebase user info in request for later use
+          (req as any).firebaseUser = {
+            uid: verificationResult.uid,
+            email: verificationResult.email,
+            emailVerified: verificationResult.emailVerified
+          };
+          return next();
+        } else {
+          console.log('Firebase token verification failed:', verificationResult.error);
+        }
+      }
+      
+      // Fallback to session-based auth
+      if (req.session && req.session.userId) {
+        return next();
+      }
+      
       console.log('Auth check failed:', {
         hasSession: !!req.session,
         sessionId: req.session.id,
@@ -114,17 +138,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cookies: req.headers.cookie ? 'present' : 'missing'
         }
       });
-    }
-    
-    if (!req.session || !req.session.userId) {
-      console.log('No session or userId found');
+    } catch (error) {
+      console.error('Auth middleware error:', error);
       return res.status(401).json({ 
-        message: "Unauthorized",
-        code: "NO_SESSION"
+        message: "Authentication error",
+        code: "AUTH_ERROR"
       });
     }
-    
-    next();
   };
 
   // Authentication routes
