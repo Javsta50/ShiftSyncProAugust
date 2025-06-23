@@ -47,6 +47,11 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select().from(users).where(eq(users.paramedicId, paramedicId));
     return result[0];
   }
+
+  async getUserByFirebaseUid(firebaseUid: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.firebaseUid, firebaseUid));
+    return result[0];
+  }
   
   // Fetch users by hub, excluding the current user
   async getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]> {
