@@ -81,20 +81,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   });
   
   // Set authentication state based on Firebase user and email verification
+  // This handles both initial load and refresh scenarios
   useEffect(() => {
     if (firebaseUser) {
       if (firebaseUser.emailVerified) {
         setIsAuthenticated(true);
         setNeedsEmailVerification(false);
+        // If user was on auth page and just got verified, redirect to dashboard
+        if (window.location.pathname === '/') {
+          navigate('/dashboard');
+        }
       } else {
         setIsAuthenticated(false);
         setNeedsEmailVerification(true);
+        // If user is not verified and tries to access protected routes, redirect to auth
+        if (window.location.pathname !== '/') {
+          navigate('/');
+        }
       }
     } else if (!isFirebaseLoading) {
       setIsAuthenticated(false);
       setNeedsEmailVerification(false);
     }
-  }, [firebaseUser, isFirebaseLoading]);
+  }, [firebaseUser, isFirebaseLoading, navigate]);
   
   // Login mutation using Firebase
   const loginMutation = useMutation({
