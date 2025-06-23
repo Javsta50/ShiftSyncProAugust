@@ -15,7 +15,6 @@ import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
 import MobileNavigation from "@/components/layout/mobile-navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { FirebaseAuthProvider } from "@/hooks/use-firebase-auth";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -24,7 +23,7 @@ function ProtectedRoute({ component: Component, path }: { component: React.Compo
     <Route 
       path={path}
       component={() => {
-        const { isAuthenticated, isLoading, needsEmailVerification } = useAuth();
+        const { isAuthenticated, isLoading } = useAuth();
         
         if (isLoading) {
           return (
@@ -32,10 +31,6 @@ function ProtectedRoute({ component: Component, path }: { component: React.Compo
               <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
             </div>
           );
-        }
-        
-        if (needsEmailVerification) {
-          return <Auth />;
         }
         
         if (!isAuthenticated) {
@@ -75,21 +70,19 @@ function App() {
   
   return (
     <QueryClientProvider client={queryClient}>
-      <FirebaseAuthProvider>
-        <AuthProvider>
-          <TooltipProvider>
-            <div className="min-h-screen flex flex-col">
-              {!isAuthPage && <Header />}
-              <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
-                <Router />
-              </main>
-              {!isAuthPage && isMobile && <MobileNavigation />}
-              <Toaster />
-              <BetaBanner />
-            </div>
-          </TooltipProvider>
-        </AuthProvider>
-      </FirebaseAuthProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <div className="min-h-screen flex flex-col">
+            {!isAuthPage && <Header />}
+            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
+              <Router />
+            </main>
+            {!isAuthPage && isMobile && <MobileNavigation />}
+            <Toaster />
+            <BetaBanner />
+          </div>
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

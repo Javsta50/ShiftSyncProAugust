@@ -19,7 +19,6 @@ import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
 import { testSessionConfiguration, logAuthAttempt } from "./test-auth";
-import { verifyFirebaseToken, adminAuth } from "./firebase-admin";
 
 // Extend the Express session interface with our custom properties
 declare module 'express-session' {
@@ -94,33 +93,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   });
   
-  // Enhanced authentication middleware supporting both Firebase and session auth
-  const requireAuth = async (req: Request, res: Response, next: Function) => {
-    try {
-      // Check for Firebase ID token first
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ') && adminAuth) {
-        const idToken = authHeader.split('Bearer ')[1];
-        const verificationResult = await verifyFirebaseToken(idToken);
-        
-        if (verificationResult.success) {
-          // Store Firebase user info in request for later use
-          (req as any).firebaseUser = {
-            uid: verificationResult.uid,
-            email: verificationResult.email,
-            emailVerified: verificationResult.emailVerified
-          };
-          return next();
-        } else {
-          console.log('Firebase token verification failed:', verificationResult.error);
-        }
-      }
-      
-      // Fallback to session-based auth
-      if (req.session && req.session.userId) {
-        return next();
-      }
-      
+  // Enhanced authentication middleware
+  const requireAuth = (req: Request, res: Response, next: Function) => {
+    // Force session regeneration if session exists but userId is missing
+    if (req.session && !req.session.userId) {
       console.log('Auth check failed:', {
         hasSession: !!req.session,
         sessionId: req.session.id,
@@ -138,13 +114,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cookies: req.headers.cookie ? 'present' : 'missing'
         }
       });
-    } catch (error) {
-      console.error('Auth middleware error:', error);
+    }
+    
+    if (!req.session || !req.session.userId) {
+      console.log('No session or userId found');
       return res.status(401).json({ 
-        message: "Authentication error",
-        code: "AUTH_ERROR"
+        message: "Unauthorized",
+        code: "NO_SESSION"
       });
     }
+    
+    next();
   };
 
   // Authentication routes
@@ -152,30 +132,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Registration attempt:", req.body.email);
       const userData = insertUserSchema.parse(req.body);
-      
-      // For Firebase users, we need to get the Firebase UID from the token
-      let firebaseUid = null;
-      const authHeader = req.headers.authorization;
-      
-      if (authHeader && authHeader.startsWith('Bearer ') && adminAuth) {
-        const idToken = authHeader.split('Bearer ')[1];
-        const verificationResult = await verifyFirebaseToken(idToken);
-        
-        if (verificationResult.success) {
-          firebaseUid = verificationResult.uid;
-          // Ensure email matches the token
-          if (verificationResult.email !== userData.email) {
-            return res.status(400).json({ 
-              message: "Email mismatch with authentication token",
-              field: "email"
-            });
-          }
-        } else {
-          return res.status(401).json({ 
-            message: "Invalid authentication token"
-          });
-        }
-      }
       
       // Check if user with email already exists
       const existingUserEmail = await storage.getUserByEmail(userData.email);
@@ -197,40 +153,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Hash password (for Firebase users, this can be a placeholder)
+      // Hash password
       const salt = await bcrypt.genSalt(10);
-      const hashedPassword = firebaseUid ? 
-        await bcrypt.hash(`firebase_${firebaseUid}`, salt) : // Firebase users get a special hash
-        await bcrypt.hash(userData.password, salt);
+      const hashedPassword = await bcrypt.hash(userData.password, salt);
       
-      // Create user with complete profile data
+      // Create user with hashed password and complete profile data
       const user = await storage.createUser({
         ...userData,
         password: hashedPassword,
         username: userData.email, // Using email as username
-        firebaseUid: firebaseUid, // Store Firebase UID if available
         // Ensure default values are set for profile completeness
         activelySeekingSwaps: userData.activelySeekingSwaps ?? false,
         swapUrgency: userData.swapUrgency ?? "none"
       });
       
-      console.log(`User created with ID: ${user.id}${firebaseUid ? ` and Firebase UID: ${firebaseUid}` : ''}`);
+      console.log(`User created with ID: ${user.id}`);
       
-      // For Firebase users, don't create session - authentication is handled by Firebase
-      if (!firebaseUid) {
-        req.session.userId = user.id;
-        req.session.save((saveErr) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            return res.status(500).json({ message: "Failed to create session" });
-          }
-        });
-      }
+      // Set user session directly without regeneration to avoid data loss
+      req.session.userId = user.id;
       
-      // Return user data without password
-      const { password, ...userWithoutPassword } = user;
-      console.log("User registered successfully");
-      res.status(201).json(userWithoutPassword);
+      // Save session explicitly to ensure it's persisted
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error("Session save error:", saveErr);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        // Return user data without password
+        const { password, ...userWithoutPassword } = user;
+        console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
+        res.status(201).json(userWithoutPassword);
+      });
     } catch (error: any) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
@@ -333,33 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get("/api/auth/user", async (req, res) => {
     try {
-      let user = null;
-      
-      // Check for Firebase authentication first
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ') && adminAuth) {
-        const idToken = authHeader.split('Bearer ')[1];
-        const verificationResult = await verifyFirebaseToken(idToken);
-        
-        if (verificationResult.success && verificationResult.emailVerified) {
-          // Look up user by Firebase UID or email
-          user = await storage.getUserByFirebaseUid(verificationResult.uid);
-          if (!user) {
-            user = await storage.getUserByEmail(verificationResult.email);
-          }
-          
-          if (user) {
-            const { password, ...userWithoutPassword } = user;
-            return res.status(200).json(userWithoutPassword);
-          } else {
-            return res.status(404).json({ message: "User profile not found" });
-          }
-        } else {
-          return res.status(401).json({ message: "Invalid or unverified Firebase token" });
-        }
-      }
-      
-      // Fallback to session-based authentication
+      // Enhanced authentication check with detailed logging
       if (!req.session || !req.session.userId) {
         console.log("Auth check failed:", {
           hasSession: !!req.session,
@@ -371,8 +298,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
       
-      // Get the user data by session
-      user = await storage.getUser(req.session.userId);
+      // Get the user data
+      const user = await storage.getUser(req.session.userId);
       if (!user) {
         console.log(`User with ID ${req.session.userId} not found in database`);
         return res.status(401).json({ message: "User not found" });
