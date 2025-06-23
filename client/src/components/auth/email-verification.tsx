@@ -1,157 +1,78 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
-import { useToast } from "@/hooks/use-toast";
-import { Mail, RefreshCw, CheckCircle, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Mail, RefreshCw, CheckCircle } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
-interface EmailVerificationProps {
-  onVerificationComplete: () => void;
-}
-
-export default function EmailVerification({ onVerificationComplete }: EmailVerificationProps) {
-  const { firebaseUser, resendVerificationEmail, checkEmailVerification } = useFirebaseAuth();
-  const { toast } = useToast();
-  const [isChecking, setIsChecking] = useState(false);
+export default function EmailVerification() {
+  const { resendVerification, checkVerification, logout } = useAuth();
   const [isResending, setIsResending] = useState(false);
-  const [lastResendTime, setLastResendTime] = useState<Date | null>(null);
-  const [countdown, setCountdown] = useState(0);
+  const [isChecking, setIsChecking] = useState(false);
 
-  // Auto-check verification status every 5 seconds
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      if (firebaseUser && !firebaseUser.emailVerified) {
-        const isVerified = await checkEmailVerification();
-        if (isVerified) {
-          toast({
-            title: "Email verified successfully!",
-            description: "You can now access the application.",
-          });
-          onVerificationComplete();
-        }
-      }
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [firebaseUser, checkEmailVerification, onVerificationComplete, toast]);
-
-  // Countdown timer for resend button
-  useEffect(() => {
-    if (lastResendTime && countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [countdown, lastResendTime]);
-
-  const handleManualCheck = async () => {
-    setIsChecking(true);
-    try {
-      const isVerified = await checkEmailVerification();
-      if (isVerified) {
-        toast({
-          title: "Email verified successfully!",
-          description: "You can now access the application.",
-        });
-        onVerificationComplete();
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Email not yet verified",
-          description: "Please check your email and click the verification link first.",
-        });
-      }
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Verification check failed",
-        description: "Please try again in a moment.",
-      });
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  const handleResendEmail = async () => {
-    if (countdown > 0) return;
-
+  const handleResendVerification = async () => {
     setIsResending(true);
     try {
-      const result = await resendVerificationEmail();
-      if (result.success) {
-        setLastResendTime(new Date());
-        setCountdown(60); // 60 second cooldown
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Failed to resend email",
-          description: result.error || "Please try again later.",
-        });
-      }
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to resend email",
-        description: "Please try again later.",
-      });
+      await resendVerification();
     } finally {
       setIsResending(false);
     }
   };
 
-  if (!firebaseUser) {
-    return null;
-  }
+  const handleCheckVerification = async () => {
+    setIsChecking(true);
+    try {
+      await checkVerification();
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
+        <div className="text-center">
+          <div className="mx-auto h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+            <Mail className="h-6 w-6 text-blue-600" />
+          </div>
+          <h2 className="mt-6 text-3xl font-bold text-gray-900">
+            Check your email
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">
+            We've sent a verification link to your NHS email address
+          </p>
+        </div>
+
         <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-yellow-100">
-              <Mail className="h-6 w-6 text-yellow-600" />
-            </div>
-            <CardTitle className="mt-6 text-2xl font-bold text-gray-900">
-              Verify Your Email
-            </CardTitle>
-            <CardDescription className="mt-2 text-sm text-gray-600">
-              We've sent a verification email to{" "}
-              <span className="font-medium text-gray-900">{firebaseUser.email}</span>
+          <CardHeader>
+            <CardTitle className="text-center">Email Verification Required</CardTitle>
+            <CardDescription className="text-center">
+              Please check your email and click the verification link to continue.
             </CardDescription>
           </CardHeader>
-          
-          <CardContent className="space-y-6">
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <AlertCircle className="h-5 w-5 text-red-400" />
-                </div>
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">
-                    Email verification required - Access blocked
-                  </h3>
-                  <div className="mt-2 text-sm text-red-700">
-                    <p>
-                      <strong>You must verify your email before accessing ShiftSyncPro.</strong>
-                    </p>
-                    <p className="mt-1">
-                      Check your email inbox and click the verification link. This screen will not disappear until verification is complete.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <CardContent className="space-y-4">
+            <Alert>
+              <Mail className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Important:</strong> You must verify your NHS email address before you can access ShiftSync. 
+                Check your inbox and spam folder for the verification email.
+              </AlertDescription>
+            </Alert>
 
-            <div className="space-y-4">
-              <Button
-                onClick={handleManualCheck}
-                disabled={isChecking}
+            <div className="space-y-3">
+              <Button 
+                onClick={handleCheckVerification} 
                 className="w-full"
-                variant="default"
+                disabled={isChecking}
               >
                 {isChecking ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    Checking verification...
+                    Checking...
                   </>
                 ) : (
                   <>
@@ -161,19 +82,17 @@ export default function EmailVerification({ onVerificationComplete }: EmailVerif
                 )}
               </Button>
 
-              <Button
-                onClick={handleResendEmail}
-                disabled={isResending || countdown > 0}
-                variant="outline"
+              <Button 
+                variant="outline" 
+                onClick={handleResendVerification}
                 className="w-full"
+                disabled={isResending}
               >
                 {isResending ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    Sending email...
+                    Sending...
                   </>
-                ) : countdown > 0 ? (
-                  `Resend email in ${countdown}s`
                 ) : (
                   <>
                     <Mail className="mr-2 h-4 w-4" />
@@ -183,16 +102,23 @@ export default function EmailVerification({ onVerificationComplete }: EmailVerif
               </Button>
             </div>
 
-            <div className="text-sm text-gray-500 text-center">
-              <p>
-                Can't find the email? Check your spam folder or contact your IT administrator.
-              </p>
-              <p className="mt-2">
-                The verification link will expire in 24 hours.
-              </p>
+            <div className="text-center pt-4">
+              <Button 
+                variant="ghost" 
+                onClick={handleLogout}
+                className="text-sm text-gray-500 hover:text-gray-700"
+              >
+                Sign out and try different account
+              </Button>
             </div>
           </CardContent>
         </Card>
+
+        <div className="text-center text-sm text-gray-500">
+          <p>
+            Having trouble? Check your spam folder or contact support if you don't receive the email within a few minutes.
+          </p>
+        </div>
       </div>
     </div>
   );

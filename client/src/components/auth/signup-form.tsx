@@ -9,7 +9,7 @@ import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
-import AccountSetup from "./account-setup";
+// Remove account setup import as we're using Firebase verification now
 import { useToast } from "@/hooks/use-toast";
 
 export default function SignupForm() {
@@ -17,7 +17,7 @@ export default function SignupForm() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showAccountSetup, setShowAccountSetup] = useState(false);
+  // Remove account setup state as we're using Firebase verification now
   
   // Extended schema with password confirmation and required fields
   const formSchema = insertUserSchema.extend({
@@ -70,8 +70,19 @@ export default function SignupForm() {
       // Clear any previous server errors
       form.clearErrors();
       
-      // Show account setup screen first
-      setShowAccountSetup(true);
+      // Prepare user data for Firebase registration
+      const { confirmPassword, ...userData } = values;
+      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
+      
+      const completeUserData = {
+        ...userData,
+        hub: hubAssignment as any,
+        activelySeekingSwaps: false,
+        swapUrgency: "none" as const,
+      };
+      
+      // Register with Firebase (this will trigger email verification)
+      await register(completeUserData);
     } catch (error: any) {
       // Handle field-specific errors from server
       if (error.field) {
@@ -83,37 +94,6 @@ export default function SignupForm() {
       // Error toast is handled by the mutation's onError callback
     }
   };
-  
-  const handleSetupComplete = async () => {
-    try {
-      // Complete the database registration after setup screen
-      const values = form.getValues();
-      const { confirmPassword, ...userData } = values;
-      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
-      
-      const completeUserData = {
-        ...userData,
-        hub: hubAssignment as any,
-        activelySeekingSwaps: false,
-        swapUrgency: "none" as const,
-      };
-      
-      await register(completeUserData);
-      setShowAccountSetup(false);
-    } catch (error: any) {
-      console.error("Database registration error:", error);
-      toast({
-        variant: "destructive",
-        title: "Registration failed",
-        description: "Please try again or contact support.",
-      });
-      setShowAccountSetup(false);
-    }
-  };
-
-  if (showAccountSetup) {
-    return <AccountSetup onSetupComplete={handleSetupComplete} />;
-  }
 
   return (
     <Form {...form}>

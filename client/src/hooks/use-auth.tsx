@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { User, Login, InsertUser } from "@shared/schema";
+import { useFirebaseAuth } from "@/hooks/use-firebase-auth";
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +13,10 @@ interface AuthContextType {
   register: (data: InsertUser) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
+  isEmailVerified: boolean;
+  needsEmailVerification: boolean;
+  resendVerification: () => Promise<void>;
+  checkVerification: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -20,8 +25,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState<boolean>(false);
   
-  // Fetch current user
+  // Firebase auth integration
+  const {
+    firebaseUser,
+    isFirebaseLoading,
+    registerWithFirebase,
+    loginWithFirebase,
+    resendVerificationEmail,
+    checkEmailVerification,
+    signOutFromFirebase
+  } = useFirebaseAuth();
+  
+  // Fetch current user - only when Firebase user is verified
   const { 
     data: user = null, 
     isLoading,
@@ -29,21 +46,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   } = useQuery<User | null>({ 
     queryKey: ['/api/auth/user'],
     retry: false,
-    staleTime: 60 * 1000, // 1 minute - periodically check auth status
-    refetchOnWindowFocus: true,  // Refetch when user returns to the app
-    refetchOnMount: true,        // Refetch when component mounts
-    gcTime: 10 * 60 * 1000,      // Keep cache for 10 minutes
+    enabled: firebaseUser?.emailVerified === true, // Only fetch when verified
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    gcTime: 10 * 60 * 1000,
     queryFn: async ({ queryKey }) => {
       try {
+        // Get Firebase auth token
+        const idToken = await firebaseUser?.getIdToken();
+        
         const res = await fetch(queryKey[0] as string, {
           credentials: 'include',
           headers: {
             'Accept': 'application/json',
+            'Authorization': `Bearer ${idToken}`
           }
         });
         
         if (res.status === 401) {
-          // Not authenticated, return null instead of throwing
           return null;
         }
         
@@ -54,55 +75,59 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return res.json();
       } catch (error) {
         console.error("Error fetching user:", error);
-        // Return null on error instead of throwing
         return null;
       }
     }
   });
   
-  // Set authentication state based on user data
+  // Set authentication state based on Firebase user and email verification
   useEffect(() => {
-    if (user) {
-      setIsAuthenticated(true);
-    } else if (!isLoading) {
+    if (firebaseUser) {
+      if (firebaseUser.emailVerified) {
+        setIsAuthenticated(true);
+        setNeedsEmailVerification(false);
+      } else {
+        setIsAuthenticated(false);
+        setNeedsEmailVerification(true);
+      }
+    } else if (!isFirebaseLoading) {
       setIsAuthenticated(false);
+      setNeedsEmailVerification(false);
     }
-  }, [user, isLoading]);
+  }, [firebaseUser, isFirebaseLoading]);
   
-  // Login mutation
+  // Login mutation using Firebase
   const loginMutation = useMutation({
     mutationFn: async (data: Login) => {
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(data),
-          credentials: 'include'
-        });
-        
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
-          throw new Error(errorData.message || `Server error: ${res.status}`);
-        }
-        
-        return await res.json();
-      } catch (error: any) {
-        console.error("Login error details:", error);
-        throw error;
+      const result = await loginWithFirebase(data.email, data.password);
+      
+      if (!result.success) {
+        throw new Error(result.error);
       }
+      
+      if (result.requiresVerification) {
+        return { requiresVerification: true };
+      }
+      
+      return result;
     },
-    onSuccess: async (userData) => {
-      console.log("Login successful:", userData);
-      setIsAuthenticated(true);
-      await refetchUser();
-      navigate('/dashboard');
-      toast({
-        title: "Logged in successfully",
-        description: "Welcome back to ShiftSync!",
-      });
+    onSuccess: async (result) => {
+      if (result.requiresVerification) {
+        setNeedsEmailVerification(true);
+        toast({
+          title: "Email verification required",
+          description: "Please check your email and click the verification link to continue.",
+        });
+      } else {
+        console.log("Login successful");
+        setIsAuthenticated(true);
+        await refetchUser();
+        navigate('/dashboard');
+        toast({
+          title: "Logged in successfully",
+          description: "Welcome back to ShiftSync!",
+        });
+      }
     },
     onError: (error: any) => {
       console.error("Login error:", error);
@@ -114,42 +139,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   });
   
-  // Register mutation
+  // Register mutation using Firebase
   const registerMutation = useMutation({
     mutationFn: async (data: InsertUser) => {
-      try {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(data),
-          credentials: 'include'
-        });
-        
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
-          const error = new Error(errorData.message || `Server error: ${res.status}`);
-          // Attach field information for form validation
-          (error as any).field = errorData.field;
-          throw error;
-        }
-        
-        return await res.json();
-      } catch (error: any) {
-        console.error("Registration error details:", error);
-        throw error;
+      // First register with Firebase
+      const firebaseResult = await registerWithFirebase(data.email, data.password);
+      
+      if (!firebaseResult.success) {
+        throw new Error(firebaseResult.error);
       }
+      
+      // Store user data for later database registration (after email verification)
+      sessionStorage.setItem('pendingRegistration', JSON.stringify(data));
+      
+      return firebaseResult;
     },
-    onSuccess: async (userData) => {
-      console.log("Registration successful:", userData);
-      setIsAuthenticated(true);
-      await refetchUser();
-      navigate('/dashboard');
+    onSuccess: async (result) => {
+      console.log("Firebase registration successful");
+      setNeedsEmailVerification(true);
       toast({
-        title: "Registration successful",
-        description: "Welcome to ShiftSync!",
+        title: "Verification email sent",
+        description: "Please check your email and click the verification link to complete registration.",
       });
     },
     onError: (error: any) => {
@@ -162,32 +172,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   });
   
-  // Logout mutation
+  // Logout mutation using Firebase
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      try {
-        const res = await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          credentials: 'include'
-        });
-        
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
-          throw new Error(errorData.message || `Server error: ${res.status}`);
-        }
-        
-        return await res.json();
-      } catch (error: any) {
-        console.error("Logout error details:", error);
-        throw error;
-      }
+      await signOutFromFirebase();
+      // Clear any pending registration data
+      sessionStorage.removeItem('pendingRegistration');
     },
     onSuccess: () => {
       setIsAuthenticated(false);
+      setNeedsEmailVerification(false);
       navigate('/');
       toast({
         title: "Logged out successfully",
@@ -204,16 +198,65 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   });
   
+  // Handle email verification completion and database registration
+  useEffect(() => {
+    const handleVerificationComplete = async () => {
+      if (firebaseUser?.emailVerified && needsEmailVerification) {
+        // User just verified their email, check if we need to complete database registration
+        const pendingData = sessionStorage.getItem('pendingRegistration');
+        if (pendingData) {
+          try {
+            const userData = JSON.parse(pendingData);
+            const idToken = await firebaseUser.getIdToken();
+            
+            // Register in database
+            const res = await fetch('/api/auth/register', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+              },
+              body: JSON.stringify(userData),
+              credentials: 'include'
+            });
+            
+            if (res.ok) {
+              sessionStorage.removeItem('pendingRegistration');
+              setNeedsEmailVerification(false);
+              setIsAuthenticated(true);
+              await refetchUser();
+              navigate('/dashboard');
+              toast({
+                title: "Registration completed",
+                description: "Welcome to ShiftSync!",
+              });
+            }
+          } catch (error) {
+            console.error("Database registration error:", error);
+          }
+        } else {
+          // Existing user just verified, allow access
+          setNeedsEmailVerification(false);
+          setIsAuthenticated(true);
+          await refetchUser();
+          navigate('/dashboard');
+        }
+      }
+    };
+    
+    handleVerificationComplete();
+  }, [firebaseUser?.emailVerified, needsEmailVerification]);
+
   // Check authentication on route change
   useEffect(() => {
     const checkAuth = async () => {
-      if (!isAuthenticated && window.location.pathname !== '/') {
+      if (!isAuthenticated && !needsEmailVerification && window.location.pathname !== '/') {
         navigate('/');
       }
     };
     
     checkAuth();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, needsEmailVerification]);
   
   const login = async (data: Login) => {
     await loginMutation.mutateAsync(data);
@@ -226,16 +269,62 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     await logoutMutation.mutateAsync();
   };
+
+  const resendVerification = async () => {
+    try {
+      const result = await resendVerificationEmail();
+      if (result.success) {
+        toast({
+          title: "Verification email sent",
+          description: "Please check your email for the verification link.",
+        });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to send verification email",
+        description: error.message || "Please try again later.",
+      });
+    }
+  };
+
+  const checkVerification = async () => {
+    try {
+      const isVerified = await checkEmailVerification();
+      if (isVerified) {
+        // Trigger the verification complete flow
+        setNeedsEmailVerification(false);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Email not verified yet",
+          description: "Please check your email and click the verification link.",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Verification check failed",
+        description: "Please try again later.",
+      });
+    }
+  };
   
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoading: isLoading || loginMutation.isPending || registerMutation.isPending,
+        isLoading: isFirebaseLoading || isLoading || loginMutation.isPending || registerMutation.isPending,
         login,
         register,
         logout,
-        isAuthenticated
+        isAuthenticated,
+        isEmailVerified: firebaseUser?.emailVerified || false,
+        needsEmailVerification,
+        resendVerification,
+        checkVerification
       }}
     >
       {children}

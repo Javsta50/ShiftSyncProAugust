@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import AuthTabs from "@/components/auth/auth-tabs";
+import EmailVerification from "@/components/auth/email-verification";
+import { useAuth } from "@/hooks/use-auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Helmet } from "react-helmet-async";
 
