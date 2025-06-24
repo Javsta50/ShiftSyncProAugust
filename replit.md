@@ -5,20 +5,20 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 24, 2025)
 
-### ✅ ENHANCED SHIFT SEARCH WITH COMPLETE AVAILABILITY DISPLAY
-**User Request**: Show all available off days for clinicians with seeking coverage shifts, regardless of date filter
+### ✅ AVAILABLE OFF DAYS CONDITIONAL DISPLAY LOGIC IMPLEMENTED
+**User Request**: Only show available off days from today onwards and only when clinician has matching seeking coverage shifts in selected date range
 **Implementation**: 
-- Modified server-side API to check for ANY seeking coverage shifts (not just in date range)
-- When a clinician has seeking coverage shifts anywhere, ALL their available off days are shown
-- Maintains existing date filtering for clinicians without seeking coverage shifts
-- Added comprehensive logging to track the enhanced filtering logic
-- Preserves all existing swap matching and filtering functionality
+- Modified server-side API to only show available off days when clinician has seeking coverage shifts in the selected date range
+- Available off days are now filtered to only show dates from today onwards (no past dates)
+- If no seeking coverage shifts match the selected date range, no available off days are shown
+- Enhanced frontend messaging to explain when available off days are displayed
+- All existing swap matching and filtering functionality preserved
 
-**Result**: Improved swap opportunity matching:
-- ✅ Clinicians with seeking coverage shifts show ALL available off days
-- ✅ Helps users find swap opportunities across different time periods
-- ✅ Example: User sees Dec 25th 2026 seeking coverage AND June 5th 2025 available off day
-- ✅ Existing date filtering preserved for clinicians without seeking coverage
+**Result**: More targeted and relevant available off days display:
+- ✅ Available off days only shown when clinician has seeking coverage shifts in selected range
+- ✅ Only future available off days displayed (from today onwards)
+- ✅ Clear messaging explains why available off days may not be visible
+- ✅ Prevents showing irrelevant past availability or unmatched opportunities
 - ✅ All swap request and matching logic remains intact
 
 ### ✅ BROWSE HUB CONTROLLED DISPLAY IMPLEMENTED

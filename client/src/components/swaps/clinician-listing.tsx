@@ -531,7 +531,10 @@ export default function ClinicianListing({
                             ) : (
                               <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
                                 <p className="text-sm text-gray-600">
-                                  No available off days found for the selected date range.
+                                  {seekingCoverageShifts && seekingCoverageShifts.length > 0 
+                                    ? "No available off days from today onwards."
+                                    : "Available off days are only shown when this clinician has shifts seeking coverage in the selected date range."
+                                  }
                                 </p>
                               </div>
                             )}

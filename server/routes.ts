@@ -969,43 +969,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return true;
         });
         
-        // Filter to only rest days (shiftType = 'rest_day') with shift interest
-        // IMPORTANT: If user has seeking coverage shifts ANYWHERE, show ALL their available off days
-        // regardless of date filter to help with swap matching
-        const restDays = allUserShifts.filter(shift => {
-          // Must be a rest day with shift interest
-          if (!(shift.shiftType === "rest_day" && shift.restDayShiftInterest === true)) {
-            if (shift.shiftType === "rest_day" && !shift.restDayShiftInterest) {
-              console.log(`Found rest day without shift interest: ${shift.date}`);
-            } else {
-              console.log(`Found non-rest shift: ${shift.shiftType}`);
+        // NEW LOGIC: Only show available off days if clinician has seeking coverage shifts in the selected date range
+        // AND only show off days from today onwards
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Start of today
+        
+        let restDays = [];
+        
+        // Only process rest days if this clinician has seeking coverage shifts in the selected date range
+        if (seekingCoverageShifts.length > 0) {
+          console.log(`User ${user.firstName} has ${seekingCoverageShifts.length} seeking coverage shifts in selected date range - showing available off days from today onwards`);
+          
+          // Filter to only rest days (shiftType = 'rest_day') with shift interest from today onwards
+          restDays = allUserShifts.filter(shift => {
+            // Must be a rest day with shift interest
+            if (!(shift.shiftType === "rest_day" && shift.restDayShiftInterest === true)) {
+              return false;
             }
-            return false;
-          }
-          
-          // NEW LOGIC: If this user has seeking coverage shifts ANYWHERE, show ALL their available off days
-          // This helps users match swap opportunities regardless of date filter
-          if (hasSeekingCoverageShifts) {
-            console.log(`User ${user.firstName} has seeking coverage shifts - showing ALL available off days for swap matching`);
-            return true; // Show all rest days regardless of date filter
-          }
-          
-          // If user provided specific date range AND no seeking coverage shifts, filter by date range
-          if (fromDateStr && toDateStr) {
+            
+            // Only show rest days from today onwards
             const shiftDate = new Date(shift.date);
-            return shiftDate >= fromDate && shiftDate <= toDate;
-          }
-          
-          // If no user date range, include all rest days
-          return true;
-        });
-        
-        console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} rest days and ${seekingCoverageShifts.length} seeking coverage shifts in date range`);
-        
-        if (hasSeekingCoverageShifts) {
-          console.log(`  -> User has ${allSeekingCoverageShifts.length} total seeking coverage shifts - showing ALL ${restDays.length} available off days`);
+            shiftDate.setHours(0, 0, 0, 0); // Start of shift date
+            
+            if (shiftDate < today) {
+              console.log(`Excluding past rest day: ${shift.date} (before today)`);
+              return false;
+            }
+            
+            console.log(`Including future rest day: ${shift.date} (from today onwards)`);
+            return true;
+          });
         } else {
-          console.log(`  -> User has no seeking coverage shifts - rest days filtered by date range`);
+          console.log(`User ${user.firstName} has no seeking coverage shifts in selected date range - not showing available off days`);
+          restDays = [];
+        }
+        
+        console.log(`User ${user.firstName} ${user.lastName} (ID: ${user.id}) has ${restDays.length} available off days and ${seekingCoverageShifts.length} seeking coverage shifts in selected date range`);
+        
+        if (seekingCoverageShifts.length > 0) {
+          console.log(`  -> User has ${seekingCoverageShifts.length} seeking coverage shifts in date range - showing ${restDays.length} available off days from today onwards`);
+        } else {
+          console.log(`  -> User has no seeking coverage shifts in selected date range - not showing available off days`);
         }
         
         // IMPORTANT: Include all users for testing, regardless of rest days
