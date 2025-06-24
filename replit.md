@@ -36,7 +36,36 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 - ✅ No default shifts shown unless date range is selected
 - ✅ All existing swap logic preserved and functional
 
-## Recent Changes (June 21, 2025)
+## Recent Changes (June 24, 2025)
+
+### ✅ CONTROLLED CLINICIAN DISPLAY & DATE FILTERING IMPROVEMENTS
+**User Request**: Implement controlled display where clinicians show immediately but detailed availability only after complete date range selection
+**Implementation**: 
+- Modified Browse Hub to show clinician list immediately for overview
+- Hides detailed rest days and shift coverages until both start and end dates selected
+- Enhanced date filtering logic to require complete date range (both dates)
+- Added clear messaging for incomplete selections and empty results
+- Improved user experience with contextual guidance messages
+
+**Result**: Clean, uncluttered interface with progressive disclosure:
+- ✅ Clinicians list shows immediately for overview and contact info
+- ✅ Detailed availability hidden until complete date range selected
+- ✅ Clear messaging: "Please select an end date to complete your date range filter"
+- ✅ Empty state messaging: "No shifts found for the selected date range"
+- ✅ All existing shift swap and filtering logic preserved
+
+### ✅ HUB DROPDOWN ENHANCEMENT
+**User Request**: Add "Bromsgrove Hub" to the hub selection dropdown
+**Implementation**: 
+- Added "Bromsgrove Hub" to hub dropdown list in alphabetical order
+- Maintained all existing hub filtering and search functionality
+
+**Result**: Complete hub coverage with Bromsgrove Hub now available:
+- ✅ "Bromsgrove Hub" added to dropdown menu
+- ✅ All hub filtering and selection logic preserved
+- ✅ Consistent alphabetical ordering maintained
+
+## Previous Changes (June 21, 2025)
 
 ### ✅ SIMPLIFIED ACCOUNT SETUP SCREEN IMPLEMENTED
 **User Request**: Replace email verification with simple account setup screen with loading animation
