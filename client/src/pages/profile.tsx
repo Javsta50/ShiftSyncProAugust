@@ -230,12 +230,12 @@ export default function ProfilePage() {
             <div className="flex items-center space-x-2">
               <div className={`w-3 h-3 rounded-full ${
                 user?.swapUrgency === 'urgent' ? 'bg-green-500' : 
-                user?.swapUrgency === 'none' ? 'bg-red-500' : 
+                user?.swapUrgency === 'not_available' ? 'bg-red-500' : 
                 'bg-gray-400'
               }`}></div>
               <span className="text-sm text-gray-600">
                 {user?.swapUrgency === 'urgent' ? 'Available for Swaps' : 
-                 user?.swapUrgency === 'none' ? 'Not Available' : 
+                 user?.swapUrgency === 'not_available' ? 'Not Available' : 
                  'Swap Status Not Set'}
               </span>
             </div>

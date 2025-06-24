@@ -27,15 +27,15 @@ export default function Header() {
   
   // Get status indicator color based on swap urgency
   const getStatusColor = () => {
-    if (!user?.swapUrgency) return "bg-gray-400"; // Default if no status set
+    if (!user?.swapUrgency) return "bg-gray-400"; // Default if no status
     
     switch (user.swapUrgency) {
       case "urgent":
         return "bg-green-500"; // Green for actively seeking swaps
       case "none":
-        return "bg-red-500"; // Red for not available for swaps
+        return "bg-orange-500"; // Orange for open to swaps but not urgent
       default:
-        return "bg-gray-400"; // Gray for unknown status
+        return "bg-red-500"; // Red for not available
     }
   };
   
