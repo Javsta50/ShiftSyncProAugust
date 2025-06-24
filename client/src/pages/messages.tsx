@@ -31,7 +31,13 @@ function MessagesContent() {
   const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed, markSwapUnAgreed, rejectSwapRequest, deleteSwapRequest } = useSwaps();
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isAgreeing, setIsAgreeing] = useState(false);
+  
+  // Invalidate message count when entering messages page
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['/api/messages/unread-count'] });
+  }, [queryClient]);
   const [isUnagreeing, setIsUnagreeing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
