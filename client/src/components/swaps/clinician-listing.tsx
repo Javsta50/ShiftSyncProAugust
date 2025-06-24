@@ -51,7 +51,6 @@ export default function ClinicianListing({
 
   
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
-  // Only fetch data when date range is selected
   const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
     queryKey: ['/api/users/hub', hub, dateRange?.from?.toISOString(), dateRange?.to?.toISOString()],
     queryFn: async () => {
@@ -63,9 +62,11 @@ export default function ClinicianListing({
           const fromDateStr = dateRange.from.toISOString();
           const toDateStr = dateRange.to.toISOString();
           url += `?fromDate=${encodeURIComponent(fromDateStr)}&toDate=${encodeURIComponent(toDateStr)}`;
+          console.log(`Fetching real users for hub: ${hub} with date range: ${dateRange?.from?.toLocaleDateString()} - ${dateRange?.to?.toLocaleDateString()}`);
+        } else {
+          console.log(`Fetching real users for hub: ${hub} without date filter (for clinician list only)`);
         }
         
-        console.log(`Fetching real users for hub: ${hub} with date range: ${dateRange?.from?.toLocaleDateString()} - ${dateRange?.to?.toLocaleDateString()}`);
         const res = await apiRequest("GET", url);
         const data = await res.json();
         console.log("Received users from database:", data);
@@ -74,8 +75,7 @@ export default function ClinicianListing({
         console.error("Error fetching clinicians:", error);
         return [];
       }
-    },
-    enabled: !!(dateRange?.from && dateRange?.to) // Only fetch when date range is selected
+    }
   });
   
   // No more demo users - all data comes from the database now
@@ -200,37 +200,32 @@ export default function ClinicianListing({
   
   // Filter clinicians by urgent swap status and date range
   useEffect(() => {
-    // Only show clinicians when date range is selected
-    if (!dateRange || !dateRange.from) {
-      console.log("No date range selected - clearing clinician list");
-      setFilteredClinicianList([]);
-      return;
-    }
-    
-    // First filter: Only show clinicians with "urgent" swap status
+    // Always show clinicians with "urgent" swap status (even without date filter)
     const urgentClinicians = cliniciansWithRestDays.filter(item => {
       return item.clinician.swapUrgency === "urgent";
     });
     
     console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
-    console.log("Filtering urgent clinicians by date range:", dateRange);
     
-    // Count and log rest days to help with debugging
-    let totalRestDays = 0;
-    urgentClinicians.forEach(item => {
-      totalRestDays += item.restDays.length;
-      console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${item.restDays.length} rest days`);
+    if (dateRange?.from) {
+      console.log("Filtering urgent clinicians by date range:", dateRange);
       
-      // Log each rest day date for this user
-      item.restDays.forEach(restDay => {
-        const restDate = new Date(restDay.date);
-        console.log(`  - Rest day on ${restDate.toLocaleDateString()} (${restDay.shiftType})`);
+      // Count and log rest days to help with debugging
+      let totalRestDays = 0;
+      urgentClinicians.forEach(item => {
+        totalRestDays += item.restDays.length;
+        console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${item.restDays.length} rest days`);
+        
+        // Log each rest day date for this user
+        item.restDays.forEach(restDay => {
+          const restDate = new Date(restDay.date);
+          console.log(`  - Rest day on ${restDate.toLocaleDateString()} (${restDay.shiftType})`);
+        });
       });
-    });
-    console.log(`Total rest days across all urgent users: ${totalRestDays}`);
+      console.log(`Total rest days across all urgent users: ${totalRestDays}`);
+    }
     
-    // Since we're now filtering by date range on the API side, show all urgent clinicians
-    console.log(`Filtered ${urgentClinicians.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
+    // Show all urgent clinicians regardless of date filter
     setFilteredClinicianList(urgentClinicians);
   }, [dateRange, cliniciansWithRestDays]);
 
@@ -459,71 +454,83 @@ export default function ClinicianListing({
                         </div>
                       </div>
                       
-                      {/* Seeking Coverage Shifts Section */}
-                      {seekingCoverageShifts && seekingCoverageShifts.length > 0 && (
-                        <div className="mt-3">
-                          <div className="text-sm font-medium mb-2 flex items-center">
-                            <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
-                            <span className="ml-2 text-gray-500">({seekingCoverageShifts.length})</span>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-4">
-                            {seekingCoverageShifts.map((shift: any) => (
-                              <div 
-                                key={shift.id}
-                                className="border border-orange-200 bg-orange-50 rounded-lg p-2"
-                              >
-                                <div className="font-medium text-orange-700">
-                                  {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
-                                </div>
-                                <div className="text-xs text-orange-600">
-                                  {shift.startTime && shift.endTime 
-                                    ? `${shift.startTime} - ${shift.endTime}`
-                                    : "Time TBD"
-                                  }
-                                </div>
-                                {shift.location && (
-                                  <div className="text-xs text-gray-600 mt-1">
-                                    {shift.location}
-                                  </div>
-                                )}
-                                {shift.notes && (
-                                  <div className="text-xs text-gray-600 mt-1 italic">
-                                    {shift.notes}
-                                  </div>
-                                )}
+                      {/* Only show detailed availability when date filter is applied */}
+                      {dateRange?.from ? (
+                        <>
+                          {/* Seeking Coverage Shifts Section */}
+                          {seekingCoverageShifts && seekingCoverageShifts.length > 0 && (
+                            <div className="mt-3">
+                              <div className="text-sm font-medium mb-2 flex items-center">
+                                <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                                <span className="ml-2 text-gray-500">({seekingCoverageShifts.length})</span>
                               </div>
-                            ))}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+                                {seekingCoverageShifts.map((shift: any) => (
+                                  <div 
+                                    key={shift.id}
+                                    className="border border-orange-200 bg-orange-50 rounded-lg p-2"
+                                  >
+                                    <div className="font-medium text-orange-700">
+                                      {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
+                                    </div>
+                                    <div className="text-xs text-orange-600">
+                                      {shift.startTime && shift.endTime 
+                                        ? `${shift.startTime} - ${shift.endTime}`
+                                        : "Time TBD"
+                                      }
+                                    </div>
+                                    {shift.location && (
+                                      <div className="text-xs text-gray-600 mt-1">
+                                        {shift.location}
+                                      </div>
+                                    )}
+                                    {shift.notes && (
+                                      <div className="text-xs text-gray-600 mt-1 italic">
+                                        {shift.notes}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Available Rest Days Section */}
+                          <div className="mt-3">
+                            <div className="text-sm font-medium mb-2 flex items-center">
+                              <Calendar className="h-4 w-4 mr-1 text-green-600" />
+                              <span>Available Off Days</span> 
+                              <span className="ml-2 text-gray-500">({restDays.length})</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                              {restDays.map(restDay => (
+                                <Button 
+                                  key={restDay.id}
+                                  variant="outline" 
+                                  className="text-left justify-start p-2 h-auto"
+                                  onClick={() => handleRequestSwap(clinician, restDay)}
+                                >
+                                  <div>
+                                    <div className="font-medium text-green-700">
+                                      {format(new Date(restDay.date), 'EEE, MMM d')}
+                                    </div>
+                                    <div className="text-xs text-gray-500">
+                                      {format(new Date(restDay.date), 'yyyy')}
+                                    </div>
+                                  </div>
+                                </Button>
+                              ))}
+                            </div>
                           </div>
+                        </>
+                      ) : (
+                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                          <p className="text-sm text-blue-700">
+                            <Filter className="inline w-4 h-4 mr-1" />
+                            Select a date range above to view available off days and shift coverages
+                          </p>
                         </div>
                       )}
-
-                      {/* Available Rest Days Section */}
-                      <div className="mt-3">
-                        <div className="text-sm font-medium mb-2 flex items-center">
-                          <Calendar className="h-4 w-4 mr-1 text-green-600" />
-                          <span>Available Off Days</span> 
-                          <span className="ml-2 text-gray-500">({restDays.length})</span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                          {restDays.map(restDay => (
-                            <Button 
-                              key={restDay.id}
-                              variant="outline" 
-                              className="text-left justify-start p-2 h-auto"
-                              onClick={() => handleRequestSwap(clinician, restDay)}
-                            >
-                              <div>
-                                <div className="font-medium text-green-700">
-                                  {format(new Date(restDay.date), 'EEE, MMM d')}
-                                </div>
-                                <div className="text-xs text-gray-500">
-                                  {format(new Date(restDay.date), 'yyyy')}
-                                </div>
-                              </div>
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
                     </div>
                   );
                 })}
@@ -533,43 +540,20 @@ export default function ClinicianListing({
             <div className="text-center py-12 border rounded-lg">
               <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
               <h3 className="text-lg font-medium text-gray-900">No clinicians found</h3>
-              {dateRange?.from ? (
-                <>
-                  <p className="text-gray-500 mt-1">
-                    No clinicians found with rest days in the selected date range at {hub === "All Hubs" ? "any hub" : hub}
-                  </p>
-                  <div className="flex flex-col gap-2 mt-4">
-                    <div className="flex justify-center gap-3">
-                      <Button 
-                        variant="outline"
-                        onClick={() => setDateRange(undefined)}
-                      >
-                        Clear Date Filter
-                      </Button>
-                    </div>
-                    <p className="text-sm text-gray-500 mt-2">
-                      Try expanding your date range or selecting a different hub to find more clinicians.
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-gray-500 mt-1">
-                    {hub === "All Hubs" 
-                      ? "No clinicians with available rest days found across all hubs who match your clinical grade and are accepting swap requests"
-                      : `No clinicians with available rest days found at ${hub} who match your clinical grade and are accepting swap requests`
-                    }
-                  </p>
-                  <div className="flex flex-col gap-2 mt-4">
-                    <p className="text-sm text-gray-500 mt-1">
-                      {hub === "All Hubs" 
-                        ? "Try selecting a specific hub or ensure clinicians have added rest days to their calendars and set their swap urgency preferences."
-                        : "Try selecting 'All Hubs' to expand your search, or ensure clinicians at this hub have added rest days to their calendars and set their swap urgency preferences."
-                      }
-                    </p>
-                  </div>
-                </>
-              )}
+              <p className="text-gray-500 mt-1">
+                {hub === "All Hubs" 
+                  ? "No active clinicians found across all hubs who match your clinical grade and are accepting swap requests"
+                  : `No active clinicians found at ${hub} who match your clinical grade and are accepting swap requests`
+                }
+              </p>
+              <div className="flex flex-col gap-2 mt-4">
+                <p className="text-sm text-gray-500 mt-1">
+                  {hub === "All Hubs" 
+                    ? "Try selecting a specific hub or ensure clinicians have set their swap urgency preferences to 'urgent'."
+                    : "Try selecting 'All Hubs' to expand your search, or ensure clinicians at this hub have set their swap urgency preferences to 'urgent'."
+                  }
+                </p>
+              </div>
             </div>
           )}
         </CardContent>

@@ -3,6 +3,39 @@
 ## Overview
 ShiftSyncPro is a shift management and swap application for paramedics. The system allows users to manage their schedules, request shift swaps, and communicate with colleagues.
 
+## Recent Changes (June 24, 2025)
+
+### ✅ BROWSE HUB CONTROLLED DISPLAY IMPLEMENTED
+**User Request**: Show clinicians immediately but hide detailed availability until filters are applied
+**Implementation**: 
+- Modified Browse Hub to display active clinicians list immediately upon hub selection
+- Hidden "Available Off Days" and "Seeking Coverage" details by default
+- Added informational message prompting users to select date range for detailed view
+- Preserved all existing swap logic and functionality
+- Enhanced user experience by reducing initial clutter while maintaining full functionality
+
+**Result**: Improved Browse Hub user experience:
+- ✅ Active clinicians visible immediately (shows who is available for swaps)
+- ✅ Clean interface without overwhelming detail by default
+- ✅ Clear prompt to select date range for availability details
+- ✅ All swap request functionality preserved and working
+- ✅ Maintains urgent status filtering and clinical grade matching
+
+### ✅ BROWSE HUB DATE FILTERING BUG FIXED
+**User Request**: Fix bug where manual date range selection showed no shifts despite existing data
+**Implementation**: 
+- Fixed server-side date range filtering in `/api/users/hub/:hub` endpoint
+- Enhanced frontend query logic to properly handle date range parameters
+- Improved date filtering for both rest days and seeking coverage shifts
+- Added "Bromsgrove Hub" to hub dropdown menu as requested
+
+**Result**: Date range filtering now works correctly:
+- ✅ Manual date selection properly filters and displays shifts within range
+- ✅ Server correctly applies date filters to rest days and seeking coverage shifts
+- ✅ "Bromsgrove Hub" added to available hub options
+- ✅ No default shifts shown unless date range is selected
+- ✅ All existing swap logic preserved and functional
+
 ## Recent Changes (June 21, 2025)
 
 ### ✅ SIMPLIFIED ACCOUNT SETUP SCREEN IMPLEMENTED
