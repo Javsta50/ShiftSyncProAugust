@@ -599,6 +599,7 @@ export default function ClinicianListing({
         selectedRestDay={selectedRestDay}
         shiftId={selectedShiftId || (selectedRestDay?.id ?? undefined)}
         seekingCoverageShifts={selectedClinicianData?.seekingCoverageShifts || []}
+        selectedClinicianData={selectedClinicianData}
       />
     </>
   );
