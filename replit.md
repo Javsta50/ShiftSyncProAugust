@@ -5,6 +5,22 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 24, 2025)
 
+### ✅ USER AVAILABILITY SIDEBAR ENHANCEMENTS IMPLEMENTED
+**User Request**: Fix chronological sorting, real-time reactivity, and XLS import updates for the Browse Hub availability sidebar
+**Implementation**: 
+- Added chronological sorting of available off days and rest days (earliest to latest)
+- Implemented real-time cache invalidation for immediate updates when shifts are modified
+- Enhanced XLS import process to update user availability sidebar automatically
+- Improved query structure with unique cache keys for better reactivity
+- Added refetch behavior on window focus for staying up-to-date
+
+**Result**: Fully reactive user availability sidebar in Browse Hub:
+- ✅ Available off days and rest days sorted chronologically (July 5, July 10, July 14...)
+- ✅ Real-time updates when user adds/deletes shifts from calendar
+- ✅ Automatic refresh after XLS imports show new schedule data
+- ✅ All existing swap and filter functionality preserved
+- ✅ Improved user experience with consistent, up-to-date availability display
+
 ### ✅ AVAILABLE OFF DAYS CONDITIONAL DISPLAY LOGIC IMPLEMENTED
 **User Request**: Only show available off days from today onwards and only when clinician has matching seeking coverage shifts in selected date range
 **Implementation**: 
