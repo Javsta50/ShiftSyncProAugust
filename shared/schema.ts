@@ -9,6 +9,7 @@ export const swapStatusEnum = pgEnum("swap_status", ["pending", "accepted", "dec
 export const availabilityEnum = pgEnum("availability", ["available", "unavailable", "rest"]);
 export const swapUrgencyEnum = pgEnum("swap_urgency", ["urgent", "none", "not_available"]);
 export const hubEnum = pgEnum("hub", [
+  "Bromsgrove Hub",
   "Coventry Hub",
   "Dudley Hub",
   "Erdington Hub",
@@ -148,6 +149,7 @@ export const loginSchema = z.object({
 // Hub selection schema
 export const hubSelectionSchema = z.object({
   hub: z.enum([
+    "Bromsgrove Hub",
     "Coventry Hub", 
     "Dudley Hub", 
     "Erdington Hub", 
