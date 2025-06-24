@@ -267,6 +267,16 @@ ${user.firstName || user.username}.`;
                     )}
                   </SelectContent>
                 </Select>
+                
+                {swappableShifts.length === 0 && (
+                  <div className="p-3 bg-amber-50 rounded-md border border-amber-200">
+                    <div className="text-sm text-amber-800">
+                      <strong>No valid shifts available</strong><br />
+                      You can only offer shifts that fall on dates when {selectedUser?.firstName} has marked as available off days. 
+                      None of your upcoming shifts match their available dates.
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
