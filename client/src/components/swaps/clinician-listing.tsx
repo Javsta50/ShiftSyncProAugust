@@ -207,7 +207,7 @@ export default function ClinicianListing({
     
     console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
     
-    if (dateRange?.from) {
+    if (dateRange?.from && dateRange?.to) {
       console.log("Filtering urgent clinicians by date range:", dateRange);
       
       // Count and log rest days to help with debugging
@@ -454,16 +454,16 @@ export default function ClinicianListing({
                         </div>
                       </div>
                       
-                      {/* Only show detailed availability when date filter is applied */}
-                      {dateRange?.from ? (
+                      {/* Only show detailed availability when BOTH dates are selected */}
+                      {dateRange?.from && dateRange?.to ? (
                         <>
                           {/* Seeking Coverage Shifts Section */}
-                          {seekingCoverageShifts && seekingCoverageShifts.length > 0 && (
-                            <div className="mt-3">
-                              <div className="text-sm font-medium mb-2 flex items-center">
-                                <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
-                                <span className="ml-2 text-gray-500">({seekingCoverageShifts.length})</span>
-                              </div>
+                          <div className="mt-3">
+                            <div className="text-sm font-medium mb-2 flex items-center">
+                              <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                              <span className="ml-2 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
+                            </div>
+                            {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
                               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-4">
                                 {seekingCoverageShifts.map((shift: any) => (
                                   <div 
@@ -492,8 +492,14 @@ export default function ClinicianListing({
                                   </div>
                                 ))}
                               </div>
-                            </div>
-                          )}
+                            ) : (
+                              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                                <p className="text-sm text-gray-600">
+                                  No shifts seeking coverage found for the selected date range.
+                                </p>
+                              </div>
+                            )}
+                          </div>
 
                           {/* Available Rest Days Section */}
                           <div className="mt-3">
@@ -502,32 +508,43 @@ export default function ClinicianListing({
                               <span>Available Off Days</span> 
                               <span className="ml-2 text-gray-500">({restDays.length})</span>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                              {restDays.map(restDay => (
-                                <Button 
-                                  key={restDay.id}
-                                  variant="outline" 
-                                  className="text-left justify-start p-2 h-auto"
-                                  onClick={() => handleRequestSwap(clinician, restDay)}
-                                >
-                                  <div>
-                                    <div className="font-medium text-green-700">
-                                      {format(new Date(restDay.date), 'EEE, MMM d')}
+                            {restDays.length > 0 ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                                {restDays.map(restDay => (
+                                  <Button 
+                                    key={restDay.id}
+                                    variant="outline" 
+                                    className="text-left justify-start p-2 h-auto"
+                                    onClick={() => handleRequestSwap(clinician, restDay)}
+                                  >
+                                    <div>
+                                      <div className="font-medium text-green-700">
+                                        {format(new Date(restDay.date), 'EEE, MMM d')}
+                                      </div>
+                                      <div className="text-xs text-gray-500">
+                                        {format(new Date(restDay.date), 'yyyy')}
+                                      </div>
                                     </div>
-                                    <div className="text-xs text-gray-500">
-                                      {format(new Date(restDay.date), 'yyyy')}
-                                    </div>
-                                  </div>
-                                </Button>
-                              ))}
-                            </div>
+                                  </Button>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                                <p className="text-sm text-gray-600">
+                                  No available off days found for the selected date range.
+                                </p>
+                              </div>
+                            )}
                           </div>
                         </>
                       ) : (
                         <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                           <p className="text-sm text-blue-700">
                             <Filter className="inline w-4 h-4 mr-1" />
-                            Select a date range above to view available off days and shift coverages
+                            {dateRange?.from && !dateRange?.to 
+                              ? "Please select an end date to complete your date range filter"
+                              : "Select a complete date range above to view available off days and shift coverages"
+                            }
                           </p>
                         </div>
                       )}
