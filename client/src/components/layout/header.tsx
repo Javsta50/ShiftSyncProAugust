@@ -91,13 +91,15 @@ export default function Header() {
                 location.startsWith('/messages') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
               }`}
             >
-              <MessageSquare className="h-4 w-4 mr-1" />
+              <div className="relative">
+                <MessageSquare className="h-4 w-4 mr-1" />
+                {unreadCount > 0 && (
+                  <div className="absolute -top-2 -right-1 h-5 w-5 bg-yellow-400 text-black rounded-full flex items-center justify-center text-xs font-bold border-2 border-yellow-500 shadow-lg">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </div>
+                )}
+              </div>
               <span>Inbox</span>
-              {unreadCount > 0 && (
-                <div className="ml-1 h-5 w-5 bg-yellow-400 text-black rounded-full flex items-center justify-center text-xs font-bold border border-yellow-500">
-                  {unreadCount}
-                </div>
-              )}
             </Link>
           </nav>
           

@@ -14,6 +14,7 @@ import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
 import { ChevronLeft, MessageSquare, Calendar, User, Clock } from "lucide-react";
 import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function Messages() {
   return (
