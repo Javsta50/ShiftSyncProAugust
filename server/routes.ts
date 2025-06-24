@@ -948,21 +948,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Found ${allShifts.length} total shifts in date range`);
         
         // Filter to only rest days (shiftType = 'rest_day') with shift interest
+        // Apply date range filtering if provided by user
         const restDays = allShifts.filter(shift => {
-          if (shift.shiftType === "rest_day" && shift.restDayShiftInterest === true) {
-            return true;
-          }
-          if (shift.shiftType === "rest_day" && !shift.restDayShiftInterest) {
-            console.log(`Found rest day without shift interest: ${shift.date}`);
+          // Must be a rest day with shift interest
+          if (!(shift.shiftType === "rest_day" && shift.restDayShiftInterest === true)) {
+            if (shift.shiftType === "rest_day" && !shift.restDayShiftInterest) {
+              console.log(`Found rest day without shift interest: ${shift.date}`);
+            } else {
+              console.log(`Found non-rest shift: ${shift.shiftType}`);
+            }
             return false;
           }
-          console.log(`Found non-rest shift: ${shift.shiftType}`);
-          return false;
+          
+          // If user provided specific date range, filter by it
+          if (fromDateStr && toDateStr) {
+            const shiftDate = new Date(shift.date);
+            return shiftDate >= fromDate && shiftDate <= toDate;
+          }
+          
+          // If no user date range, include all rest days
+          return true;
         });
         
         // Filter to only seeking coverage shifts
-        // If no date range provided by user (using defaults), show all future seeking coverage shifts
-        // If date range provided by user, filter by that range
+        // Apply date range filtering if provided by user
         const seekingCoverageShifts = allShifts.filter(shift => {
           if (shift.shiftType !== "seeking_coverage") {
             return false;
