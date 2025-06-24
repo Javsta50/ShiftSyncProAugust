@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Shift } from "@shared/schema";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Calendar, CheckCircle, Bed, ChevronDown, ChevronUp } from "lucide-react";
+import { format, parseISO, isAfter, startOfDay } from "date-fns";
+import { Button } from "@/components/ui/button";
+
+interface UserAvailabilitySidebarProps {
+  userId: number;
+}
+
+export default function UserAvailabilitySidebar({ userId }: UserAvailabilitySidebarProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
+  
+  // Fetch user's own shifts
+  const { data: userShifts = [], isLoading } = useQuery({
+    queryKey: ['/api/shifts', userId],
+    queryFn: async () => {
+      const res = await apiRequest("GET", "/api/shifts");
+      const data = await res.json();
+      return data;
+    }
+  });
+
+  // Filter shifts into categories and only show future dates
+  const today = startOfDay(new Date());
+  
+  const availableOffDays = userShifts.filter((shift: Shift) => 
+    shift.shiftType === 'rest_day' && 
+    shift.restDayShiftInterest === true &&
+    isAfter(parseISO(shift.date), today)
+  );
+  
+  const restDays = userShifts.filter((shift: Shift) => 
+    shift.shiftType === 'rest_day' && 
+    (!shift.restDayShiftInterest || shift.restDayShiftInterest === false) &&
+    isAfter(parseISO(shift.date), today)
+  );
+
+  const formatShiftDate = (dateString: string) => {
+    try {
+      return format(parseISO(dateString), 'EEE, MMM d');
+    } catch {
+      return dateString;
+    }
+  };
+
+  const formatShiftTime = (shift: Shift) => {
+    if (shift.startTime && shift.endTime) {
+      return `${shift.startTime} - ${shift.endTime}`;
+    }
+    return '';
+  };
+
+  return (
+    <Card className="w-80 flex-shrink-0">
+      <CardHeader className="pb-3 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => setIsExpanded(!isExpanded)}>
+        <CardTitle className="text-base flex items-center justify-between">
+          <div className="flex items-center">
+            <Calendar className="h-4 w-4 mr-2 text-blue-500" />
+            My Availability
+          </div>
+          {isExpanded ? (
+            <ChevronUp className="h-4 w-4 text-gray-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-gray-400" />
+          )}
+        </CardTitle>
+      </CardHeader>
+      
+      {isExpanded && (
+        <CardContent className="pt-0">
+            {isLoading ? (
+              <div className="text-center py-4">
+                <div className="animate-spin h-6 w-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto"></div>
+                <p className="text-sm text-gray-500 mt-2">Loading your availability...</p>
+              </div>
+            ) : (
+              <ScrollArea className="h-96">
+                <div className="space-y-4">
+                  {/* Available Off Days Section */}
+                  <div>
+                    <div className="flex items-center mb-2">
+                      <CheckCircle className="h-4 w-4 mr-1 text-green-500" />
+                      <h4 className="text-sm font-medium text-gray-900">Available Off Days</h4>
+                      <Badge variant="secondary" className="ml-2 text-xs">
+                        {availableOffDays.length}
+                      </Badge>
+                    </div>
+                    {availableOffDays.length > 0 ? (
+                      <div className="space-y-2">
+                        {availableOffDays.map((shift: Shift) => (
+                          <div
+                            key={shift.id}
+                            className="p-2 bg-green-50 border border-green-200 rounded-md"
+                          >
+                            <div className="text-sm font-medium text-green-800">
+                              {formatShiftDate(shift.date)}
+                            </div>
+                            {formatShiftTime(shift) && (
+                              <div className="text-xs text-green-600">
+                                {formatShiftTime(shift)}
+                              </div>
+                            )}
+                            {shift.location && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                {shift.location}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-500 italic">
+                        No available off days scheduled
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Rest Days Section */}
+                  <div>
+                    <div className="flex items-center mb-2">
+                      <Bed className="h-4 w-4 mr-1 text-blue-500" />
+                      <h4 className="text-sm font-medium text-gray-900">Rest Days</h4>
+                      <Badge variant="secondary" className="ml-2 text-xs">
+                        {restDays.length}
+                      </Badge>
+                    </div>
+                    {restDays.length > 0 ? (
+                      <div className="space-y-2">
+                        {restDays.map((shift: Shift) => (
+                          <div
+                            key={shift.id}
+                            className="p-2 bg-blue-50 border border-blue-200 rounded-md"
+                          >
+                            <div className="text-sm font-medium text-blue-800">
+                              {formatShiftDate(shift.date)}
+                            </div>
+                            {formatShiftTime(shift) && (
+                              <div className="text-xs text-blue-600">
+                                {formatShiftTime(shift)}
+                              </div>
+                            )}
+                            {shift.location && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                {shift.location}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-500 italic">
+                        No rest days scheduled
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Quick Info */}
+                  <div className="pt-2 border-t border-gray-200">
+                    <p className="text-xs text-gray-500 text-center">
+                      Compare your availability with others' shifts needing coverage
+                    </p>
+                  </div>
+                </div>
+              </ScrollArea>
+            )}
+        </CardContent>
+      )}
+    </Card>
+  );
+}

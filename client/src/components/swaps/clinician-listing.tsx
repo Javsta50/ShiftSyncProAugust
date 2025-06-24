@@ -12,6 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 import { SwapConfirmationDialog } from "./swap-confirmation-dialog";
 import CoverageRequired from "./coverage-required";
+import UserAvailabilitySidebar from "./user-availability-sidebar";
 import { format, isSameDay, isWithinInterval, parseISO, addDays } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
@@ -333,25 +334,28 @@ export default function ClinicianListing({
 
   return (
     <>
-      <Card className="w-full">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Clinicians at {hub}</CardTitle>
-              <CardDescription>
-                View clinicians or use the Auto Match Finder
-              </CardDescription>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                variant="outline" 
-                onClick={onBack}
-              >
-                Back to Hubs
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
+      <div className="flex gap-4 h-screen">
+        {/* Main content area */}
+        <div className="flex-1">
+          <Card className="w-full">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Clinicians at {hub}</CardTitle>
+                  <CardDescription>
+                    View clinicians or use the Auto Match Finder
+                  </CardDescription>
+                </div>
+                <div className="flex space-x-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={onBack}
+                  >
+                    Back to Hubs
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
         
         {/* Date filter for rest days */}
         <div className="px-6 pb-4">
@@ -577,9 +581,14 @@ export default function ClinicianListing({
             </div>
           )}
         </CardContent>
-      </Card>
-      
+          </Card>
+        </div>
 
+        {/* User Availability Sidebar */}
+        {currentUser && (
+          <UserAvailabilitySidebar userId={currentUser.id} />
+        )}
+      </div>
       
       {/* The new swap confirmation dialog */}
       <SwapConfirmationDialog
