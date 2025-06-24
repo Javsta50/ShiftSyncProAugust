@@ -137,6 +137,8 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/messages', selectedSwapRequest?.id] });
+      // Invalidate message count to update badge
+      queryClient.invalidateQueries({ queryKey: ['/api/messages/unread-count'] });
       refreshMessages();
     },
     onError: (error: any) => {
@@ -156,6 +158,8 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/messages'] });
+      // Invalidate message count to update badge
+      queryClient.invalidateQueries({ queryKey: ['/api/messages/unread-count'] });
     }
   });
 
