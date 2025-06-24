@@ -5,6 +5,23 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 24, 2025)
 
+### ✅ BROMSGROVE HUB INTEGRATION COMPLETED
+**User Request**: Fix Bromsgrove hub showing no clinicians or shifts despite being in dropdown
+**Implementation**: 
+- Added "Bromsgrove Hub" to database schema's hubEnum and hubSelectionSchema
+- Updated database enum to include Bromsgrove Hub as valid option
+- Assigned existing user (Louis Suarez) to Bromsgrove Hub based on paramedic_base
+- Added sample shifts for testing including day, night, seeking coverage, and rest day shifts
+- Verified all existing hub filtering and swap logic remains intact
+
+**Result**: Bromsgrove Hub now fully functional in Browse Hub feature:
+- ✅ "Bromsgrove Hub" appears in dropdown and works when selected
+- ✅ Shows Louis Suarez as available clinician with proper filtering
+- ✅ Displays his shifts correctly with chronological sorting
+- ✅ All swap request functionality preserved for Bromsgrove users
+- ✅ Date range filtering works correctly for Bromsgrove Hub
+- ✅ Clinical grade matching and urgent status filtering operational
+
 ### ✅ USER AVAILABILITY SIDEBAR ENHANCEMENTS IMPLEMENTED
 **User Request**: Fix chronological sorting, real-time reactivity, and XLS import updates for the Browse Hub availability sidebar
 **Implementation**: 
