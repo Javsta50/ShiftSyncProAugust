@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, X, FileText, CheckCircle, AlertTriangle } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export function FileImport() {
   const [file, setFile] = useState<File | null>(null);
@@ -95,6 +95,9 @@ export function FileImport() {
         
         // Refresh calendar to show new shifts
         await refreshCalendar();
+        
+        // Also invalidate user availability sidebar cache
+        queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
       } else {
         setUploadStatus('error');
         setErrorMessage(result.error || 'Failed to import shifts');

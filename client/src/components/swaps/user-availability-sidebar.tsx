@@ -16,30 +16,36 @@ interface UserAvailabilitySidebarProps {
 export default function UserAvailabilitySidebar({ userId }: UserAvailabilitySidebarProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   
-  // Fetch user's own shifts
+  // Fetch user's own shifts with reactive query key for real-time updates
   const { data: userShifts = [], isLoading } = useQuery({
-    queryKey: ['/api/shifts', userId],
+    queryKey: ['/api/shifts', 'user-availability', userId],
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/shifts");
       const data = await res.json();
       return data;
-    }
+    },
+    refetchOnWindowFocus: true,
+    staleTime: 30000, // Refetch every 30 seconds to stay updated
   });
 
-  // Filter shifts into categories and only show future dates
+  // Filter shifts into categories and only show future dates, then sort chronologically
   const today = startOfDay(new Date());
   
-  const availableOffDays = userShifts.filter((shift: Shift) => 
-    shift.shiftType === 'rest_day' && 
-    shift.restDayShiftInterest === true &&
-    isAfter(parseISO(shift.date), today)
-  );
+  const availableOffDays = userShifts
+    .filter((shift: Shift) => 
+      shift.shiftType === 'rest_day' && 
+      shift.restDayShiftInterest === true &&
+      isAfter(parseISO(shift.date), today)
+    )
+    .sort((a: Shift, b: Shift) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
   
-  const restDays = userShifts.filter((shift: Shift) => 
-    shift.shiftType === 'rest_day' && 
-    (!shift.restDayShiftInterest || shift.restDayShiftInterest === false) &&
-    isAfter(parseISO(shift.date), today)
-  );
+  const restDays = userShifts
+    .filter((shift: Shift) => 
+      shift.shiftType === 'rest_day' && 
+      (!shift.restDayShiftInterest || shift.restDayShiftInterest === false) &&
+      isAfter(parseISO(shift.date), today)
+    )
+    .sort((a: Shift, b: Shift) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
 
   const formatShiftDate = (dateString: string) => {
     try {

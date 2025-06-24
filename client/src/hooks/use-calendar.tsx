@@ -91,6 +91,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
       toast({
         title: "Shift added",
         description: "Your shift has been added to the calendar.",
@@ -125,6 +126,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
       toast({
         title: "Shift updated",
         description: "Your shift has been updated on the calendar.",
@@ -147,6 +149,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
       toast({
         title: "Shift deleted",
         description: "Your shift has been removed from the calendar.",
