@@ -14,7 +14,6 @@ import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
 import { ChevronLeft, MessageSquare, Calendar, User, Clock } from "lucide-react";
 import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
-import { useQueryClient } from "@tanstack/react-query";
 
 export default function Messages() {
   return (
@@ -31,13 +30,7 @@ function MessagesContent() {
   const { swapRequests, messages, selectedSwapRequest, setSelectedSwapRequest, isLoading, markSwapAgreed, markSwapUnAgreed, rejectSwapRequest, deleteSwapRequest } = useSwaps();
   const { user } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [isAgreeing, setIsAgreeing] = useState(false);
-  
-  // Invalidate message count when entering messages page
-  useEffect(() => {
-    queryClient.invalidateQueries({ queryKey: ['/api/messages/unread-count'] });
-  }, [queryClient]);
   const [isUnagreeing, setIsUnagreeing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);

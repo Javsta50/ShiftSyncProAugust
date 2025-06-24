@@ -7,11 +7,9 @@ export function useMessageCount(): number {
   const { data: unreadCount = 0, error } = useQuery({
     queryKey: ['/api/messages/unread-count'],
     enabled: !!user,
-    refetchInterval: 15000, // Refetch every 15 seconds for more real-time updates
-    retry: 2,
-    retryOnMount: true,
-    refetchOnWindowFocus: true, // Refetch when user returns to tab
-    staleTime: 10000, // Consider data stale after 10 seconds
+    refetchInterval: 30000, // Refetch every 30 seconds
+    retry: 1,
+    retryOnMount: false,
   });
 
   // If API fails, return 0 to prevent UI issues

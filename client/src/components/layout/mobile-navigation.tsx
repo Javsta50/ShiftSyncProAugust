@@ -1,11 +1,9 @@
 import { useLocation, Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { Calendar, RefreshCw, MessageSquare, User, LayoutGrid } from "lucide-react";
-import { useMessageCount } from "@/hooks/use-message-count";
 
 export default function MobileNavigation() {
   const [location] = useLocation();
-  const unreadCount = useMessageCount();
 
   const navItems = [
     {
@@ -25,16 +23,7 @@ export default function MobileNavigation() {
     },
     {
       title: "Messages",
-      icon: (
-        <div className="relative">
-          <MessageSquare className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <div className="absolute -top-1 -right-1 h-4 w-4 bg-yellow-400 text-black rounded-full flex items-center justify-center text-xs font-bold border border-yellow-500 shadow-lg">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </div>
-          )}
-        </div>
-      ),
+      icon: <MessageSquare className="h-5 w-5" />,
       href: "/messages"
     },
     {

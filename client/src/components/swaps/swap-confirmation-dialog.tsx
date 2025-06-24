@@ -21,12 +21,6 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Clock, MapPin, Calendar } from "lucide-react";
 
-interface ClinicianWithRestDays {
-  clinician: User;
-  restDays: Shift[];
-  seekingCoverageShifts: Shift[];
-}
-
 interface SwapConfirmationDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -35,7 +29,6 @@ interface SwapConfirmationDialogProps {
   shiftId?: number;
   selectedRestDay?: Shift | null;
   seekingCoverageShifts?: Shift[];
-  selectedClinicianData?: ClinicianWithRestDays | null;
 }
 
 export function SwapConfirmationDialog({
@@ -45,8 +38,7 @@ export function SwapConfirmationDialog({
   restDayAvailability,
   shiftId,
   selectedRestDay,
-  seekingCoverageShifts = [],
-  selectedClinicianData = null
+  seekingCoverageShifts = []
 }: SwapConfirmationDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -59,33 +51,13 @@ export function SwapConfirmationDialog({
 
   // Get user's swappable shifts (future shifts)
   // Exclude seeking_coverage shifts to prevent duplicates
-  const allSwappableShifts = shifts.filter(shift => 
+  const swappableShifts = shifts.filter(shift => 
     shift.userId === user?.id &&
     new Date(shift.date) > new Date() &&
     shift.shiftType !== "rest_day" &&
     shift.shiftType !== "annual_leave" &&
     shift.shiftType !== "seeking_coverage"
   );
-
-  // Filter shifts to only show those that match the selected clinician's available off days
-  // Get all available off day dates from the selected clinician data
-  const availableOffDayDates = selectedClinicianData?.restDays?.map(restDay => restDay.date) || [];
-
-  // Filter user's shifts to only show those on dates when the clinician is available
-  const swappableShifts = allSwappableShifts.filter(shift => {
-    if (!selectedUser || availableOffDayDates.length === 0) {
-      return false; // No valid matches if no clinician selected or no available dates
-    }
-    
-    // Check if this shift date matches any of the clinician's available off days
-    const shiftDate = new Date(shift.date);
-    return availableOffDayDates.some(availableDate => {
-      const availDate = new Date(availableDate);
-      return shiftDate.getFullYear() === availDate.getFullYear() &&
-             shiftDate.getMonth() === availDate.getMonth() &&
-             shiftDate.getDate() === availDate.getDate();
-    });
-  });
 
   const handleConnect = () => {
     if (step === "selectShift" && selectedMyShift) {
@@ -257,7 +229,7 @@ ${user.firstName || user.username}.`;
                   </SelectTrigger>
                   <SelectContent>
                     {swappableShifts.length === 0 ? (
-                      <SelectItem value="none" disabled>No valid shifts available to offer</SelectItem>
+                      <SelectItem value="none" disabled>No swappable shifts available</SelectItem>
                     ) : (
                       swappableShifts.map((shift) => (
                         <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -267,16 +239,6 @@ ${user.firstName || user.username}.`;
                     )}
                   </SelectContent>
                 </Select>
-                
-                {swappableShifts.length === 0 && (
-                  <div className="p-3 bg-amber-50 rounded-md border border-amber-200">
-                    <div className="text-sm text-amber-800">
-                      <strong>No valid shifts available</strong><br />
-                      You can only offer shifts that fall on dates when {selectedUser?.firstName} has marked as available off days. 
-                      None of your upcoming shifts match their available dates.
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           )}
