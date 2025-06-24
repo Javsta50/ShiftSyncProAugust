@@ -33,7 +33,6 @@ export default function HubSelectionModal({
   // All users can now search all hubs - no restrictions
   const hubOptions = [
     "All Hubs",
-    "Bromsgrove Hub",
     "Coventry Hub",
     "Dudley Hub", 
     "Erdington Hub",
