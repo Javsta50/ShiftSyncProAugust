@@ -5,6 +5,22 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 24, 2025)
 
+### ✅ ENHANCED SHIFT SEARCH WITH COMPLETE AVAILABILITY DISPLAY
+**User Request**: Show all available off days for clinicians with seeking coverage shifts, regardless of date filter
+**Implementation**: 
+- Modified server-side API to check for ANY seeking coverage shifts (not just in date range)
+- When a clinician has seeking coverage shifts anywhere, ALL their available off days are shown
+- Maintains existing date filtering for clinicians without seeking coverage shifts
+- Added comprehensive logging to track the enhanced filtering logic
+- Preserves all existing swap matching and filtering functionality
+
+**Result**: Improved swap opportunity matching:
+- ✅ Clinicians with seeking coverage shifts show ALL available off days
+- ✅ Helps users find swap opportunities across different time periods
+- ✅ Example: User sees Dec 25th 2026 seeking coverage AND June 5th 2025 available off day
+- ✅ Existing date filtering preserved for clinicians without seeking coverage
+- ✅ All swap request and matching logic remains intact
+
 ### ✅ BROWSE HUB CONTROLLED DISPLAY IMPLEMENTED
 **User Request**: Show clinicians immediately but hide detailed availability until filters are applied
 **Implementation**: 
