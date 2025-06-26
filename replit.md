@@ -3,6 +3,24 @@
 ## Overview
 ShiftSyncPro is a shift management and swap application for paramedics. The system allows users to manage their schedules, request shift swaps, and communicate with colleagues.
 
+## Recent Changes (June 26, 2025)
+
+### ✅ SYSTEM REQUEST NUMBERS HIDDEN FROM UI
+**User Request**: Remove system-wide request numbers like 'Request #24' from all UI components while preserving functionality
+**Implementation**: 
+- Updated dashboard swap requests section to show shift dates instead of request numbers
+- Modified swap requests page preview to display shift times instead of request IDs
+- Removed request numbers from messages conversation list and page titles
+- Replaced request numbers with relevant information like shift dates, times, and status
+- All backend logic and swap request functionality remains unchanged
+
+**Result**: Cleaner user interface focused on relevant swap information:
+- ✅ Dashboard shows shift dates (e.g., "Jul 4, 2025") instead of "Request #25"
+- ✅ Swap requests preview displays shift times instead of request numbers
+- ✅ Messages page removes request numbers from titles and conversation list
+- ✅ All swap functionality, status badges, and hub information preserved
+- ✅ Backend request tracking and functionality completely intact
+
 ## Recent Changes (June 24, 2025)
 
 ### ✅ BROMSGROVE HUB INTEGRATION COMPLETED

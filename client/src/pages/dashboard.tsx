@@ -184,19 +184,26 @@ function DashboardContent() {
             <CardContent>
               {pendingRequests.length > 0 ? (
                 <div className="space-y-4">
-                  {pendingRequests.slice(0, 3).map((request) => (
-                    <div key={request.id} className="border rounded-md p-2">
-                      <div className="flex justify-between">
-                        <p className="text-sm font-medium">Request #{request.id}</p>
-                        <span className="px-2 py-0.5 rounded-full text-xs bg-yellow-100 text-yellow-800">
-                          Pending
-                        </span>
+                  {pendingRequests.slice(0, 3).map((request) => {
+                    const requesterShift = (request as any).requesterShift;
+                    return (
+                      <div key={request.id} className="border rounded-md p-2">
+                        <div className="flex justify-between">
+                          <p className="text-sm font-medium">
+                            {requesterShift && requesterShift.date 
+                              ? format(new Date(requesterShift.date), 'MMM d, yyyy')
+                              : 'Swap request'}
+                          </p>
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                            Pending
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {request.responderId ? "Awaiting response" : "Looking for match"}
+                        </p>
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {request.responderId ? "Awaiting response" : "Looking for match"}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {pendingRequests.length > 3 && (
                     <p className="text-xs text-gray-500 text-center">
                       +{pendingRequests.length - 3} more requests
