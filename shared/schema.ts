@@ -31,7 +31,6 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
-  paramedicId: text("paramedic_id").notNull().unique(),
   clinicalGrade: userRoleEnum("clinical_grade").notNull(),
   paramedicBase: text("paramedic_base"),
   hub: hubEnum("hub"),
@@ -107,11 +106,7 @@ export const insertUserSchema = createInsertSchema(users)
       .email("Invalid email address")
       .refine((email) => email.endsWith("@wmas.nhs.uk"), {
         message: "Please sign up with your NHS email"
-      }),
-    paramedicId: z.string()
-      .regex(/^\d{8}$/, "Paramedic ID must be exactly 8 numbers")
-      .min(8, "Paramedic ID must be 8 numbers")
-      .max(8, "Paramedic ID must be 8 numbers")
+      })
   });
 
 // Create shift schema with custom date parsing

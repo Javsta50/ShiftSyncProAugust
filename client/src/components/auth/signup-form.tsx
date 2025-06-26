@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { Eye, EyeOff, Mail, Lock, User, IdCard } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
 import AccountSetup from "./account-setup";
 import { useToast } from "@/hooks/use-toast";
 
@@ -35,7 +35,6 @@ export default function SignupForm() {
       firstName: "",
       lastName: "",
       email: "",
-      paramedicId: "",
       clinicalGrade: undefined,
       paramedicBase: "",
       username: "",
@@ -184,35 +183,7 @@ export default function SignupForm() {
           )}
         />
         
-        <FormField
-          control={form.control}
-          name="paramedicId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Paramedic ID</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <IdCard className="h-4 w-4 text-gray-400" />
-                  </div>
-                  <Input 
-                    placeholder="Enter your ID number" 
-                    className="pl-10"
-                    maxLength={8}
-                    {...field}
-                    onChange={(e) => {
-                      // Only allow numbers and limit to 8 characters
-                      const value = e.target.value.replace(/\D/g, '').slice(0, 8);
-                      field.onChange(value);
-                    }}
-                  />
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
+
         <FormField
           control={form.control}
           name="clinicalGrade"
