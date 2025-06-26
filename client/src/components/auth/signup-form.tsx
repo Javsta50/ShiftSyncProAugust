@@ -176,7 +176,7 @@ export default function SignupForm() {
               {/* Show helper text for email requirement */}
               {field.value && !field.value.endsWith("@wmas.nhs.uk") && (
                 <p className="text-sm text-red-600 mt-1">
-                  Please sign up with your NHS email
+                  Please sign up with your NHS email (no emails will be sent there)
                 </p>
               )}
             </FormItem>

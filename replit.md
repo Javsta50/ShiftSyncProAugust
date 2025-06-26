@@ -5,6 +5,22 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 26, 2025)
 
+### ✅ NHS EMAIL SIGNUP MESSAGE UPDATED
+**User Request**: Update NHS email signup message to clarify that no emails will be sent to NHS addresses
+**Implementation**: 
+- Updated signup form validation message from "Please sign up with your NHS email" to "Please sign up with your NHS email (no emails will be sent there)"
+- Clarifies for users that while NHS email is required for authentication/validation, no actual emails will be delivered to their NHS inbox
+- Maintains NHS email requirement for security and verification purposes
+- Message appears when users enter non-NHS email addresses during registration
+
+**Result**: Clear communication about email delivery expectations:
+- ✅ Users understand NHS email is required but no emails will be sent
+- ✅ Reduces confusion about email verification expectations
+- ✅ Maintains security validation while setting proper expectations
+- ✅ All existing NHS email validation logic preserved
+
+## Previous Changes (June 26, 2025)
+
 ### ✅ ACCEPTED STATUS BOX REMOVED FROM SWAP REQUESTS UI
 **User Request**: Remove the "Accepted" status box from swap requests page statistics section
 **Implementation**: 
