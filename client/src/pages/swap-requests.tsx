@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { 
   RefreshCw, RefreshCcw, Check, X, ChevronRight, 
   CheckCircle, Calendar, MessageSquare, Plus, Clock,
-  MapPin, Users, ArrowRight, AlertCircle, Search
+  MapPin, Users, ArrowRight, Search
 } from "lucide-react";
 import HubSelectionModal from "@/components/swaps/hub-selection-modal";
 import ClinicianListing from "@/components/swaps/clinician-listing";
