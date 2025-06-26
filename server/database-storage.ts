@@ -43,10 +43,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId));
   }
 
-  async getUserByParamedicId(paramedicId: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.paramedicId, paramedicId));
-    return result[0];
-  }
+
   
   // Fetch users by hub, excluding the current user
   async getUsersByHub(hub: string | null, excludeUserId?: number): Promise<User[]> {

@@ -85,9 +85,6 @@ const profileFormSchema = z.object({
     required_error: "Please select swap urgency level",
   }).default("none"),
   experience: z.string().optional(),
-  paramedicId: z.string()
-    .length(8, "Paramedic ID must be exactly 8 digits")
-    .regex(/^\d+$/, "Paramedic ID must contain only numbers"),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -126,7 +123,6 @@ export default function ProfilePage() {
     activelySeekingSwaps: user?.activelySeekingSwaps || false,
     swapUrgency: (user?.swapUrgency === "urgent" || user?.swapUrgency === "not_available" ? user.swapUrgency : "none"),
     experience: user?.experience || "",
-    paramedicId: user?.paramedicId || "",
   };
 
   const form = useForm<ProfileFormValues>({
@@ -332,41 +328,7 @@ export default function ProfilePage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="paramedicId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Paramedic ID</FormLabel>
-                          {isEditingPersonal ? (
-                            <FormControl>
-                              <Input 
-                                placeholder="8-digit Paramedic ID" 
-                                {...field}
-                                maxLength={8}
-                                pattern="\d{8}"
-                                onChange={(e) => {
-                                  // Allow only numbers and limit to 8 digits
-                                  const value = e.target.value.replace(/\D/g, '').slice(0, 8);
-                                  field.onChange(value);
-                                }}
-                              />
-                            </FormControl>
-                          ) : (
-                            <div className="flex items-center gap-2 text-gray-700">
-                              <User className="h-4 w-4 text-gray-400" />
-                              {field.value || "—"}
-                            </div>
-                          )}
-                          <FormMessage />
-                          {isEditingPersonal && (
-                            <p className="text-xs text-gray-500 mt-1">Must be exactly 8 digits</p>
-                          )}
-                        </FormItem>
-                      )}
-                    />
-
+                  <div className="grid grid-cols-1 gap-4">
                     <FormField
                       control={form.control}
                       name="paramedicBase"
