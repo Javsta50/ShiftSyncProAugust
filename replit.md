@@ -5,6 +5,20 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 26, 2025)
 
+### ✅ ACCEPTED STATUS BOX REMOVED FROM SWAP REQUESTS UI
+**User Request**: Remove the "Accepted" status box from swap requests page statistics section
+**Implementation**: 
+- Removed blue "Accepted" status box from swap requests statistics grid
+- Updated layout from 3-column to 2-column grid (Pending and Completed only)
+- Maintained all existing swap functionality and backend logic
+- Preserved "Accepted" status tracking in backend and individual swap request displays
+
+**Result**: Cleaner swap requests statistics display:
+- ✅ Only shows "Pending" (yellow) and "Completed" (green) status boxes
+- ✅ Improved visual layout with 2-column grid instead of 3-column
+- ✅ All swap request functionality completely preserved
+- ✅ Backend "Accepted" status tracking remains intact for individual swap requests
+
 ### ✅ SYSTEM REQUEST NUMBERS HIDDEN FROM UI
 **User Request**: Remove system-wide request numbers like 'Request #24' from all UI components while preserving functionality
 **Implementation**: 
