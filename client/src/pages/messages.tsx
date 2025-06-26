@@ -203,7 +203,7 @@ function MessagesContent() {
       <Helmet>
         <title>
           {selectedSwapRequest 
-            ? `ShiftSyncpro - Swap Request #${selectedSwapRequest.id}` 
+            ? `ShiftSyncpro - Swap Request` 
             : "ShiftSyncpro - Messages"}
         </title>
         <meta name="description" content="Communicate with other paramedics about shift swaps. Arrange swap details and confirm arrangements." />
@@ -233,7 +233,7 @@ function MessagesContent() {
                       : 'Unknown date'} - {(selectedSwapRequest as any).requesterShift?.shiftType || 'Unknown shift'}
                   </h1>
                   <p className="text-gray-600 mt-1">
-                    Request #{selectedSwapRequest.id} • Created {selectedSwapRequest.createdAt ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                    Created {selectedSwapRequest.createdAt ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') : 'Unknown date'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -576,7 +576,7 @@ function MessagesContent() {
                                 {getStatusBadge(request.status)}
                               </div>
                               <div className="text-sm text-gray-600 mb-1">
-                                Request #{request.id} • Created {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}
+                                Created {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}
                               </div>
                               <div className="text-sm text-gray-500">
                                 {request.requesterId === user?.id 

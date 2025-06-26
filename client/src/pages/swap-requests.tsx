@@ -243,7 +243,9 @@ function SwapRequestsContent() {
                           </span>
                         </div>
                         <div className="mt-1 text-xs text-gray-500">
-                          Request #{request.id}
+                          {requesterShift?.startTime && requesterShift?.endTime 
+                            ? `${requesterShift.startTime} - ${requesterShift.endTime}`
+                            : 'Time TBD'}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
