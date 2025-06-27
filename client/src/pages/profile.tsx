@@ -500,7 +500,7 @@ export default function ProfilePage() {
                 <div className="space-y-4">
                   <div>
                     <p className="text-sm mb-2">
-                      <strong>Set Up First:</strong> Ensure your name, ID number, and paramedic base are set before browsing ShiftSyncpro.
+                      <strong>Set Up First:</strong> Ensure your name, paramedic base and swap status are set before browsing ShiftSyncpro.
                     </p>
                     <p className="text-sm mb-4">
                       <strong>Swap Status:</strong><br />
@@ -540,7 +540,7 @@ export default function ProfilePage() {
                       </div>
                       
                       <p className="italic text-xs mt-3">
-                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.
+                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalising. Both parties are responsible for ensuring the agreed swap is fulfilled.
                       </p>
                     </div>
                   </div>
@@ -556,7 +556,7 @@ export default function ProfilePage() {
                     <Trash2 className="h-5 w-5 text-red-600" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl text-gray-900">Danger Zone</CardTitle>
+                    <CardTitle className="text-xl text-gray-900">Account Deletion</CardTitle>
                     <p className="text-sm text-gray-600 mt-1">Permanently delete your profile and account</p>
                   </div>
                 </div>

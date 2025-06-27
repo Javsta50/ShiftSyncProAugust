@@ -155,7 +155,7 @@ export default function Header() {
                       </div>
                       
                       <p className="italic text-xs mt-3">
-                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalizing. Both parties are responsible for ensuring the agreed swap is fulfilled.
+                        <strong>Note:</strong> If you need multiple shifts covered, clearly communicate with your colleague before finalising. Both parties are responsible for ensuring the agreed swap is fulfilled.
                       </p>
                     </div>
                   </div>
