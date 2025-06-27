@@ -19,6 +19,8 @@ interface CalendarContextType {
   getAvailabilityForDay: (day: Date) => Availability | undefined;
   isRestDay: (day: Date) => boolean;
   refreshCalendar: () => Promise<void>;
+  canAddShiftType: (date: Date, shiftType: string) => { canAdd: boolean; reason?: string };
+  getShiftTypeDisplayName: (shiftType: string) => string;
 }
 
 const CalendarContext = createContext<CalendarContextType | null>(null);
@@ -319,7 +321,9 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
         getShiftsByDay,
         getAvailabilityForDay,
         isRestDay,
-        refreshCalendar
+        refreshCalendar,
+        canAddShiftType,
+        getShiftTypeDisplayName
       }}
     >
       {children}
