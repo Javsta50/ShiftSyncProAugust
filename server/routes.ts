@@ -786,7 +786,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               id: user.id,
               firstName: user.firstName,
               lastName: user.lastName,
-              paramedicId: user.paramedicId,
+              email: user.email,
               clinicalGrade: user.clinicalGrade,
               hub: user.hub
             }
@@ -959,7 +959,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const today = new Date();
         today.setHours(0, 0, 0, 0); // Start of today
         
-        let restDays = [];
+        let restDays: any[] = [];
         
         // Only process rest days if this clinician has seeking coverage shifts in the selected date range
         if (seekingCoverageShifts.length > 0) {
@@ -1008,7 +1008,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               lastName: user.lastName || "",
               email: user.email || "",
               username: user.username || "",
-              paramedicId: user.paramedicId || "",
+              paramedicBase: user.paramedicBase || "",
               clinicalGrade: user.clinicalGrade || "paramedic",
               hub: user.hub || "",
               swapUrgency: user.swapUrgency || "none",
@@ -1480,7 +1480,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allowedFields = [
         'firstName', 
         'lastName', 
-        'paramedicId',
         'paramedicBase', 
         'phoneNumber', 
         'clinicalGrade', 
