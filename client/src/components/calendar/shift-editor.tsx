@@ -167,13 +167,23 @@ export function ShiftEditor({
       let newEndTime = '';
       
       if (actualShiftType === 'seeking_coverage') {
-        // For seeking coverage, always preserve the current form times first
-        if (formState.startTime && formState.endTime && 
+        // For seeking coverage, prioritize preserving times from the original shift being edited
+        if (shift && shift.startTime && shift.endTime && 
+            shift.shiftType !== 'seeking_coverage' && 
+            shift.shiftType !== 'rest_day' && 
+            shift.shiftType !== 'annual_leave') {
+          // Preserve times from the original shift being converted
+          newStartTime = shift.startTime;
+          newEndTime = shift.endTime;
+          setAutoMatchInfo(`Preserving original ${shift.shiftType} shift times: ${shift.startTime}-${shift.endTime}`);
+        }
+        // If editing an existing seeking_coverage shift or no original shift times, keep current form times
+        else if (formState.startTime && formState.endTime && 
             formState.startTime !== '' && formState.endTime !== '') {
           // Keep existing times from the current form state
           newStartTime = formState.startTime;
           newEndTime = formState.endTime;
-          setAutoMatchInfo(`Preserving shift times: ${formState.startTime}-${formState.endTime}`);
+          setAutoMatchInfo(`Preserving current shift times: ${formState.startTime}-${formState.endTime}`);
         } else {
           // If no current times, try to find a matching shift or use defaults
           const times = getDefaultTimes(actualShiftType, date);
