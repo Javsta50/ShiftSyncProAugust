@@ -549,11 +549,11 @@ export default function ProfilePage() {
             </Card>
 
             {/* YouTube Tutorials Section */}
-            <Card className="border-l-4 border-l-blue-500 shadow-md">
-              <CardHeader className="pb-3 bg-blue-50/50">
+            <Card className="border-l-4 border-l-green-500 shadow-md">
+              <CardHeader className="pb-3 bg-green-50/50">
                 <div className="flex items-center space-x-3">
-                  <div className="bg-blue-100 p-2 rounded-lg">
-                    <div className="text-blue-600 text-lg">📺</div>
+                  <div className="bg-green-100 p-2 rounded-lg">
+                    <div className="text-green-600 text-lg">📺</div>
                   </div>
                   <div>
                     <CardTitle className="text-xl text-gray-900">Tutorials</CardTitle>
