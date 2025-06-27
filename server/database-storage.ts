@@ -224,6 +224,22 @@ export class DatabaseStorage implements IStorage {
     );
   }
 
+  async getShiftsByUserIdAndDate(userId: number, date: Date): Promise<Shift[]> {
+    // Get shifts for a specific date (day only, ignoring time)
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+    
+    return db.select().from(shifts).where(
+      and(
+        eq(shifts.userId, userId),
+        between(shifts.date, startOfDay, endOfDay)
+      )
+    );
+  }
+
   async getUserShiftDateRange(userId: number): Promise<{ minDate: Date | null, maxDate: Date | null }> {
     try {
       const userShifts = await db
@@ -247,11 +263,61 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createShift(insertShift: InsertShift): Promise<Shift> {
+    // Validate shift constraints before creating
+    await this.validateShiftConstraints(insertShift.userId, insertShift.date, insertShift.shiftType);
+    
     const result = await db.insert(shifts).values(insertShift).returning();
     return result[0];
   }
 
+  // Validate that user doesn't exceed shift constraints per day
+  private async validateShiftConstraints(userId: number, date: Date, newShiftType: string, excludeShiftId?: number): Promise<void> {
+    const existingShifts = await this.getShiftsByUserIdAndDate(userId, date);
+    
+    // Filter out the shift being updated if this is an update operation
+    const filteredShifts = excludeShiftId 
+      ? existingShifts.filter(shift => shift.id !== excludeShiftId)
+      : existingShifts;
+    
+    // Check if user already has this shift type on this date
+    const hasExistingType = filteredShifts.some(shift => shift.shiftType === newShiftType);
+    if (hasExistingType) {
+      throw new Error(`You already have a ${this.getShiftTypeDisplayName(newShiftType)} scheduled for this date. Only one entry per category is allowed per day.`);
+    }
+    
+    // Check if user would exceed maximum of 2 entries per day
+    if (filteredShifts.length >= 2) {
+      throw new Error(`You can only have a maximum of 2 entries per day. Please remove an existing entry before adding a new one.`);
+    }
+  }
+
+  private getShiftTypeDisplayName(shiftType: string): string {
+    switch (shiftType) {
+      case 'day': return 'Day Shift';
+      case 'night': return 'Night Shift';
+      case 'rest_day': return 'Rest Day';
+      case 'annual_leave': return 'Annual Leave';
+      case 'seeking_coverage': return 'Seeking Coverage';
+      default: return shiftType;
+    }
+  }
+
   async updateShift(id: number, shiftUpdate: Partial<InsertShift>): Promise<Shift | undefined> {
+    // Get the existing shift to validate constraints
+    const existingShift = await this.getShift(id);
+    if (!existingShift) {
+      throw new Error("Shift not found");
+    }
+    
+    // If the shift type or date is being changed, validate constraints
+    if (shiftUpdate.shiftType || shiftUpdate.date) {
+      const finalShiftType = shiftUpdate.shiftType || existingShift.shiftType;
+      const finalDate = shiftUpdate.date || existingShift.date;
+      
+      // Validate constraints, excluding this shift from the check
+      await this.validateShiftConstraints(existingShift.userId, finalDate, finalShiftType, id);
+    }
+    
     const result = await db
       .update(shifts)
       .set(shiftUpdate)

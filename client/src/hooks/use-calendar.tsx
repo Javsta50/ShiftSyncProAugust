@@ -237,6 +237,43 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     return dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0;
   };
   
+  // Check if adding a shift would violate constraints
+  const canAddShiftType = (date: Date, shiftType: string): { canAdd: boolean; reason?: string } => {
+    const existingShifts = getShiftsByDay(date);
+    
+    // Check if this shift type already exists on this date
+    const hasExistingType = existingShifts.some(shift => shift.shiftType === shiftType);
+    if (hasExistingType) {
+      const displayName = getShiftTypeDisplayName(shiftType);
+      return { 
+        canAdd: false, 
+        reason: `You already have a ${displayName} scheduled for this date. Only one entry per category is allowed per day.` 
+      };
+    }
+    
+    // Check if user would exceed maximum of 2 entries per day
+    if (existingShifts.length >= 2) {
+      return { 
+        canAdd: false, 
+        reason: `You can only have a maximum of 2 entries per day. Please remove an existing entry before adding a new one.` 
+      };
+    }
+    
+    return { canAdd: true };
+  };
+
+  // Helper function to get display names for shift types
+  const getShiftTypeDisplayName = (shiftType: string): string => {
+    switch (shiftType) {
+      case 'day': return 'Day Shift';
+      case 'night': return 'Night Shift';
+      case 'rest_day': return 'Rest Day';
+      case 'annual_leave': return 'Annual Leave';
+      case 'seeking_coverage': return 'Seeking Coverage';
+      default: return shiftType;
+    }
+  };
+
   // Add a shift
   const addShift = async (shiftData: Omit<InsertShift, 'userId'>) => {
     await addShiftMutation.mutateAsync(shiftData);
