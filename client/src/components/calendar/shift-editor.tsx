@@ -11,9 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { useCalendar } from "@/hooks/use-calendar";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
 
 interface ShiftEditorProps {
   shift?: Shift;
@@ -34,7 +31,6 @@ export function ShiftEditor({
 }: ShiftEditorProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { canAddShiftType, getShiftTypeDisplayName } = useCalendar();
   const isNewShift = !shift;
 
   // Fetch user's shifts for auto-matching
@@ -143,9 +139,6 @@ export function ShiftEditor({
   // State for showing auto-match information
   const [autoMatchInfo, setAutoMatchInfo] = useState<string | null>(null);
   
-  // State for validation warnings
-  const [validationWarning, setValidationWarning] = useState<string | null>(null);
-  
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
     let actualShiftType: "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
@@ -158,20 +151,6 @@ export function ShiftEditor({
     } else {
       actualShiftType = value as "day" | "night" | "rest_day" | "annual_leave" | "seeking_coverage";
       restDayShiftInterest = value === "rest_day" ? false : formState.restDayShiftInterest;
-    }
-
-    // Check validation constraints for new shift types (only when adding, not editing)
-    if (isNewShift) {
-      const validation = canAddShiftType(date, actualShiftType);
-      if (!validation.canAdd) {
-        setValidationWarning(validation.reason || "Cannot add this shift type.");
-        return; // Don't proceed with the change
-      } else {
-        setValidationWarning(null);
-      }
-    } else {
-      // For edits, clear validation warning
-      setValidationWarning(null);
     }
     
     const newState = { 
@@ -338,15 +317,6 @@ export function ShiftEditor({
                 </SelectGroup>
               </SelectContent>
             </Select>
-            
-            {validationWarning && (
-              <Alert className="border-amber-200 bg-amber-50 text-amber-800">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertDescription>
-                  {validationWarning}
-                </AlertDescription>
-              </Alert>
-            )}
           </div>
           
           {/* Auto-match information */}
@@ -437,7 +407,6 @@ export function ShiftEditor({
             </Button>
             <Button 
               onClick={handleSubmit}
-              disabled={!!validationWarning}
             >
               {isNewShift ? "Add Shift" : "Save Changes"}
             </Button>
