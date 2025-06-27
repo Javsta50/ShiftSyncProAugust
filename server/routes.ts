@@ -143,6 +143,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Check if paramedic ID already exists
+      const existingParamedicId = await storage.getUserByParamedicId(userData.paramedicId);
+      if (existingParamedicId) {
+        console.log(`Registration failed: Paramedic ID ${userData.paramedicId} already registered`);
+        return res.status(400).json({ 
+          message: "Paramedic ID already registered",
+          field: "paramedicId"
+        });
+      }
+      
       // Hash password
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(userData.password, salt);
@@ -190,7 +200,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             field: "email"
           });
         }
-
+        if (error.constraint?.includes('paramedic_id') || error.detail?.includes('paramedic_id')) {
+          return res.status(400).json({ 
+            message: "Paramedic ID already registered",
+            field: "paramedicId"
+          });
+        }
         if (error.constraint?.includes('username') || error.detail?.includes('username')) {
           return res.status(400).json({ 
             message: "Username already taken",
@@ -786,7 +801,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               id: user.id,
               firstName: user.firstName,
               lastName: user.lastName,
-              email: user.email,
+              paramedicId: user.paramedicId,
               clinicalGrade: user.clinicalGrade,
               hub: user.hub
             }
@@ -959,7 +974,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const today = new Date();
         today.setHours(0, 0, 0, 0); // Start of today
         
-        let restDays: any[] = [];
+        let restDays = [];
         
         // Only process rest days if this clinician has seeking coverage shifts in the selected date range
         if (seekingCoverageShifts.length > 0) {
@@ -1008,7 +1023,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               lastName: user.lastName || "",
               email: user.email || "",
               username: user.username || "",
-              paramedicBase: user.paramedicBase || "",
+              paramedicId: user.paramedicId || "",
               clinicalGrade: user.clinicalGrade || "paramedic",
               hub: user.hub || "",
               swapUrgency: user.swapUrgency || "none",
@@ -1480,6 +1495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allowedFields = [
         'firstName', 
         'lastName', 
+        'paramedicId',
         'paramedicBase', 
         'phoneNumber', 
         'clinicalGrade', 
