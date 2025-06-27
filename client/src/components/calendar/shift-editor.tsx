@@ -437,6 +437,7 @@ export function ShiftEditor({
             </Button>
             <Button 
               onClick={handleSubmit}
+              disabled={!!validationWarning}
             >
               {isNewShift ? "Add Shift" : "Save Changes"}
             </Button>
