@@ -138,6 +138,24 @@ export function ShiftEditor({
 
   // State for showing auto-match information
   const [autoMatchInfo, setAutoMatchInfo] = useState<string | null>(null);
+
+  // Effect to handle auto-matching when userShifts data becomes available
+  useEffect(() => {
+    // Only run auto-matching for new "seeking_coverage" shifts when shifts data is loaded
+    if (!shift && formState.shiftType === 'seeking_coverage' && userShifts.length > 0) {
+      const matchingShift = findMatchingShiftTimes(date);
+      if (matchingShift && 
+          (formState.startTime === '07:00' && formState.endTime === '19:00' || // Default times
+           !formState.startTime || !formState.endTime)) { // Empty times
+        setFormState(prev => ({
+          ...prev,
+          startTime: matchingShift.startTime!,
+          endTime: matchingShift.endTime!
+        }));
+        setAutoMatchInfo(`Auto-matched with ${matchingShift.shiftType} shift: ${matchingShift.startTime}-${matchingShift.endTime}`);
+      }
+    }
+  }, [userShifts, formState.shiftType, shift, date]);
   
   // Update times when shift type changes
   const handleShiftTypeChange = (value: string) => {
@@ -173,23 +191,26 @@ export function ShiftEditor({
           newEndTime = shift.endTime;
           setAutoMatchInfo(`Preserving original shift times: ${shift.startTime}-${shift.endTime}`);
         }
-        // Priority 2: If current form already has valid times, keep them
-        else if (formState.startTime && formState.endTime && 
-            formState.startTime !== '' && formState.endTime !== '') {
-          newStartTime = formState.startTime;
-          newEndTime = formState.endTime;
-          setAutoMatchInfo(`Preserving current times: ${formState.startTime}-${formState.endTime}`);
-        } 
-        // Priority 3: Try to find a matching shift on the same date
+        // Priority 2: Try to find a matching shift on the same date (works for both new and existing shifts)
         else {
-          const times = getDefaultTimes(actualShiftType, date);
-          newStartTime = times.start;
-          newEndTime = times.end;
-          
-          if ((times as any).matchedShift) {
-            const matchedShift = (times as any).matchedShift;
-            setAutoMatchInfo(`Auto-matched with ${matchedShift.shiftType} shift: ${matchedShift.startTime}-${matchedShift.endTime}`);
-          } else {
+          const matchingShift = findMatchingShiftTimes(date);
+          if (matchingShift) {
+            newStartTime = matchingShift.startTime!;
+            newEndTime = matchingShift.endTime!;
+            setAutoMatchInfo(`Auto-matched with ${matchingShift.shiftType} shift: ${matchingShift.startTime}-${matchingShift.endTime}`);
+          }
+          // Priority 3: If current form already has valid non-default times, keep them
+          else if (formState.startTime && formState.endTime && 
+              formState.startTime !== '' && formState.endTime !== '' &&
+              !(formState.startTime === '07:00' && formState.endTime === '19:00')) {
+            newStartTime = formState.startTime;
+            newEndTime = formState.endTime;
+            setAutoMatchInfo(`Preserving current times: ${formState.startTime}-${formState.endTime}`);
+          } 
+          // Priority 4: Use default times as fallback
+          else {
+            newStartTime = '07:00';
+            newEndTime = '19:00';
             setAutoMatchInfo(`Using default times: ${newStartTime}-${newEndTime}`);
           }
         }
