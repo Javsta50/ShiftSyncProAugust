@@ -5,6 +5,40 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 27, 2025)
 
+### ✅ YOUTUBE TUTORIALS EMBEDDED IN PROFILE PAGE
+**User Request**: Add YouTube tutorial playlist as collapsible card component in profile page
+**Implementation**: 
+- Added "📺 Tutorials" section between Profile Setup Guide and Account Deletion
+- Embedded YouTube playlist using proper iframe with videoseries parameter
+- Implemented responsive design with aspect-video class for 16:9 ratio
+- Added blue color theme to distinguish from other sections
+- Included fallback message "Videos not loading? Open on YouTube" with direct link
+- Used consistent Card component styling matching existing profile sections
+- Added proper security attributes for external links
+
+**Result**: Professional tutorial section integrated into profile page:
+- ✅ YouTube playlist embedded with proper responsive iframe
+- ✅ Maintains app responsiveness and doesn't overflow layout
+- ✅ Fallback link for users who can't load embedded videos
+- ✅ Consistent styling with existing profile page components
+- ✅ No interference with app routing or authentication logic
+- ✅ Professional blue theme distinguishes it from other sections
+
+### ✅ TEXT UPDATES AND LOCALIZATION IMPROVEMENTS
+**User Request**: Remove "Danger Zone" text, change "finalizing" to "finalising", and update setup instructions
+**Implementation**: 
+- Removed "Danger Zone" text and replaced with "Account Deletion" 
+- Changed all instances of "finalizing" to "finalising" in profile and header components
+- Updated setup instructions to remove ID number reference and fix grammar
+- Modified text from "Ensure your name, ID number, and paramedic base" to "Ensure your name, paramedic base and swap status are set"
+- Preserved all existing functionality while updating text elements
+
+**Result**: Cleaner, more appropriate text throughout the application:
+- ✅ "Account Deletion" instead of "Danger Zone" for professional appearance
+- ✅ British spelling "finalising" used consistently across components
+- ✅ Improved setup instructions with correct grammar and relevant information
+- ✅ All working functions preserved during text updates
+
 ### ✅ SEEKING COVERAGE TIME MATCHING FIXED AND ENHANCED
 **User Request**: Fix seeking coverage shifts to automatically match existing shift times instead of defaulting to 07:00–19:00
 **Implementation**: 

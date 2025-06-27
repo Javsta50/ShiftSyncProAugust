@@ -548,6 +548,57 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
 
+            {/* YouTube Tutorials Section */}
+            <Card className="border-l-4 border-l-blue-500 shadow-md">
+              <CardHeader className="pb-3 bg-blue-50/50">
+                <div className="flex items-center space-x-3">
+                  <div className="bg-blue-100 p-2 rounded-lg">
+                    <div className="text-blue-600 text-lg">📺</div>
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl text-gray-900">Tutorials</CardTitle>
+                    <p className="text-sm text-gray-600 mt-1">Step-by-step video guides for using ShiftSyncPro</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="w-full">
+                    <div className="relative w-full overflow-hidden rounded-lg">
+                      <div className="aspect-video w-full">
+                        <iframe 
+                          width="100%" 
+                          height="100%"
+                          src="https://www.youtube.com/embed/videoseries?list=PLkzP6u1AM2O6uA9aw9TO80zX6bKh1yUPw"
+                          title="ShiftSyncPro Tutorials"
+                          frameBorder="0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                          className="w-full h-full"
+                          style={{ border: 'none' }}
+                        />
+                      </div>
+                    </div>
+                    
+                    {/* Fallback message */}
+                    <div className="mt-3 text-center">
+                      <p className="text-sm text-gray-600">
+                        Videos not loading?{' '}
+                        <a 
+                          href="https://www.youtube.com/playlist?list=PLkzP6u1AM2O6uA9aw9TO80zX6bKh1yUPw" 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:text-blue-800 underline font-medium"
+                        >
+                          Open on YouTube
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Delete Account Section */}
             <Card className="border-l-4 border-l-red-500 shadow-md border-red-200">
               <CardHeader className="pb-3 bg-red-50/50">
