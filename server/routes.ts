@@ -143,15 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Check if paramedic ID already exists
-      const existingParamedicId = await storage.getUserByParamedicId(userData.paramedicId);
-      if (existingParamedicId) {
-        console.log(`Registration failed: Paramedic ID ${userData.paramedicId} already registered`);
-        return res.status(400).json({ 
-          message: "Paramedic ID already registered",
-          field: "paramedicId"
-        });
-      }
+      // Skip paramedic ID check as it's not part of current schema
       
       // Hash password
       const salt = await bcrypt.genSalt(10);
@@ -200,12 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             field: "email"
           });
         }
-        if (error.constraint?.includes('paramedic_id') || error.detail?.includes('paramedic_id')) {
-          return res.status(400).json({ 
-            message: "Paramedic ID already registered",
-            field: "paramedicId"
-          });
-        }
+        // Paramedic ID constraints removed as not part of current schema
         if (error.constraint?.includes('username') || error.detail?.includes('username')) {
           return res.status(400).json({ 
             message: "Username already taken",
@@ -801,7 +788,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               id: user.id,
               firstName: user.firstName,
               lastName: user.lastName,
-              paramedicId: user.paramedicId,
               clinicalGrade: user.clinicalGrade,
               hub: user.hub
             }
