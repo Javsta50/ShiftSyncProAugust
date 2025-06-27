@@ -5,6 +5,29 @@ ShiftSyncPro is a shift management and swap application for paramedics. The syst
 
 ## Recent Changes (June 27, 2025)
 
+### ✅ PRIVACY POLICY UPDATED WITH COMPREHENSIVE UK GDPR COMPLIANCE
+**User Request**: Update privacy policy with new comprehensive content including UK GDPR compliance
+**Implementation**: 
+- Replaced existing privacy policy with comprehensive new version effective June 2025
+- Added UK GDPR compliance statements and user rights
+- Clarified data collection practices: Registration Data, Shift Information, Usage Data
+- Added specific note about not collecting Paramedic ID numbers for data minimisation
+- Enhanced data sharing section with mention of trusted providers (Replit)
+- Improved security measures section with industry-standard practices
+- Expanded user rights section with access, correction, deletion, and objection rights
+- Added detailed cookies and tracking information
+- Professional formatting with proper headings, bullet points, and contact information
+
+**Result**: Professional, legally compliant privacy policy:
+- ✅ UK GDPR compliance clearly stated with effective date June 2025
+- ✅ Comprehensive data collection and usage transparency
+- ✅ Clear data minimisation principles (no Paramedic ID collection)
+- ✅ Enhanced security measures and user rights information
+- ✅ Professional formatting with proper structure and contact details
+- ✅ All existing privacy policy functionality preserved
+
+## Recent Changes (June 27, 2025)
+
 ### ✅ YOUTUBE TUTORIALS EMBEDDED IN PROFILE PAGE
 **User Request**: Add YouTube tutorial playlist as collapsible card component in profile page
 **Implementation**: 
