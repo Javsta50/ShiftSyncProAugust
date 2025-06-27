@@ -270,6 +270,9 @@ export function ShiftEditor({
       // Also invalidate any specific date range queries that might be cached
       const monthKey = format(date, 'yyyy-MM-dd');
       queryClient.invalidateQueries({ queryKey: ['/api/shifts', monthKey] });
+      
+      // Invalidate user availability sidebar to show updated rest days and available off days
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
     } catch (error) {
       console.error("Error submitting shift:", error);
       
@@ -299,6 +302,9 @@ export function ShiftEditor({
       
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ['/api/shifts'] });
+      
+      // Invalidate user availability sidebar to show updated rest days and available off days
+      queryClient.invalidateQueries({ queryKey: ['/api/shifts', 'user-availability'] });
     } catch (error) {
       toast({
         title: "Error",

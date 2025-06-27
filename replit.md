@@ -3,7 +3,27 @@
 ## Overview
 ShiftSyncPro is a shift management and swap application for paramedics. The system allows users to manage their schedules, request shift swaps, and communicate with colleagues.
 
-## Recent Changes (June 26, 2025)
+## Recent Changes (June 27, 2025)
+
+### ✅ SEEKING COVERAGE TIME MATCHING FIXED AND ENHANCED
+**User Request**: Fix seeking coverage shifts to automatically match existing shift times instead of defaulting to 07:00–19:00
+**Implementation**: 
+- Fixed frontend logic to preserve original shift times when converting existing shifts to seeking coverage
+- Enhanced auto-matching to work for both new shift creation and existing shift editing
+- Added priority system: original shift times > matching same-date shifts > current form times > defaults
+- Implemented real-time effect that updates times when shift data becomes available
+- Added clear feedback messages showing which times are being preserved or auto-matched
+- Ensured functionality works for all shift types (Day and Night shifts)
+
+**Result**: Seeking coverage shifts now automatically use correct times from existing shifts:
+- ✅ Converting Day Shift (06:00-18:00) to Seeking Coverage preserves 06:00-18:00 times
+- ✅ Converting Night Shift (18:30-06:30) to Seeking Coverage preserves 18:30-06:30 times
+- ✅ Creating new Seeking Coverage shifts auto-matches existing shift times on same date
+- ✅ Works for both dropdown selection and new shift creation scenarios
+- ✅ All Browse Hub functionality and existing features remain intact
+- ✅ Real-time feedback shows users which times are being applied
+
+## Previous Changes (June 26, 2025)
 
 ### ✅ NHS EMAIL SIGNUP MESSAGE UPDATED
 **User Request**: Update NHS email signup message to clarify that no emails will be sent to NHS addresses
