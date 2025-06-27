@@ -6,12 +6,13 @@ interface AccountSetupProps {
   onSetupComplete: () => void;
 }
 
-export default function AccountSetup({ onSetupComplete }: AccountSetupProps) {
-  // Auto-complete setup after 3 seconds
+export default function AccountSetup({ onSetupComplete }: AccountSetupProps) {  
+  // BETA MODE: Reduced timer to 2 seconds for faster beta testing experience
   useEffect(() => {
     const timer = setTimeout(() => {
+      console.log("BETA MODE: Account setup completing after 2 seconds");
       onSetupComplete();
-    }, 3000);
+    }, 2000);
 
     return () => clearTimeout(timer);
   }, [onSetupComplete]);
@@ -38,7 +39,7 @@ export default function AccountSetup({ onSetupComplete }: AccountSetupProps) {
               </h2>
               
               <p className="text-sm text-gray-600">
-                Please wait while we set up your ShiftSync account. We will send a verification email if your email is a real NHS email address.
+                Welcome to the ShiftSyncPro Beta! Your account is being set up and you'll have immediate access to all features.
               </p>
 
               {/* Loading animation */}
