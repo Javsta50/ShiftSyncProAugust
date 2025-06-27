@@ -39,7 +39,8 @@ export default function AuthTabs() {
           </div>
         </div>
         <h2 className="text-3xl font-extrabold text-gray-900">ShiftSyncpro</h2>
-        <p className="mt-2 text-gray-600">Paramedic shift management made simple</p>
+        <p className="mt-2 text-gray-600">Paramedic shift swaps made simple.</p>
+        <p className="text-gray-600">Find and request shift swaps quickly and easily</p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
