@@ -3,6 +3,27 @@
 ## Overview
 ShiftSyncPro is a shift management and swap application for paramedics. The system allows users to manage their schedules, request shift swaps, and communicate with colleagues.
 
+## Recent Changes (July 1, 2025)
+
+### ✅ FIRST-TIME USER WELCOME POPUP IMPLEMENTED
+**User Request**: Add a professional, non-intrusive welcome popup for first-time users entering the dashboard
+**Implementation**: 
+- Created dedicated WelcomePopup component with professional Card-based styling
+- Uses localStorage to track if popup has been shown (appears only once per user)
+- Includes exact welcome text as requested with Guide section and Profile page tutorial references
+- Added 500ms delay to ensure smooth dashboard loading without interference
+- Fully isolated component that doesn't affect core functionality or authentication
+- Responsive design that works on mobile, tablet, and desktop
+- Professional styling consistent with existing app components
+
+**Result**: Professional first-time user onboarding experience:
+- ✅ Popup appears only once for new users after reaching dashboard
+- ✅ Contains exact welcome text directing users to Guide section and Profile tutorials
+- ✅ "Got it" button permanently dismisses popup via localStorage
+- ✅ Non-intrusive with proper delay and professional Card component styling
+- ✅ Fully responsive and matches app's design system
+- ✅ No interference with existing dashboard functionality or authentication flow
+
 ## Recent Changes (June 27, 2025)
 
 ### ✅ IMMEDIATE DASHBOARD ACCESS AFTER SIGNUP IMPLEMENTED
