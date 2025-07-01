@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import HubSelectionModal from "@/components/swaps/hub-selection-modal";
 import ClinicianListing from "@/components/swaps/clinician-listing";
+import WelcomePopup from "@/components/dashboard/welcome-popup";
 
 export default function Dashboard() {
   return (
@@ -80,6 +81,9 @@ function DashboardContent() {
         <title>ShiftSyncpro - Dashboard</title>
         <meta name="description" content="ShiftSyncpro dashboard - View your upcoming shifts, swap requests, and manage your paramedic schedule." />
       </Helmet>
+
+      {/* Welcome Popup for First-Time Users */}
+      <WelcomePopup />
 
       <div className="container mx-auto px-4 py-6">
         <div className="mb-6">
