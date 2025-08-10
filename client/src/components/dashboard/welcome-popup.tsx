@@ -3,16 +3,20 @@ import { X, AlertTriangle, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLocation } from 'wouter';
-
-const WELCOME_POPUP_KEY = 'shiftsyncpro-welcome-shown';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function WelcomePopup() {
   const [isVisible, setIsVisible] = useState(false);
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
-    // Check if popup has been shown before
-    const hasBeenShown = localStorage.getItem(WELCOME_POPUP_KEY);
+    // Only show if user is authenticated
+    if (!user) return;
+    
+    // Create user-specific key
+    const userSpecificKey = `shiftsyncpro-welcome-shown-${user.id}`;
+    const hasBeenShown = localStorage.getItem(userSpecificKey);
     
     if (!hasBeenShown) {
       // Show popup after a brief delay to ensure smooth dashboard load
@@ -22,18 +26,24 @@ export default function WelcomePopup() {
       
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [user]);
 
   const handleClose = () => {
     setIsVisible(false);
-    // Mark as shown so it won't appear again
-    localStorage.setItem(WELCOME_POPUP_KEY, 'true');
+    // Mark as shown for this specific user
+    if (user) {
+      const userSpecificKey = `shiftsyncpro-welcome-shown-${user.id}`;
+      localStorage.setItem(userSpecificKey, 'true');
+    }
   };
 
   const handleGoToProfile = () => {
     setIsVisible(false);
-    // Mark as shown so it won't appear again
-    localStorage.setItem(WELCOME_POPUP_KEY, 'true');
+    // Mark as shown for this specific user
+    if (user) {
+      const userSpecificKey = `shiftsyncpro-welcome-shown-${user.id}`;
+      localStorage.setItem(userSpecificKey, 'true');
+    }
     // Navigate to profile page
     setLocation('/profile');
   };
