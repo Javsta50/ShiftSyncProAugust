@@ -349,9 +349,6 @@ export default function ClinicianListing({
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle>Clinicians at {hub}</CardTitle>
-                  <CardDescription>
-                    View clinicians or use the Auto Match Finder
-                  </CardDescription>
                 </div>
                 <div className="flex space-x-2">
                   <Button 
