@@ -625,7 +625,7 @@ export default function ClinicianListing({
                       </div>
                       
                       {/* Only show detailed availability when BOTH dates are selected */}
-                      {dateRange?.from && dateRange?.to ? (
+                      {dateRange?.from && dateRange?.to && (
                         <>
                           {/* Seeking Coverage Shifts Section */}
                           <div className="mt-3">
@@ -710,16 +710,6 @@ export default function ClinicianListing({
                             )}
                           </div>
                         </>
-                      ) : (
-                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                          <p className="text-sm text-blue-700">
-                            <Filter className="inline w-4 h-4 mr-1" />
-                            {dateRange?.from && !dateRange?.to 
-                              ? "Please select an end date to complete your date range filter"
-                              : "Select a date range to see available shifts"
-                            }
-                          </p>
-                        </div>
                       )}
                     </div>
                   );
