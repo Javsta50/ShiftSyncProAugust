@@ -49,6 +49,7 @@ export default function ClinicianListing({
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
   const [showDateFilter, setShowDateFilter] = useState(false);
+  const [showMyAvailability, setShowMyAvailability] = useState(false);
   const { shifts: myShifts } = useCalendar();
   
 
@@ -340,9 +341,9 @@ export default function ClinicianListing({
 
   return (
     <>
-      <div className="flex gap-4 h-screen">
+      <div className="w-full">
         {/* Main content area */}
-        <div className="flex-1">
+        <div className="w-full">
           <Card className="w-full">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -449,9 +450,46 @@ export default function ClinicianListing({
             </div>
           </div>
         </div>
-        
 
-        
+        {/* My Availability toggle section */}
+        {currentUser && (
+          <div className="px-6 pb-4">
+            <div className="p-4 border rounded-lg bg-gray-50">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium flex items-center">
+                  <Calendar className="w-4 h-4 mr-1" />
+                  My Availability
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowMyAvailability(!showMyAvailability)}
+                  className="flex items-center"
+                >
+                  {showMyAvailability ? (
+                    <>
+                      <UserCheck className="w-4 h-4 mr-1" />
+                      Hide Availability
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="w-4 h-4 mr-1" />
+                      Show Availability
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Collapsible availability section */}
+              {showMyAvailability && (
+                <div className="border rounded-lg bg-white">
+                  <UserAvailabilitySidebar userId={currentUser.id} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         <CardContent>
           {isLoadingClinicians || isLoadingShifts ? (
             <div className="flex justify-center items-center py-12">
@@ -706,11 +744,6 @@ export default function ClinicianListing({
         </CardContent>
           </Card>
         </div>
-
-        {/* User Availability Sidebar */}
-        {currentUser && (
-          <UserAvailabilitySidebar userId={currentUser.id} />
-        )}
       </div>
       
       {/* The new swap confirmation dialog */}
