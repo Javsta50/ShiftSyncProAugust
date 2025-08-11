@@ -431,7 +431,7 @@ export default function ClinicianListing({
                           onClick={() => setDateRange(undefined)}
                           className="mt-2"
                         >
-                          Show All Rest Days
+                          Reset filter by date range
                         </Button>
                       </div>
                     ) : (
