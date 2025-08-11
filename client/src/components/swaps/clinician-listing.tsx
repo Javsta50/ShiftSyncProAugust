@@ -495,34 +495,34 @@ export default function ClinicianListing({
             </div>
           ) : displayMode === 'banner' ? (
             // Banner mode - show count and options
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Banner with clinician count */}
-              <div className="text-center py-8 border rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50">
-                <div className="flex justify-center items-center mb-4">
-                  <Users className="h-8 w-8 text-blue-600 mr-2" />
-                  <h3 className="text-2xl font-semibold text-gray-900">
+              <div className="text-center py-4 border rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50">
+                <div className="flex justify-center items-center mb-2">
+                  <Users className="h-5 w-5 text-blue-600 mr-2" />
+                  <h3 className="text-base md:text-lg font-semibold text-gray-900">
                     {filteredClinicianList.length} clinicians currently looking for swaps
                   </h3>
                 </div>
-                <p className="text-gray-600 text-lg">
+                <p className="text-gray-600 text-xs md:text-sm">
                   {hub === "All Hubs" ? "Across all hubs" : `At ${hub}`}
                 </p>
               </div>
               
               {/* Two options */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* View All Active Users */}
                 <Card className="cursor-pointer hover:shadow-lg transition-shadow" 
                       onClick={() => setDisplayMode('all')}>
-                  <CardHeader className="text-center pb-4">
-                    <UserCheck className="h-12 w-12 text-green-600 mx-auto mb-3" />
-                    <CardTitle className="text-xl">View All Active Users</CardTitle>
-                    <CardDescription className="text-base">
+                  <CardHeader className="text-center pb-2">
+                    <UserCheck className="h-6 w-6 text-green-600 mx-auto mb-2" />
+                    <CardTitle className="text-sm md:text-base">View All Active Users</CardTitle>
+                    <CardDescription className="text-xs md:text-sm">
                       Display the complete list of clinicians currently seeking swaps
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="text-center">
-                    <Button className="w-full" size="lg">
+                  <CardContent className="text-center pt-2">
+                    <Button className="w-full text-xs md:text-sm" size="sm">
                       Show All {filteredClinicianList.length} Clinicians
                     </Button>
                   </CardContent>
@@ -540,15 +540,15 @@ export default function ClinicianListing({
                           }
                         }, 100);
                       }}>
-                  <CardHeader className="text-center pb-4">
-                    <CalendarRange className="h-12 w-12 text-blue-600 mx-auto mb-3" />
-                    <CardTitle className="text-xl">Search by Date Range</CardTitle>
-                    <CardDescription className="text-base">
+                  <CardHeader className="text-center pb-2">
+                    <CalendarRange className="h-6 w-6 text-blue-600 mx-auto mb-2" />
+                    <CardTitle className="text-sm md:text-base">Search by Date Range</CardTitle>
+                    <CardDescription className="text-xs md:text-sm">
                       Filter clinicians by selecting a specific date range for matches
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="text-center">
-                    <Button variant="outline" className="w-full" size="lg">
+                  <CardContent className="text-center pt-2">
+                    <Button variant="outline" className="w-full text-xs md:text-sm" size="sm">
                       Select Date Range
                     </Button>
                   </CardContent>
