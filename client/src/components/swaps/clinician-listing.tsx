@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -47,6 +47,7 @@ export default function ClinicianListing({
   const [cliniciansWithRestDays, setClinicianWithRestDays] = useState<ClinicianWithRestDays[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
+  const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
   const { shifts: myShifts } = useCalendar();
   
 
@@ -112,7 +113,6 @@ export default function ClinicianListing({
               id: userData.id || 0,
               firstName: userData.firstName || '',
               lastName: userData.lastName || '',
-              paramedicId: userData.paramedicId || '',
               email: userData.email || '',
               username: userData.username || '',
               clinicalGrade: (userData.clinicalGrade as "student_paramedic" | "technician" | "paramedic") || 'paramedic',
@@ -199,7 +199,7 @@ export default function ClinicianListing({
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
   
-  // Filter clinicians by urgent swap status and date range
+  // Filter clinicians by urgent swap status and handle display mode
   useEffect(() => {
     // Always show clinicians with "urgent" swap status (even without date filter)
     const urgentClinicians = cliniciansWithRestDays.filter(item => {
@@ -208,7 +208,9 @@ export default function ClinicianListing({
     
     console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
     
+    // Set display mode based on whether a date range is selected
     if (dateRange?.from && dateRange?.to) {
+      setDisplayMode('filtered');
       console.log("Filtering urgent clinicians by date range:", dateRange);
       
       // Count and log rest days to help with debugging
@@ -224,11 +226,14 @@ export default function ClinicianListing({
         });
       });
       console.log(`Total rest days across all urgent users: ${totalRestDays}`);
+    } else if (displayMode === 'filtered') {
+      // Reset to banner mode when date range is cleared
+      setDisplayMode('banner');
     }
     
-    // Show all urgent clinicians regardless of date filter
+    // Show all urgent clinicians for filtering logic
     setFilteredClinicianList(urgentClinicians);
-  }, [dateRange, cliniciansWithRestDays]);
+  }, [dateRange, cliniciansWithRestDays, displayMode]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
   const getStatusInfo = (user: any) => {
@@ -358,7 +363,7 @@ export default function ClinicianListing({
             </CardHeader>
         
         {/* Date filter for rest days */}
-        <div className="px-6 pb-4">
+        <div className="px-6 pb-4" data-testid="date-filter">
           <div className="p-4 border rounded-lg bg-gray-50">
             <div className="flex flex-col md:flex-row items-start gap-4">
               <div className="w-full md:w-auto">
@@ -425,9 +430,95 @@ export default function ClinicianListing({
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <span className="ml-2">Loading clinicians and shift data...</span>
             </div>
-          ) : filteredClinicianList.length > 0 ? (
-            <ScrollArea className="h-[500px]">
-              <div className="space-y-5">
+          ) : displayMode === 'banner' ? (
+            // Banner mode - show count and options
+            <div className="space-y-6">
+              {/* Banner with clinician count */}
+              <div className="text-center py-8 border rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50">
+                <div className="flex justify-center items-center mb-4">
+                  <Users className="h-8 w-8 text-blue-600 mr-2" />
+                  <h3 className="text-2xl font-semibold text-gray-900">
+                    {filteredClinicianList.length} clinicians currently looking for swaps
+                  </h3>
+                </div>
+                <p className="text-gray-600 text-lg">
+                  {hub === "All Hubs" ? "Across all hubs" : `At ${hub}`}
+                </p>
+              </div>
+              
+              {/* Two options */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* View All Active Users */}
+                <Card className="cursor-pointer hover:shadow-lg transition-shadow" 
+                      onClick={() => setDisplayMode('all')}>
+                  <CardHeader className="text-center pb-4">
+                    <UserCheck className="h-12 w-12 text-green-600 mx-auto mb-3" />
+                    <CardTitle className="text-xl">View All Active Users</CardTitle>
+                    <CardDescription className="text-base">
+                      Display the complete list of clinicians currently seeking swaps
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="text-center">
+                    <Button className="w-full" size="lg">
+                      Show All {filteredClinicianList.length} Clinicians
+                    </Button>
+                  </CardContent>
+                </Card>
+                
+                {/* Search by Date Range */}
+                <Card className="cursor-pointer hover:shadow-lg transition-shadow" 
+                      onClick={() => {
+                        // Scroll to date filter section
+                        const dateFilterElement = document.querySelector('[data-testid="date-filter"]');
+                        if (dateFilterElement) {
+                          dateFilterElement.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}>
+                  <CardHeader className="text-center pb-4">
+                    <CalendarRange className="h-12 w-12 text-blue-600 mx-auto mb-3" />
+                    <CardTitle className="text-xl">Search by Date Range</CardTitle>
+                    <CardDescription className="text-base">
+                      Filter clinicians by selecting a specific date range for matches
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="text-center">
+                    <Button variant="outline" className="w-full" size="lg">
+                      Select Date Range
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+              
+              {filteredClinicianList.length === 0 && (
+                <div className="text-center py-8 border rounded-lg bg-gray-50">
+                  <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium text-gray-900">No clinicians currently seeking swaps</h3>
+                  <p className="text-gray-500 mt-1">
+                    {hub === "All Hubs" 
+                      ? "No active clinicians found across all hubs who are currently seeking swaps"
+                      : `No active clinicians found at ${hub} who are currently seeking swaps`
+                    }
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (displayMode === 'all' || displayMode === 'filtered') && filteredClinicianList.length > 0 ? (
+            <>
+              {/* Show Back to Overview button when in 'all' mode */}
+              {displayMode === 'all' && (
+                <div className="mb-4">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setDisplayMode('banner')}
+                    className="flex items-center"
+                  >
+                    ← Back to Overview
+                  </Button>
+                </div>
+              )}
+              
+              <ScrollArea className="h-[500px]">
+                <div className="space-y-5">
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
                   
@@ -558,8 +649,9 @@ export default function ClinicianListing({
                     </div>
                   );
                 })}
-              </div>
-            </ScrollArea>
+                </div>
+              </ScrollArea>
+            </>
           ) : (
             <div className="text-center py-12 border rounded-lg">
               <UserX className="h-12 w-12 text-gray-300 mx-auto mb-3" />
