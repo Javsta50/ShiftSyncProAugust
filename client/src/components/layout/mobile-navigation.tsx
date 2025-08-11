@@ -17,7 +17,7 @@ export default function MobileNavigation() {
       href: "/calendar"
     },
     {
-      title: "Swaps",
+      title: "Search",
       icon: <RefreshCw className="h-5 w-5" />,
       href: "/swap-requests"
     },
