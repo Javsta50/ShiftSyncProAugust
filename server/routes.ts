@@ -870,26 +870,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`After strict hub filtering for "${hub}": ${exactHubUsers.length} users with matching profile hubs`);
         
-        // Apply clinical grade matching rules and exclude current user
-        if (currentUser.clinicalGrade === "paramedic") {
-          // Paramedics can only see and match with other Paramedics (excluding themselves)
-          console.log("Current user is Paramedic - filtering for other Paramedics with urgent status");
-          usersToCheck = exactHubUsers.filter(user => 
-            user.id !== currentUserId && // Exclude current user
-            user.clinicalGrade === "paramedic" &&
-            user.swapUrgency === "urgent" // Only include users with urgent swap status
-          );
-          console.log(`Found ${usersToCheck.length} other Paramedics available for swaps in ${hub}`);
-        } else {
-          // Technicians and Student Paramedics can see each other (excluding themselves)
-          console.log("Current user is Technician/Student Paramedic - filtering for other Technicians and Student Paramedics with urgent status");
-          usersToCheck = exactHubUsers.filter(user => 
-            user.id !== currentUserId && // Exclude current user
-            (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
-            user.swapUrgency === "urgent" // Only include users with urgent swap status
-          );
-          console.log(`Found ${usersToCheck.length} other Technicians/Student Paramedics available for swaps in ${hub}`);
-        }
+        // Apply filtering and exclude current user (removed clinical grade restrictions)
+        console.log("Filtering for all users with urgent status");
+        usersToCheck = exactHubUsers.filter(user => 
+          user.id !== currentUserId && // Exclude current user
+          user.swapUrgency === "urgent" // Only include users with urgent swap status
+        );
+        console.log(`Found ${usersToCheck.length} users available for swaps in ${hub}`);
       } else {
         // For "All Hubs", only include users who have a valid hub assigned in their profile
         console.log("All Hubs selected - filtering for users with valid hub assignments in their profiles");
@@ -902,25 +889,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`Found ${usersWithValidHubs.length} users with valid hub assignments across all hubs`);
         
-        if (currentUser.clinicalGrade === "paramedic") {
-          // Paramedics can only see and match with other Paramedics (excluding themselves)
-          console.log("Current user is Paramedic - filtering for other Paramedics with urgent status across all hubs");
-          usersToCheck = usersWithValidHubs.filter(user => 
-            user.id !== currentUserId && // Exclude current user
-            user.clinicalGrade === "paramedic" &&
-            user.swapUrgency === "urgent" // Only include users with urgent swap status
-          );
-          console.log(`Found ${usersToCheck.length} other Paramedics available for swaps across all hubs`);
-        } else {
-          // Technicians and Student Paramedics can see each other (excluding themselves)
-          console.log("Current user is Technician/Student Paramedic - filtering for other Technicians and Student Paramedics with urgent status across all hubs");
-          usersToCheck = usersWithValidHubs.filter(user => 
-            user.id !== currentUserId && // Exclude current user
-            (user.clinicalGrade === "technician" || user.clinicalGrade === "student_paramedic") &&
-            user.swapUrgency === "urgent" // Only include users with urgent swap status
-          );
-          console.log(`Found ${usersToCheck.length} other Technicians/Student Paramedics available for swaps across all hubs`);
-        }
+        // Filter for all users with urgent status (removed clinical grade restrictions)
+        console.log("Filtering for all users with urgent status across all hubs");
+        usersToCheck = usersWithValidHubs.filter(user => 
+          user.id !== currentUserId && // Exclude current user
+          user.swapUrgency === "urgent" // Only include users with urgent swap status
+        );
+        console.log(`Found ${usersToCheck.length} users available for swaps across all hubs`);
       }
       
       // For each user, get their rest days from the shifts table (shiftType = 'rest_day')
@@ -1050,7 +1025,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You can only request swaps for your own shifts" });
       }
       
-      // Get the requester details for clinical grade matching
+      // Get the requester details
       const requester = await storage.getUser(requesterId);
       if (!requester) {
         return res.status(404).json({ message: "User not found" });
@@ -1059,28 +1034,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Find potential matches from real users in the database
       const potentialMatches = await storage.findPotentialSwaps(requesterId, shiftId);
       
-      // Filter matches based on clinical grade compatibility
-      const filteredMatches = potentialMatches.filter(match => {
-        // Clinical grade matching rules:
-        // - Paramedics match only with Paramedics
-        // - Technicians match with Technicians or Student Paramedics
-        // - Student Paramedics match with Technicians or other Student Paramedics
-        
-        const requesterGrade = requester.clinicalGrade;
-        const responderGrade = match.user.clinicalGrade;
-        
-        if (requesterGrade === "paramedic") {
-          return responderGrade === "paramedic";
-        } else if (requesterGrade === "technician") {
-          return responderGrade === "technician" || responderGrade === "student_paramedic";
-        } else if (requesterGrade === "student_paramedic") {
-          return responderGrade === "technician" || responderGrade === "student_paramedic";
-        }
-        
-        return false;
-      });
-      
-      res.json(filteredMatches);
+      // Return all matches (removed clinical grade filtering)
+      res.json(potentialMatches);
     } catch (error) {
       console.error("Error finding potential swap matches:", error);
       res.status(500).json({ message: "Error finding potential swap matches" });

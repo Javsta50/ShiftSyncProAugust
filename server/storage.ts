@@ -460,15 +460,15 @@ export class MemStorage implements IStorage {
     const userRequesting = this.users.get(userId);
     if (!userRequesting) return [];
     
-    // Find users with the same clinical grade
-    const sameGradeUsers = Array.from(this.users.values())
-      .filter(user => user.id !== userId && user.clinicalGrade === userRequesting.clinicalGrade);
+    // Find all users (removed clinical grade restriction)
+    const allUsers = Array.from(this.users.values())
+      .filter(user => user.id !== userId);
     
     const shiftDate = new Date(userShift.date);
     const potentialMatches: { user: User, availability: Availability }[] = [];
     
     // Find availabilities that match the shift date
-    for (const user of sameGradeUsers) {
+    for (const user of allUsers) {
       const userAvailabilities = Array.from(this.availabilities.values())
         .filter(availability => {
           const availDate = new Date(availability.date);

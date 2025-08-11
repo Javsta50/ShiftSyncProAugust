@@ -656,7 +656,7 @@ export class DatabaseStorage implements IStorage {
         )
       );
     
-    // Now apply our matching rules
+    // Now apply our matching rules (removed clinical grade restrictions)
     const results = [];
     
     for (const match of allPotentialMatches) {
@@ -666,21 +666,7 @@ export class DatabaseStorage implements IStorage {
       
       if (!isSeekingSwaps) continue;
       
-      // 2. Apply clinical grade matching rules
-      let isGradeCompatible = false;
-      
-      if (user.clinicalGrade === 'paramedic' && match.user.clinicalGrade === 'paramedic') {
-        isGradeCompatible = true; // Paramedics can only match with other paramedics
-      } else if (user.clinicalGrade === 'technician' && match.user.clinicalGrade === 'technician') {
-        isGradeCompatible = true; // Technicians can match with technicians
-      } else if (user.clinicalGrade === 'student_paramedic' && 
-                (match.user.clinicalGrade === 'technician' || match.user.clinicalGrade === 'student_paramedic')) {
-        isGradeCompatible = true; // Student paramedics can match with technicians or other student paramedics
-      }
-      
-      if (!isGradeCompatible) continue;
-      
-      // 3. Check if the user had a night shift the day before the requested swap day
+      // 2. Check if the user had a night shift the day before the requested swap day
       const previousDay = new Date(shiftDate);
       previousDay.setDate(previousDay.getDate() - 1);
       
