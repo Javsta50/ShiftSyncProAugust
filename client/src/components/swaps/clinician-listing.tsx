@@ -657,15 +657,15 @@ export default function ClinicianListing({
                               <span className="ml-2 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
                             </div>
                             {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
-                              <div className="max-h-32 overflow-y-auto mb-3">
-                                <div className="grid grid-cols-1 gap-1">
+                              <div className="max-h-20 overflow-y-auto mb-2">
+                                <div className="grid grid-cols-1 gap-0.5">
                                   {seekingCoverageShifts.map((shift: any) => (
                                     <div 
                                       key={shift.id}
-                                      className="border border-orange-200 bg-orange-50 rounded p-1.5 text-xs"
+                                      className="border border-orange-200 bg-orange-50 rounded px-2 py-1 text-xs"
                                     >
                                       <div className="font-medium text-orange-700">
-                                        {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
+                                        {format(new Date(shift.date), 'EEE, MMM d')}
                                       </div>
                                       <div className="text-orange-600">
                                         {shift.startTime && shift.endTime 
@@ -673,16 +673,6 @@ export default function ClinicianListing({
                                           : "Time TBD"
                                         }
                                       </div>
-                                      {shift.location && (
-                                        <div className="text-gray-600 truncate">
-                                          {shift.location}
-                                        </div>
-                                      )}
-                                      {shift.notes && (
-                                        <div className="text-gray-600 italic truncate">
-                                          {shift.notes}
-                                        </div>
-                                      )}
                                     </div>
                                   ))}
                                 </div>
@@ -704,13 +694,13 @@ export default function ClinicianListing({
                               <span className="ml-2 text-gray-500">({restDays.length})</span>
                             </div>
                             {restDays.length > 0 ? (
-                              <div className="max-h-28 overflow-y-auto">
-                                <div className="grid grid-cols-2 gap-1">
+                              <div className="max-h-16 overflow-y-auto">
+                                <div className="grid grid-cols-2 gap-0.5">
                                   {restDays.map(restDay => (
                                     <Button 
                                       key={restDay.id}
                                       variant="outline" 
-                                      className="text-left justify-start p-1.5 h-auto text-xs"
+                                      className="text-left justify-start px-2 py-1 h-auto text-xs"
                                       size="sm"
                                       onClick={() => handleRequestSwap(clinician, restDay)}
                                     >
