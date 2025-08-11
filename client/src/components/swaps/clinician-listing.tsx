@@ -449,7 +449,7 @@ export default function ClinicianListing({
                             <div className="flex items-center space-x-2 text-sm text-gray-500">
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
-                              <span>{hub}</span>
+                              <span>{clinician.hub}</span>
                             </div>
                             <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
                               {statusInfo.text}
