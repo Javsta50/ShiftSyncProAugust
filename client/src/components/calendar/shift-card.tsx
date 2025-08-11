@@ -136,11 +136,6 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
             >
               Close
             </Button>
-            {!shift.isProtected && (
-              <Button>
-                Request Swap
-              </Button>
-            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
