@@ -362,16 +362,6 @@ export default function ClinicianListing({
                   </Button>
                 </div>
               </div>
-              
-              {/* Instructional text below header */}
-              <div className="px-6 pb-2">
-                <div className="p-2 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-700">
-                    <Filter className="inline w-4 h-4 mr-1" />
-                    Use the date range filter above to view available shifts
-                  </p>
-                </div>
-              </div>
             </CardHeader>
         
         {/* Date filter for rest days */}
@@ -585,7 +575,7 @@ export default function ClinicianListing({
             <>
               {/* Show Back to Overview button when in 'all' mode */}
               {displayMode === 'all' && (
-                <div className="mb-4">
+                <div className="mb-4 flex items-center justify-between">
                   <Button 
                     variant="outline" 
                     onClick={() => setDisplayMode('banner')}
@@ -593,6 +583,12 @@ export default function ClinicianListing({
                   >
                     ← Back to Overview
                   </Button>
+                  <div className="p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-700">
+                      <Filter className="inline w-4 h-4 mr-1" />
+                      Use the date range filter above to view available shifts
+                    </p>
+                  </div>
                 </div>
               )}
               
@@ -720,7 +716,7 @@ export default function ClinicianListing({
                             <Filter className="inline w-4 h-4 mr-1" />
                             {dateRange?.from && !dateRange?.to 
                               ? "Please select an end date to complete your date range filter"
-                              : "Select a date range to filter available shifts"
+                              : "Select a date range to see available shifts"
                             }
                           </p>
                         </div>
