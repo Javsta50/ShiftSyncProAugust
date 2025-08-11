@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -50,9 +50,19 @@ export default function ClinicianListing({
   const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showMyAvailability, setShowMyAvailability] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const { shifts: myShifts } = useCalendar();
   
-
+  // Function to toggle card expansion
+  const toggleCardExpansion = (clinicianId: number) => {
+    const newExpandedCards = new Set(expandedCards);
+    if (newExpandedCards.has(clinicianId)) {
+      newExpandedCards.delete(clinicianId);
+    } else {
+      newExpandedCards.add(clinicianId);
+    }
+    setExpandedCards(newExpandedCards);
+  };
   
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
   const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
@@ -593,40 +603,56 @@ export default function ClinicianListing({
                 <div className="space-y-5">
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
+                  const isExpanded = expandedCards.has(clinician.id);
                   
                   return (
                     <div 
                       key={clinician.id}
-                      className="p-4 border rounded-lg hover:bg-gray-50"
+                      className="border rounded-lg hover:bg-gray-50"
                     >
-                      <div className="flex items-center justify-between mb-3">
+                      {/* Clickable header */}
+                      <div 
+                        className="p-4 cursor-pointer flex items-center justify-between"
+                        onClick={() => toggleCardExpansion(clinician.id)}
+                      >
                         <div className="flex items-center space-x-4">
                           <div className="relative">
-                            <Avatar className="h-12 w-12">
-                              <AvatarFallback>{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
+                            <Avatar className="h-10 w-10 md:h-12 md:w-12">
+                              <AvatarFallback className="text-xs md:text-sm">{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
                             </Avatar>
-                            <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
+                            <span className={`absolute bottom-0 right-0 h-2 w-2 md:h-3 md:w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
                           </div>
                           <div>
-                            <h4 className="font-medium">{clinician.firstName} {clinician.lastName}</h4>
-                            <div className="flex items-center space-x-2 text-sm text-gray-500">
+                            <h4 className="text-sm md:text-base font-medium">{clinician.firstName} {clinician.lastName}</h4>
+                            <div className="flex items-center space-x-2 text-xs md:text-sm text-gray-500">
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
                               <span>{clinician.hub}</span>
                             </div>
-                            <Badge variant="outline" className={`mt-1 ${statusInfo.color}`}>
+                            <Badge variant="outline" className={`mt-1 text-[10px] md:text-xs ${statusInfo.color}`}>
                               {statusInfo.text}
                             </Badge>
                           </div>
                         </div>
+                        {/* Expand/collapse icon */}
+                        <div className="flex items-center space-x-2 text-gray-400">
+                          <span className="text-xs text-gray-500 hidden md:inline">
+                            {isExpanded ? 'Hide details' : 'Show details'}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </div>
                       </div>
                       
-                      {/* Only show detailed availability when BOTH dates are selected */}
-                      {dateRange?.from && dateRange?.to && (
-                        <>
+                      {/* Collapsible content - only show when expanded AND dates are selected */}
+                      {isExpanded && dateRange?.from && dateRange?.to && (
+                        <div className="px-4 pb-4 border-t border-gray-100">
                           {/* Seeking Coverage Shifts Section */}
                           <div className="mt-3">
-                            <div className="text-sm font-medium mb-2 flex items-center">
+                            <div className="text-xs md:text-sm font-medium mb-2 flex items-center">
                               <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
                               <span className="ml-2 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
                             </div>
@@ -670,8 +696,8 @@ export default function ClinicianListing({
 
                           {/* Available Rest Days Section */}
                           <div className="mt-3">
-                            <div className="text-sm font-medium mb-2 flex items-center">
-                              <Calendar className="h-4 w-4 mr-1 text-green-600" />
+                            <div className="text-xs md:text-sm font-medium mb-2 flex items-center">
+                              <Calendar className="h-3 w-3 md:h-4 md:w-4 mr-1 text-green-600" />
                               <span>{clinician.firstName}'s Available Off Days</span> 
                               <span className="ml-2 text-gray-500">({restDays.length})</span>
                             </div>
@@ -682,13 +708,14 @@ export default function ClinicianListing({
                                     key={restDay.id}
                                     variant="outline" 
                                     className="text-left justify-start p-2 h-auto"
+                                    size="sm"
                                     onClick={() => handleRequestSwap(clinician, restDay)}
                                   >
                                     <div>
-                                      <div className="font-medium text-green-700">
+                                      <div className="text-xs md:text-sm font-medium text-green-700">
                                         {format(new Date(restDay.date), 'EEE, MMM d')}
                                       </div>
-                                      <div className="text-xs text-gray-500">
+                                      <div className="text-[10px] md:text-xs text-gray-500">
                                         {format(new Date(restDay.date), 'yyyy')}
                                       </div>
                                     </div>
@@ -706,7 +733,7 @@ export default function ClinicianListing({
                               </div>
                             )}
                           </div>
-                        </>
+                        </div>
                       )}
                     </div>
                   );
