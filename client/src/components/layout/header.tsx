@@ -82,7 +82,7 @@ export default function Header() {
               }`}
             >
               <RefreshCw className="h-4 w-4 mr-1" />
-              <span>Swap Requests</span>
+              <span>Search hubs</span>
             </Link>
             
             <Link 
