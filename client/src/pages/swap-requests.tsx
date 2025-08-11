@@ -214,7 +214,7 @@ function SwapRequestsContent() {
               </div>
             </div>
 
-            {swapRequests.length > 0 ? (
+            {swapRequests.length > 0 && (
               <div className="space-y-3">
                 {swapRequests.slice(0, 3).map(request => {
                   const requesterShift = (request as any).requesterShift;
@@ -256,22 +256,9 @@ function SwapRequestsContent() {
                   );
                 })}
               </div>
-            ) : (
-              <div className="text-center py-6">
-                <RefreshCcw className="h-8 w-8 text-gray-300 mx-auto mb-2" />
-                <h3 className="text-sm font-medium text-gray-900">No active swap requests</h3>
-                <p className="text-gray-500 text-xs mt-1">Create a new swap request to get started</p>
-                <Button className="mt-3" size="sm" onClick={handleOpenHubSelection}>
-                  Create Swap Request
-                </Button>
-              </div>
             )}
 
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <Button variant="outline" className="w-full">
-                Manage Swap Requests
-              </Button>
-            </div>
+
           </CardContent>
         </Card>
 
