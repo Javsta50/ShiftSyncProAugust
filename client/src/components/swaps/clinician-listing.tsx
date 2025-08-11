@@ -353,13 +353,16 @@ export default function ClinicianListing({
                     View clinicians or use the Auto Match Finder
                   </CardDescription>
                 </div>
-                <div className="flex space-x-2">
+                <div className="flex flex-col items-end space-y-2">
                   <Button 
                     variant="outline" 
                     onClick={onBack}
                   >
                     Back to Hubs
                   </Button>
+                  <p className="text-xs text-gray-500">
+                    Select a complete date range above to view available off days and shift coverages
+                  </p>
                 </div>
               </div>
             </CardHeader>
@@ -710,7 +713,7 @@ export default function ClinicianListing({
                             <Filter className="inline w-4 h-4 mr-1" />
                             {dateRange?.from && !dateRange?.to 
                               ? "Please select an end date to complete your date range filter"
-                              : "Select a complete date range above to view available off days and shift coverages"
+                              : "Use the date range filter above to view available shifts"
                             }
                           </p>
                         </div>
