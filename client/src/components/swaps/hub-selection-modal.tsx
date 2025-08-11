@@ -12,8 +12,7 @@ import { Label } from "@/components/ui/label";
 import { HubSelection } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { MapPin, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { MapPin } from "lucide-react";
 
 interface HubSelectionModalProps {
   isOpen: boolean;
@@ -73,14 +72,6 @@ export default function HubSelectionModal({
         </DialogHeader>
 
         <div className="py-6 space-y-4">
-          {/* Clinical Grade Matching Information */}
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              <em>Note: Paramedics can only request Paramedics & Technicians and Student Paramedics can request each other.</em>
-            </AlertDescription>
-          </Alert>
-
           <div className="space-y-4">
             <Label htmlFor="hub-select">Ambulance Service Hub</Label>
             <Select onValueChange={setSelectedHub}>
