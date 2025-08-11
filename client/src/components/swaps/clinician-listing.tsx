@@ -657,33 +657,35 @@ export default function ClinicianListing({
                               <span className="ml-2 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
                             </div>
                             {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-4">
-                                {seekingCoverageShifts.map((shift: any) => (
-                                  <div 
-                                    key={shift.id}
-                                    className="border border-orange-200 bg-orange-50 rounded-lg p-2"
-                                  >
-                                    <div className="font-medium text-orange-700">
-                                      {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
-                                    </div>
-                                    <div className="text-xs text-orange-600">
-                                      {shift.startTime && shift.endTime 
-                                        ? `${shift.startTime} - ${shift.endTime}`
-                                        : "Time TBD"
-                                      }
-                                    </div>
-                                    {shift.location && (
-                                      <div className="text-xs text-gray-600 mt-1">
-                                        {shift.location}
+                              <div className="max-h-32 overflow-y-auto mb-3">
+                                <div className="grid grid-cols-1 gap-1">
+                                  {seekingCoverageShifts.map((shift: any) => (
+                                    <div 
+                                      key={shift.id}
+                                      className="border border-orange-200 bg-orange-50 rounded p-1.5 text-xs"
+                                    >
+                                      <div className="font-medium text-orange-700">
+                                        {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
                                       </div>
-                                    )}
-                                    {shift.notes && (
-                                      <div className="text-xs text-gray-600 mt-1 italic">
-                                        {shift.notes}
+                                      <div className="text-orange-600">
+                                        {shift.startTime && shift.endTime 
+                                          ? `${shift.startTime} - ${shift.endTime}`
+                                          : "Time TBD"
+                                        }
                                       </div>
-                                    )}
-                                  </div>
-                                ))}
+                                      {shift.location && (
+                                        <div className="text-gray-600 truncate">
+                                          {shift.location}
+                                        </div>
+                                      )}
+                                      {shift.notes && (
+                                        <div className="text-gray-600 italic truncate">
+                                          {shift.notes}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
                             ) : (
                               <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
@@ -702,25 +704,27 @@ export default function ClinicianListing({
                               <span className="ml-2 text-gray-500">({restDays.length})</span>
                             </div>
                             {restDays.length > 0 ? (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                                {restDays.map(restDay => (
-                                  <Button 
-                                    key={restDay.id}
-                                    variant="outline" 
-                                    className="text-left justify-start p-2 h-auto"
-                                    size="sm"
-                                    onClick={() => handleRequestSwap(clinician, restDay)}
-                                  >
-                                    <div>
-                                      <div className="text-xs md:text-sm font-medium text-green-700">
-                                        {format(new Date(restDay.date), 'EEE, MMM d')}
+                              <div className="max-h-28 overflow-y-auto">
+                                <div className="grid grid-cols-2 gap-1">
+                                  {restDays.map(restDay => (
+                                    <Button 
+                                      key={restDay.id}
+                                      variant="outline" 
+                                      className="text-left justify-start p-1.5 h-auto text-xs"
+                                      size="sm"
+                                      onClick={() => handleRequestSwap(clinician, restDay)}
+                                    >
+                                      <div>
+                                        <div className="font-medium text-green-700">
+                                          {format(new Date(restDay.date), 'EEE, MMM d')}
+                                        </div>
+                                        <div className="text-[10px] text-gray-500">
+                                          {format(new Date(restDay.date), 'yyyy')}
+                                        </div>
                                       </div>
-                                      <div className="text-[10px] md:text-xs text-gray-500">
-                                        {format(new Date(restDay.date), 'yyyy')}
-                                      </div>
-                                    </div>
-                                  </Button>
-                                ))}
+                                    </Button>
+                                  ))}
+                                </div>
                               </div>
                             ) : (
                               <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
