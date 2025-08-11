@@ -48,6 +48,7 @@ export default function ClinicianListing({
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [filteredClinicianList, setFilteredClinicianList] = useState<ClinicianWithRestDays[]>([]);
   const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
+  const [showDateFilter, setShowDateFilter] = useState(false);
   const { shifts: myShifts } = useCalendar();
   
 
@@ -365,59 +366,86 @@ export default function ClinicianListing({
         {/* Date filter for rest days */}
         <div className="px-6 pb-4" data-testid="date-filter">
           <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="flex flex-col md:flex-row items-start gap-4">
-              <div className="w-full md:w-auto">
-                <h3 className="text-sm font-medium mb-2 flex items-center">
+            <div className="flex flex-col gap-4">
+              {/* Toggle button for mobile */}
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium flex items-center">
                   <CalendarRange className="w-4 h-4 mr-1" /> 
                   Filter by Date Range
                 </h3>
-                <CalendarComponent
-                  mode="range"
-                  selected={dateRange}
-                  onSelect={setDateRange}
-                  className="border rounded-md bg-white"
-                  numberOfMonths={2}
-                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowDateFilter(!showDateFilter)}
+                  className="flex items-center"
+                >
+                  {showDateFilter ? (
+                    <>
+                      <Calendar className="w-4 h-4 mr-1" />
+                      Hide Calendar
+                    </>
+                  ) : (
+                    <>
+                      <Calendar className="w-4 h-4 mr-1" />
+                      Show Calendar
+                    </>
+                  )}
+                </Button>
               </div>
+
+              {/* Collapsible calendar section */}
+              {showDateFilter && (
+                <div className="flex flex-col md:flex-row items-start gap-4">
+                  <div className="w-full md:w-auto">
+                    <CalendarComponent
+                      mode="range"
+                      selected={dateRange}
+                      onSelect={setDateRange}
+                      className="border rounded-md bg-white"
+                      numberOfMonths={typeof window !== 'undefined' && window.innerWidth < 768 ? 1 : 2}
+                    />
+                  </div>
               
-              <div className="w-full md:w-auto flex-1">
-                {dateRange?.from ? (
-                  <div className="h-full flex flex-col justify-between">
-                    <div className="p-3 bg-green-50 rounded-md border border-green-200">
-                      <p className="font-medium text-sm flex items-center">
-                        <CalendarRange className="w-4 h-4 mr-1" />
-                        Date Range Selected
-                      </p>
-                      <div className="my-2">
-                        <p className="text-green-700 font-medium">
-                          From: {format(dateRange.from, 'EEE, MMM do, yyyy')}
-                        </p>
-                        {dateRange.to && (
-                          <p className="text-green-700 font-medium">
-                            To: {format(dateRange.to, 'EEE, MMM do, yyyy')}
+                  <div className="w-full md:w-auto flex-1">
+                    {dateRange?.from ? (
+                      <div className="h-full flex flex-col justify-between">
+                        <div className="p-3 bg-green-50 rounded-md border border-green-200">
+                          <p className="font-medium text-sm flex items-center">
+                            <CalendarRange className="w-4 h-4 mr-1" />
+                            Date Range Selected
                           </p>
-                        )}
+                          <div className="my-2">
+                            <p className="text-green-700 font-medium">
+                              From: {format(dateRange.from, 'EEE, MMM do, yyyy')}
+                            </p>
+                            {dateRange.to && (
+                              <p className="text-green-700 font-medium">
+                                To: {format(dateRange.to, 'EEE, MMM do, yyyy')}
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600 mt-2">
+                            Showing {filteredClinicianList.length} clinicians with rest days in selected range
+                          </p>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => setDateRange(undefined)}
+                          className="mt-2"
+                        >
+                          Show All Rest Days
+                        </Button>
                       </div>
-                      <p className="text-sm text-gray-600 mt-2">
-                        Showing {filteredClinicianList.length} clinicians with rest days in selected range
-                      </p>
-                    </div>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setDateRange(undefined)}
-                      className="mt-2"
-                    >
-                      Show All Rest Days
-                    </Button>
+                    ) : (
+                      <div className="h-full flex items-center justify-center p-4 border rounded-md bg-white">
+                        <p className="text-center text-gray-500">
+                          Select a date range to filter clinicians with rest days within that period
+                        </p>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="h-full flex items-center justify-center p-4 border rounded-md bg-white">
-                    <p className="text-center text-gray-500">
-                      Select a date range to filter clinicians with rest days within that period
-                    </p>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -468,11 +496,14 @@ export default function ClinicianListing({
                 {/* Search by Date Range */}
                 <Card className="cursor-pointer hover:shadow-lg transition-shadow" 
                       onClick={() => {
-                        // Scroll to date filter section
-                        const dateFilterElement = document.querySelector('[data-testid="date-filter"]');
-                        if (dateFilterElement) {
-                          dateFilterElement.scrollIntoView({ behavior: 'smooth' });
-                        }
+                        // Show date filter and scroll to it
+                        setShowDateFilter(true);
+                        setTimeout(() => {
+                          const dateFilterElement = document.querySelector('[data-testid="date-filter"]');
+                          if (dateFilterElement) {
+                            dateFilterElement.scrollIntoView({ behavior: 'smooth' });
+                          }
+                        }, 100);
                       }}>
                   <CardHeader className="text-center pb-4">
                     <CalendarRange className="h-12 w-12 text-blue-600 mx-auto mb-3" />
