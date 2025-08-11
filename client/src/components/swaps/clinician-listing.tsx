@@ -433,7 +433,7 @@ export default function ClinicianListing({
                             )}
                           </div>
                           <p className="text-sm text-gray-600 mt-2">
-                            Showing {filteredClinicianList.length} clinicians with rest days in selected range
+                            Showing {filteredClinicianList.length} clinicians with Available off days in selected range
                           </p>
                         </div>
                         <Button 
