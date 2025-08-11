@@ -76,7 +76,7 @@ export default function HubSelectionModal({
             <Label htmlFor="hub-select">Ambulance Service Hub</Label>
             <Select onValueChange={setSelectedHub}>
               <SelectTrigger id="hub-select" className="w-full">
-                <SelectValue placeholder="Select a hub" />
+                <SelectValue placeholder="Search hubs" />
               </SelectTrigger>
               <SelectContent>
                 {hubOptions.map((hub) => (
