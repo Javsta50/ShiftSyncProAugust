@@ -178,7 +178,7 @@ export default function UserAvailabilitySidebar({ userId }: UserAvailabilitySide
                   <div>
                     <div className="flex items-center mb-2">
                       <AlertTriangle className="h-3 w-3 mr-1 text-yellow-500" />
-                      <h4 className="text-xs md:text-sm font-medium text-gray-900">Seeking Coverage</h4>
+                      <h4 className="text-xs md:text-sm font-medium text-gray-900">Your Seeking Coverage Dates</h4>
                       <Badge variant="secondary" className="ml-2 text-[10px] md:text-xs">
                         {seekingCoverageShifts.length}
                       </Badge>
