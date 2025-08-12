@@ -5,7 +5,7 @@ import { Shift } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calendar, CheckCircle, Bed, ChevronDown, ChevronUp } from "lucide-react";
+import { Calendar, CheckCircle, Bed, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, isAfter, startOfDay } from "date-fns";
 import { Button } from "@/components/ui/button";
 
@@ -35,23 +35,31 @@ export default function UserAvailabilitySidebar({ userId }: UserAvailabilitySide
     .filter((shift: Shift) => 
       shift.shiftType === 'rest_day' && 
       shift.restDayShiftInterest === true &&
-      isAfter(parseISO(shift.date), today)
+      isAfter(new Date(shift.date), today)
     )
-    .sort((a: Shift, b: Shift) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
+    .sort((a: Shift, b: Shift) => new Date(a.date).getTime() - new Date(b.date).getTime());
   
   const restDays = userShifts
     .filter((shift: Shift) => 
       shift.shiftType === 'rest_day' && 
-      (!shift.restDayShiftInterest || shift.restDayShiftInterest === false) &&
-      isAfter(parseISO(shift.date), today)
+      shift.restDayShiftInterest !== true &&
+      isAfter(new Date(shift.date), today)
     )
-    .sort((a: Shift, b: Shift) => parseISO(a.date).getTime() - parseISO(b.date).getTime());
+    .sort((a: Shift, b: Shift) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-  const formatShiftDate = (dateString: string) => {
+  const seekingCoverageShifts = userShifts
+    .filter((shift: Shift) => 
+      shift.shiftType === 'seeking_coverage' &&
+      isAfter(new Date(shift.date), today)
+    )
+    .sort((a: Shift, b: Shift) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  const formatShiftDate = (date: string | Date) => {
     try {
-      return format(parseISO(dateString), 'EEE, MMM d');
+      const dateObj = typeof date === 'string' ? parseISO(date) : date;
+      return format(dateObj, 'EEE, MMM d');
     } catch {
-      return dateString;
+      return typeof date === 'string' ? date : date.toLocaleDateString();
     }
   };
 
@@ -162,6 +170,45 @@ export default function UserAvailabilitySidebar({ userId }: UserAvailabilitySide
                     ) : (
                       <p className="text-[10px] md:text-xs text-gray-500 italic">
                         No rest days scheduled
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Seeking Coverage Section */}
+                  <div>
+                    <div className="flex items-center mb-2">
+                      <AlertTriangle className="h-3 w-3 mr-1 text-yellow-500" />
+                      <h4 className="text-xs md:text-sm font-medium text-gray-900">Seeking Coverage</h4>
+                      <Badge variant="secondary" className="ml-2 text-[10px] md:text-xs">
+                        {seekingCoverageShifts.length}
+                      </Badge>
+                    </div>
+                    {seekingCoverageShifts.length > 0 ? (
+                      <div className="space-y-2">
+                        {seekingCoverageShifts.map((shift: Shift) => (
+                          <div
+                            key={shift.id}
+                            className="p-2 bg-yellow-50 border border-yellow-200 rounded-md"
+                          >
+                            <div className="text-xs md:text-sm font-medium text-yellow-800">
+                              {formatShiftDate(shift.date)}
+                            </div>
+                            {formatShiftTime(shift) && (
+                              <div className="text-[10px] md:text-xs text-yellow-600">
+                                {formatShiftTime(shift)}
+                              </div>
+                            )}
+                            {shift.location && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                {shift.location}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[10px] md:text-xs text-gray-500 italic">
+                        No shifts seeking coverage
                       </p>
                     )}
                   </div>
