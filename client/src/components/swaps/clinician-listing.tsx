@@ -50,18 +50,18 @@ export default function ClinicianListing({
   const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showMyAvailability, setShowMyAvailability] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
+  const [collapsedCards, setCollapsedCards] = useState<Set<number>>(new Set());
   const { shifts: myShifts } = useCalendar();
   
-  // Function to toggle card expansion
-  const toggleCardExpansion = (clinicianId: number) => {
-    const newExpandedCards = new Set(expandedCards);
-    if (newExpandedCards.has(clinicianId)) {
-      newExpandedCards.delete(clinicianId);
+  // Function to toggle card collapse
+  const toggleCardCollapse = (clinicianId: number) => {
+    const newCollapsedCards = new Set(collapsedCards);
+    if (newCollapsedCards.has(clinicianId)) {
+      newCollapsedCards.delete(clinicianId);
     } else {
-      newExpandedCards.add(clinicianId);
+      newCollapsedCards.add(clinicianId);
     }
-    setExpandedCards(newExpandedCards);
+    setCollapsedCards(newCollapsedCards);
   };
   
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
@@ -211,40 +211,78 @@ export default function ClinicianListing({
   // The isLoadingShifts state is no longer needed since shifts are loaded with users
   const isLoadingShifts = false;
   
-  // Filter clinicians by urgent swap status and handle display mode
+  // Filter clinicians by urgent swap status and date range
   useEffect(() => {
-    // Always show clinicians with "urgent" swap status (even without date filter)
-    const urgentClinicians = cliniciansWithRestDays.filter(item => {
-      return item.clinician.swapUrgency === "urgent";
-    });
+    let resultClinicians;
     
-    console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
-    
-    // Set display mode based on whether a date range is selected
+    // If date range is selected, show ALL active clinicians with availability within that range
     if (dateRange?.from && dateRange?.to) {
       setDisplayMode('filtered');
-      console.log("Filtering urgent clinicians by date range:", dateRange);
+      console.log("Filtering ALL active clinicians by date range:", dateRange);
+      
+      const dateRangeStart = new Date(dateRange.from);
+      const dateRangeEnd = new Date(dateRange.to);
+      
+      // Start with all active clinicians (not just urgent)
+      const activeClinicians = cliniciansWithRestDays.filter(item => {
+        return item.clinician.swapUrgency === "urgent" || 
+               item.clinician.activelySeekingSwaps;
+      });
+      
+      // Filter to only show clinicians who have rest days OR seeking coverage shifts within the date range
+      const cliniciansWithAvailabilityInRange = activeClinicians.filter(item => {
+        // Check if they have rest days within the date range
+        const hasRestDaysInRange = item.restDays.some(restDay => {
+          const restDate = new Date(restDay.date);
+          return restDate >= dateRangeStart && restDate <= dateRangeEnd;
+        });
+        
+        // Check if they have seeking coverage shifts within the date range
+        const hasSeekingCoverageInRange = item.seekingCoverageShifts.some(shift => {
+          const shiftDate = new Date(shift.date);
+          return shiftDate >= dateRangeStart && shiftDate <= dateRangeEnd;
+        });
+        
+        return hasRestDaysInRange || hasSeekingCoverageInRange;
+      });
+      
+      console.log(`Filtered ${activeClinicians.length} active clinicians to ${cliniciansWithAvailabilityInRange.length} with availability in date range`);
+      resultClinicians = cliniciansWithAvailabilityInRange;
       
       // Count and log rest days to help with debugging
       let totalRestDays = 0;
-      urgentClinicians.forEach(item => {
-        totalRestDays += item.restDays.length;
-        console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${item.restDays.length} rest days`);
+      resultClinicians.forEach(item => {
+        const restDaysInRange = item.restDays.filter(restDay => {
+          const restDate = new Date(restDay.date);
+          return restDate >= dateRangeStart && restDate <= dateRangeEnd;
+        });
+        totalRestDays += restDaysInRange.length;
+        console.log(`User ${item.clinician.firstName} ${item.clinician.lastName} has ${restDaysInRange.length} rest days in selected range`);
         
-        // Log each rest day date for this user
-        item.restDays.forEach(restDay => {
+        // Log each rest day date for this user within range
+        restDaysInRange.forEach(restDay => {
           const restDate = new Date(restDay.date);
           console.log(`  - Rest day on ${restDate.toLocaleDateString()} (${restDay.shiftType})`);
         });
       });
-      console.log(`Total rest days across all urgent users: ${totalRestDays}`);
-    } else if (displayMode === 'filtered') {
-      // Reset to banner mode when date range is cleared
-      setDisplayMode('banner');
+      console.log(`Total rest days within date range: ${totalRestDays}`);
+    } else {
+      // When no date range is selected, show only urgent clinicians (for banner mode)
+      const urgentClinicians = cliniciansWithRestDays.filter(item => {
+        return item.clinician.swapUrgency === "urgent";
+      });
+      
+      console.log(`Filtered ${cliniciansWithRestDays.length} total clinicians to ${urgentClinicians.length} with urgent swap status`);
+      resultClinicians = urgentClinicians;
+      
+      if (displayMode === 'filtered') {
+        // Reset to banner mode when date range is cleared
+        setDisplayMode('banner');
+      }
     }
     
-    // Show all urgent clinicians for filtering logic
-    setFilteredClinicianList(urgentClinicians);
+    // Show filtered clinicians
+    setFilteredClinicianList(resultClinicians);
   }, [dateRange, cliniciansWithRestDays, displayMode]);
 
   // Get status badge color and text based on swap urgency or activelySeekingSwaps
@@ -603,7 +641,7 @@ export default function ClinicianListing({
                 <div className="space-y-5">
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
-                  const isExpanded = expandedCards.has(clinician.id);
+                  const isExpanded = !collapsedCards.has(clinician.id);
                   
                   return (
                     <div 
@@ -613,7 +651,7 @@ export default function ClinicianListing({
                       {/* Clickable header */}
                       <div 
                         className="p-4 cursor-pointer flex items-center justify-between"
-                        onClick={() => toggleCardExpansion(clinician.id)}
+                        onClick={() => toggleCardCollapse(clinician.id)}
                       >
                         <div className="flex items-center space-x-4">
                           <div className="relative">
@@ -647,8 +685,8 @@ export default function ClinicianListing({
                         </div>
                       </div>
                       
-                      {/* Collapsible content - only show when expanded AND dates are selected */}
-                      {isExpanded && dateRange?.from && dateRange?.to && (
+                      {/* Collapsible content - show when expanded */}
+                      {isExpanded && (
                         <div className="px-4 pb-4 border-t border-gray-100">
                           {/* Seeking Coverage Shifts Section */}
                           <div className="mt-3">
