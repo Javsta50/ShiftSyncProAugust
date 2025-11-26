@@ -50,18 +50,18 @@ export default function ClinicianListing({
   const [displayMode, setDisplayMode] = useState<'banner' | 'all' | 'filtered'>('banner');
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showMyAvailability, setShowMyAvailability] = useState(false);
-  const [collapsedCards, setCollapsedCards] = useState<Set<number>>(new Set());
+  const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const { shifts: myShifts } = useCalendar();
   
-  // Function to toggle card collapse
-  const toggleCardCollapse = (clinicianId: number) => {
-    const newCollapsedCards = new Set(collapsedCards);
-    if (newCollapsedCards.has(clinicianId)) {
-      newCollapsedCards.delete(clinicianId);
+  // Function to toggle card expansion (collapsed by default, click to expand)
+  const toggleCardExpansion = (clinicianId: number) => {
+    const newExpandedCards = new Set(expandedCards);
+    if (newExpandedCards.has(clinicianId)) {
+      newExpandedCards.delete(clinicianId);
     } else {
-      newCollapsedCards.add(clinicianId);
+      newExpandedCards.add(clinicianId);
     }
-    setCollapsedCards(newCollapsedCards);
+    setExpandedCards(newExpandedCards);
   };
   
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
@@ -641,7 +641,7 @@ export default function ClinicianListing({
                 <div className="space-y-5">
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
-                  const isExpanded = !collapsedCards.has(clinician.id);
+                  const isExpanded = expandedCards.has(clinician.id);
                   
                   return (
                     <div 
@@ -651,7 +651,7 @@ export default function ClinicianListing({
                       {/* Clickable header */}
                       <div 
                         className="p-4 cursor-pointer flex items-center justify-between"
-                        onClick={() => toggleCardCollapse(clinician.id)}
+                        onClick={() => toggleCardExpansion(clinician.id)}
                       >
                         <div className="flex items-center space-x-4">
                           <div className="relative">
