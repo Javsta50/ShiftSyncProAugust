@@ -638,7 +638,7 @@ export default function ClinicianListing({
               )}
               
               <ScrollArea className="h-[500px]">
-                <div className="space-y-5">
+                <div className="space-y-1.5">
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
                   const isExpanded = expandedCards.has(clinician.id);
@@ -646,61 +646,61 @@ export default function ClinicianListing({
                   return (
                     <div 
                       key={clinician.id}
-                      className="border rounded-lg hover:bg-gray-50"
+                      className="border rounded hover:bg-gray-50"
                     >
-                      {/* Clickable header */}
+                      {/* Clickable header - compact */}
                       <div 
-                        className="p-4 cursor-pointer flex items-center justify-between"
+                        className="px-2 py-1.5 cursor-pointer flex items-center justify-between"
                         onClick={() => toggleCardExpansion(clinician.id)}
                       >
-                        <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
                           <div className="relative">
-                            <Avatar className="h-10 w-10 md:h-12 md:w-12">
-                              <AvatarFallback className="text-xs md:text-sm">{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
+                            <Avatar className="h-6 w-6">
+                              <AvatarFallback className="text-[9px]">{getInitials(clinician.firstName, clinician.lastName)}</AvatarFallback>
                             </Avatar>
-                            <span className={`absolute bottom-0 right-0 h-2 w-2 md:h-3 md:w-3 rounded-full ${statusInfo.indicator} border-2 border-white`}></span>
+                            <span className={`absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full ${statusInfo.indicator} border border-white`}></span>
                           </div>
-                          <div>
-                            <h4 className="text-sm md:text-base font-medium">{clinician.firstName} {clinician.lastName}</h4>
-                            <div className="flex items-center space-x-2 text-xs md:text-sm text-gray-500">
+                          <div className="min-w-0">
+                            <h4 className="text-[11px] font-medium leading-tight">{clinician.firstName} {clinician.lastName}</h4>
+                            <div className="flex items-center space-x-1 text-[9px] text-gray-500 leading-tight">
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
-                              <span>{clinician.hub}</span>
+                              <span className="truncate">{clinician.hub}</span>
                             </div>
-                            <Badge variant="outline" className={`mt-1 text-[10px] md:text-xs ${statusInfo.color}`}>
+                            <Badge variant="outline" className={`mt-0.5 text-[8px] px-1 py-0 h-4 ${statusInfo.color}`}>
                               {statusInfo.text}
                             </Badge>
                           </div>
                         </div>
                         {/* Expand/collapse icon */}
-                        <div className="flex items-center space-x-2 text-gray-400">
-                          <span className="text-xs text-gray-500 hidden md:inline">
-                            {isExpanded ? 'Hide details' : 'Show details'}
+                        <div className="flex items-center space-x-1 text-gray-400 flex-shrink-0">
+                          <span className="text-[9px] text-gray-500 hidden md:inline">
+                            {isExpanded ? 'Hide' : 'Show'}
                           </span>
                           {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
+                            <ChevronUp className="h-3 w-3" />
                           ) : (
-                            <ChevronDown className="h-4 w-4" />
+                            <ChevronDown className="h-3 w-3" />
                           )}
                         </div>
                       </div>
                       
                       {/* Collapsible content - show when expanded */}
                       {isExpanded && (
-                        <div className="px-4 pb-4 border-t border-gray-100">
+                        <div className="px-2 pb-2 border-t border-gray-100">
                           {/* Seeking Coverage Shifts Section */}
-                          <div className="mt-3">
-                            <div className="text-xs md:text-sm font-medium mb-2 flex items-center">
+                          <div className="mt-1.5">
+                            <div className="text-[9px] font-medium mb-1 flex items-center">
                               <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
-                              <span className="ml-2 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
+                              <span className="ml-1 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
                             </div>
                             {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
-                              <div className="max-h-20 overflow-y-auto mb-2">
-                                <div className="grid grid-cols-1 gap-0.5">
+                              <div className="max-h-14 overflow-y-auto mb-1">
+                                <div className="grid grid-cols-2 gap-0.5">
                                   {seekingCoverageShifts.map((shift: any) => (
                                     <div 
                                       key={shift.id}
-                                      className="border border-orange-200 bg-orange-50 rounded px-2 py-1 text-xs"
+                                      className="border border-orange-200 bg-orange-50 rounded px-1.5 py-0.5 text-[8px]"
                                     >
                                       <div className="font-medium text-orange-700">
                                         {format(new Date(shift.date), 'EEE, MMM d')}
@@ -716,38 +716,35 @@ export default function ClinicianListing({
                                 </div>
                               </div>
                             ) : (
-                              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                                <p className="text-sm text-gray-600">
-                                  No shifts seeking coverage found for the selected date range.
+                              <div className="p-1.5 bg-gray-50 border border-gray-200 rounded">
+                                <p className="text-[8px] text-gray-600">
+                                  No shifts seeking coverage found.
                                 </p>
                               </div>
                             )}
                           </div>
 
                           {/* Available Rest Days Section */}
-                          <div className="mt-3">
-                            <div className="text-xs md:text-sm font-medium mb-2 flex items-center">
-                              <Calendar className="h-3 w-3 md:h-4 md:w-4 mr-1 text-green-600" />
-                              <span>{clinician.firstName}'s Available Off Days</span> 
-                              <span className="ml-2 text-gray-500">({restDays.length})</span>
+                          <div className="mt-1.5">
+                            <div className="text-[9px] font-medium mb-1 flex items-center">
+                              <Calendar className="h-2.5 w-2.5 mr-0.5 text-green-600" />
+                              <span>{clinician.firstName}'s Off Days</span> 
+                              <span className="ml-1 text-gray-500">({restDays.length})</span>
                             </div>
                             {restDays.length > 0 ? (
-                              <div className="max-h-16 overflow-y-auto">
-                                <div className="grid grid-cols-2 gap-0.5">
+                              <div className="max-h-12 overflow-y-auto">
+                                <div className="grid grid-cols-3 gap-0.5">
                                   {restDays.map(restDay => (
                                     <Button 
                                       key={restDay.id}
                                       variant="outline" 
-                                      className="text-left justify-start px-2 py-1 h-auto text-xs"
+                                      className="text-left justify-start px-1 py-0.5 h-auto text-[8px]"
                                       size="sm"
                                       onClick={() => handleRequestSwap(clinician, restDay)}
                                     >
                                       <div>
                                         <div className="font-medium text-green-700">
-                                          {format(new Date(restDay.date), 'EEE, MMM d')}
-                                        </div>
-                                        <div className="text-[10px] text-gray-500">
-                                          {format(new Date(restDay.date), 'yyyy')}
+                                          {format(new Date(restDay.date), 'MMM d')}
                                         </div>
                                       </div>
                                     </Button>
@@ -755,12 +752,11 @@ export default function ClinicianListing({
                                 </div>
                               </div>
                             ) : (
-                              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                                <p className="text-sm text-gray-600">
+                              <div className="p-1.5 bg-gray-50 border border-gray-200 rounded">
+                                <p className="text-[8px] text-gray-600">
                                   {seekingCoverageShifts && seekingCoverageShifts.length > 0 
-                                    ? "No available off days from today onwards."
-                                    : "Available off days are only shown when this clinician has shifts seeking coverage in the selected date range."
-                                  }
+                                    ? "No off days available."
+                                    : "Off days shown when seeking coverage."}
                                 </p>
                               </div>
                             )}
