@@ -185,13 +185,20 @@ export function ShiftEditor({
       let newEndTime = '';
       
       if (actualShiftType === 'seeking_coverage') {
-        // Priority 1: If we're editing an existing shift (not seeking coverage originally), preserve its times
-        if (shift && shift.shiftType !== 'seeking_coverage' && shift.startTime && shift.endTime) {
+        // Priority 1: If we're editing an existing shift, use the CURRENT FORM times (which were loaded from the shift)
+        if (shift && formState.startTime && formState.endTime && 
+            formState.startTime !== '' && formState.endTime !== '') {
+          newStartTime = formState.startTime;
+          newEndTime = formState.endTime;
+          setAutoMatchInfo(`Preserving shift times: ${formState.startTime}-${formState.endTime}`);
+        }
+        // Priority 2: If editing but form has no times, use original shift times
+        else if (shift && shift.shiftType !== 'seeking_coverage' && shift.startTime && shift.endTime) {
           newStartTime = shift.startTime;
           newEndTime = shift.endTime;
           setAutoMatchInfo(`Preserving original shift times: ${shift.startTime}-${shift.endTime}`);
         }
-        // Priority 2: Try to find a matching shift on the same date (works for both new and existing shifts)
+        // Priority 3: Try to find a matching shift on the same date (works for new shifts)
         else {
           const matchingShift = findMatchingShiftTimes(date);
           if (matchingShift) {
@@ -199,7 +206,7 @@ export function ShiftEditor({
             newEndTime = matchingShift.endTime!;
             setAutoMatchInfo(`Auto-matched with ${matchingShift.shiftType} shift: ${matchingShift.startTime}-${matchingShift.endTime}`);
           }
-          // Priority 3: If current form already has valid non-default times, keep them
+          // Priority 4: If current form already has valid non-default times, keep them
           else if (formState.startTime && formState.endTime && 
               formState.startTime !== '' && formState.endTime !== '' &&
               !(formState.startTime === '07:00' && formState.endTime === '19:00')) {
@@ -207,7 +214,7 @@ export function ShiftEditor({
             newEndTime = formState.endTime;
             setAutoMatchInfo(`Preserving current times: ${formState.startTime}-${formState.endTime}`);
           } 
-          // Priority 4: Use default times as fallback
+          // Priority 5: Use default times as fallback
           else {
             newStartTime = '07:00';
             newEndTime = '19:00';
