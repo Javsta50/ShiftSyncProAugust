@@ -32,8 +32,8 @@ export default function MessageItem({ message, isOwnMessage, senderName }: Messa
       )}
     >
       {!isOwnMessage && (
-        <Avatar className="h-8 w-8 mr-2">
-          <AvatarFallback className="bg-blue-100 text-blue-800">
+        <Avatar className="h-6 w-6 mr-1.5 flex-shrink-0">
+          <AvatarFallback className="bg-blue-100 text-blue-800 text-[9px]">
             {getInitials(senderName || '')}
           </AvatarFallback>
         </Avatar>
@@ -41,36 +41,36 @@ export default function MessageItem({ message, isOwnMessage, senderName }: Messa
 
       <div
         className={cn(
-          "max-w-[75%] px-3 py-2 rounded-lg",
+          "max-w-[85%] px-2.5 py-1.5 rounded-lg",
           isOwnMessage
             ? "bg-green-600 text-white rounded-br-none"
             : "bg-gray-100 text-gray-800 rounded-bl-none"
         )}
       >
         {!isOwnMessage && senderName && (
-          <div className="text-xs font-medium mb-1 text-gray-600">
+          <div className="text-[10px] font-medium mb-0.5 text-gray-600">
             {senderName}
           </div>
         )}
         
-        <div className="whitespace-pre-wrap break-words">
+        <div className="whitespace-pre-wrap break-words text-[13px] leading-snug">
           {message.content}
         </div>
         
         <div
           className={cn(
-            "text-xs mt-1 flex items-center justify-end",
+            "text-[9px] mt-0.5 flex items-center justify-end",
             isOwnMessage ? "text-green-100" : "text-gray-500"
           )}
         >
           {message.createdAt ? getFormattedTime(new Date(message.createdAt)) : 'Now'}
           
           {isOwnMessage && (
-            <span className="ml-1">
+            <span className="ml-0.5">
               {message.isRead ? (
-                <CheckCheck className="h-3 w-3" />
+                <CheckCheck className="h-2.5 w-2.5" />
               ) : (
-                <Check className="h-3 w-3" />
+                <Check className="h-2.5 w-2.5" />
               )}
             </span>
           )}

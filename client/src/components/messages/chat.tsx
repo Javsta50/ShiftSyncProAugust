@@ -138,21 +138,21 @@ export default function Chat({ swapRequest }: ChatProps) {
   return (
     <div className="flex flex-col h-full">
       {error && (
-        <div className="bg-yellow-50 p-2 rounded-md mb-2 flex items-center text-sm text-yellow-800">
-          <AlertCircle className="h-4 w-4 mr-1 text-yellow-500" />
+        <div className="bg-yellow-50 px-2 py-1 rounded-md mb-1.5 flex items-center text-[11px] text-yellow-800">
+          <AlertCircle className="h-3 w-3 mr-1 text-yellow-500 flex-shrink-0" />
           {error}
         </div>
       )}
       
       {wsConnected && (
-        <div className="bg-green-50 p-2 rounded-md mb-2 flex items-center text-sm text-green-800">
-          <CheckCircle className="h-4 w-4 mr-1 text-green-500" />
+        <div className="bg-green-50 px-2 py-1 rounded-md mb-1.5 flex items-center text-[11px] text-green-800">
+          <CheckCircle className="h-3 w-3 mr-1 text-green-500 flex-shrink-0" />
           Connected to real-time chat
         </div>
       )}
       
       <ScrollArea className="flex-grow">
-        <div className="p-3 space-y-6">
+        <div className="p-2 space-y-3">
           {isLoadingMessages ? (
             <div className="text-center py-4">
               <div className="animate-pulse space-y-3">
@@ -164,15 +164,15 @@ export default function Chat({ swapRequest }: ChatProps) {
           ) : messages.length > 0 ? (
             <>
               {groupedMessages.map(([date, dateMessages]) => (
-                <div key={date} className="space-y-3">
+                <div key={date} className="space-y-2">
                   <div className="relative">
                     <div className="absolute inset-0 flex items-center">
                       <div className="w-full border-t border-gray-200"></div>
                     </div>
                     <div className="relative flex justify-center">
-                      <span className="bg-white px-2 text-xs text-gray-500">
+                      <span className="bg-white px-1.5 text-[10px] text-gray-500">
                         {new Date(date).toLocaleDateString(undefined, { 
-                          weekday: 'long', 
+                          weekday: 'short', 
                           month: 'short', 
                           day: 'numeric' 
                         })}
@@ -206,39 +206,39 @@ export default function Chat({ swapRequest }: ChatProps) {
               <div ref={scrollRef} />
             </>
           ) : (
-            <div className="text-center py-12">
-              <div className="h-12 w-12 rounded-full bg-gray-100 mx-auto flex items-center justify-center mb-3">
-                <Send className="h-6 w-6 text-gray-400" />
+            <div className="text-center py-6">
+              <div className="h-8 w-8 rounded-full bg-gray-100 mx-auto flex items-center justify-center mb-2">
+                <Send className="h-4 w-4 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900">No messages yet</h3>
-              <p className="text-gray-500 mt-1">Send a message to start the conversation</p>
+              <h3 className="text-sm font-medium text-gray-900">No messages yet</h3>
+              <p className="text-[11px] text-gray-500 mt-0.5">Send a message to start</p>
             </div>
           )}
         </div>
       </ScrollArea>
 
       {/* Message input */}
-      <div className="border-t p-3">
+      <div className="border-t p-2">
         <div className="flex items-end">
           <Textarea
             value={messageText}
             onChange={(e) => setMessageText(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a message..."
-            className="min-h-[80px] resize-none"
+            className="min-h-[60px] resize-none text-[13px]"
             disabled={isSubmitting || swapRequest.status === "cancelled"}
           />
           <Button
-            className="ml-2 h-10 w-10 rounded-full p-0 flex-shrink-0"
+            className="ml-1.5 h-8 w-8 rounded-full p-0 flex-shrink-0"
             onClick={handleSendMessage}
             disabled={isSubmitting || !messageText.trim() || swapRequest.status === "cancelled"}
           >
-            <Send className="h-5 w-5" />
+            <Send className="h-4 w-4" />
           </Button>
         </div>
         {swapRequest.status === "cancelled" && (
-          <p className="text-sm text-gray-500 mt-1">
-            This swap request was cancelled. Message sending has been disabled.
+          <p className="text-[11px] text-gray-500 mt-1">
+            This swap request was cancelled.
           </p>
         )}
       </div>

@@ -212,15 +212,15 @@ function MessagesContent() {
       <div className="container mx-auto px-4 py-6">
         {selectedSwapRequest ? (
           <div>
-            <div className="mb-6">
+            <div className="mb-3 md:mb-6">
               <Link href="/messages">
-                <Button variant="ghost" className="p-0 h-auto mb-2">
-                  <ChevronLeft className="h-4 w-4 mr-1" /> Back to all messages
+                <Button variant="ghost" className="p-0 h-auto mb-1 text-xs md:text-sm">
+                  <ChevronLeft className="h-3 w-3 md:h-4 md:w-4 mr-0.5" /> Back to all messages
                 </Button>
               </Link>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">
+              <div className="flex justify-between items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-base md:text-2xl font-bold text-gray-900 leading-tight">
                     {/* Show the other person's name - if current user is requester, show responder; if current user is responder, show requester */}
                     {selectedSwapRequest.requesterId === user?.id 
                       ? ((selectedSwapRequest as any).responderUser 
@@ -232,11 +232,11 @@ function MessagesContent() {
                       ? format(new Date((selectedSwapRequest as any).requesterShift.date), 'MMM d, yyyy')
                       : 'Unknown date'} - {(selectedSwapRequest as any).requesterShift?.shiftType || 'Unknown shift'}
                   </h1>
-                  <p className="text-gray-600 mt-1">
+                  <p className="text-[11px] md:text-sm text-gray-600 mt-0.5">
                     Created {selectedSwapRequest.createdAt ? format(new Date(selectedSwapRequest.createdAt), 'MMM d, yyyy') : 'Unknown date'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
                   {getStatusBadge(selectedSwapRequest.status)}
                   {selectedSwapRequest.requesterId === user?.id && !(selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed) && (
                     <DeleteSwapRequestDialog 
@@ -249,13 +249,13 @@ function MessagesContent() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
               <div className="lg:col-span-2">
-                <Card className="h-[calc(80vh-180px)] flex flex-col">
-                  <CardHeader className="pb-3">
-                    <CardTitle>Chat</CardTitle>
+                <Card className="h-[calc(85vh-120px)] md:h-[calc(80vh-180px)] flex flex-col">
+                  <CardHeader className="pb-2 px-3 pt-3 md:pb-3 md:px-6 md:pt-6">
+                    <CardTitle className="text-base md:text-xl">Chat</CardTitle>
                   </CardHeader>
-                  <CardContent className="flex-grow overflow-hidden">
+                  <CardContent className="flex-grow overflow-hidden px-3 pb-3 md:px-6 md:pb-6">
                     <Chat swapRequest={selectedSwapRequest} />
                   </CardContent>
                 </Card>
