@@ -1,18 +1,11 @@
 import { Shift, shiftTypeEnum } from "@shared/schema";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
 
 interface ShiftCardProps {
   shift: Shift;
 }
 
 export default function ShiftCard({ shift }: ShiftCardProps) {
-  const [showDetails, setShowDetails] = useState(false);
-  
   const getShiftClassName = () => {
     switch (shift.shiftType) {
       case "day":
@@ -77,68 +70,13 @@ export default function ShiftCard({ shift }: ShiftCardProps) {
   };
   
   return (
-    <>
-      <div 
-        className={cn("mt-1 text-xs p-1 rounded cursor-pointer", getShiftClassName())}
-        onClick={() => setShowDetails(true)}
-      >
-        <div className="flex items-center">
-          {getShiftIcon()}
-          <span className="truncate">{getShiftLabel()}</span>
-        </div>
+    <div 
+      className={cn("mt-1 text-xs p-1 rounded cursor-pointer", getShiftClassName())}
+    >
+      <div className="flex items-center">
+        {getShiftIcon()}
+        <span className="truncate">{getShiftLabel()}</span>
       </div>
-      
-      <Dialog open={showDetails} onOpenChange={setShowDetails}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Shift Details</DialogTitle>
-            <DialogDescription>
-              {format(new Date(shift.date), 'EEEE, MMMM d, yyyy')}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Shift Type:</span>
-              <Badge variant="outline" className={cn("capitalize", getShiftClassName())}>
-                {shift.shiftType.replace('_', ' ')}
-              </Badge>
-            </div>
-            
-            {(shift.startTime && shift.endTime) && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Time:</span>
-                <span className="text-sm">{shift.startTime} - {shift.endTime}</span>
-              </div>
-            )}
-            
-            {shift.isProtected && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Protected:</span>
-                <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
-                  Yes
-                </Badge>
-              </div>
-            )}
-            
-            {shift.notes && (
-              <div className="space-y-2">
-                <span className="text-sm font-medium">Notes:</span>
-                <p className="text-sm bg-gray-50 p-2 rounded">{shift.notes}</p>
-              </div>
-            )}
-          </div>
-          
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDetails(false)}
-            >
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    </div>
   );
 }
