@@ -94,8 +94,8 @@ export default function Header() {
               <MessageSquare className="h-4 w-4 mr-1" />
               <span>Inbox</span>
               {unreadCount > 0 && (
-                <div className="ml-1 h-5 w-5 bg-yellow-400 text-black rounded-full flex items-center justify-center text-xs font-bold border border-yellow-500">
-                  {unreadCount}
+                <div className="absolute -top-2 -right-3 min-w-[18px] h-[18px] px-1 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm">
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </div>
               )}
             </Link>
