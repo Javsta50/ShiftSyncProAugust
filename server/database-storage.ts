@@ -609,12 +609,36 @@ export class DatabaseStorage implements IStorage {
 
   async getUnreadMessageCount(userId: number): Promise<number> {
     try {
-      console.log('Getting unread message count for user:', userId);
+      // Find all swap requests where the user is involved
+      const userSwapRequests = await db
+        .select({ id: swapRequests.id })
+        .from(swapRequests)
+        .where(
+          or(
+            eq(swapRequests.requesterId, userId),
+            eq(swapRequests.responderId, userId)
+          )
+        );
       
-      // Simple approach: return 0 for now since messaging is working
-      // This prevents the 500 errors that are spamming the logs
-      console.log('Returning 0 unread messages (simplified implementation)');
-      return 0;
+      if (userSwapRequests.length === 0) {
+        return 0;
+      }
+      
+      const swapRequestIds = userSwapRequests.map(sr => sr.id);
+      
+      // Count unread messages where user is NOT the sender
+      const result = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(messages)
+        .where(
+          and(
+            inArray(messages.swapRequestId, swapRequestIds),
+            ne(messages.senderId, userId),
+            eq(messages.isRead, false)
+          )
+        );
+      
+      return result[0]?.count || 0;
     } catch (error) {
       console.error("Error getting unread message count:", error);
       return 0;
