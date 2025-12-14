@@ -207,14 +207,14 @@ function CalendarPage() {
       </Helmet>
 
       <div className="container mx-auto px-4 py-6">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Your Schedule</h1>
-            <p className="text-gray-600">Manage your shifts and availability</p>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Your Schedule</h1>
+            <p className="text-sm md:text-base text-gray-600">Manage your shifts and availability</p>
           </div>
           
-          <div className="flex space-x-2">
-            <Button className="flex items-center" onClick={() => window.scrollTo(0, document.querySelector('.calendar-grid')?.getBoundingClientRect().top || 0)}>
+          <div className="flex flex-wrap gap-2">
+            <Button className="flex items-center text-sm" size="sm" onClick={() => window.scrollTo(0, document.querySelector('.calendar-grid')?.getBoundingClientRect().top || 0)}>
               <CalendarIcon className="mr-2 h-4 w-4" />
               Manage Schedule
             </Button>
