@@ -1319,6 +1319,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Message routes
+  
+  // IMPORTANT: This route must be BEFORE the parameterized :swapRequestId route
+  // to prevent Express from matching "unread-count" as a swapRequestId
+  app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const unreadCount = await storage.getUnreadMessageCount(userId);
+      res.status(200).json(unreadCount);
+    } catch (error) {
+      console.error('Error getting unread count:', error);
+      res.status(200).json(0);
+    }
+  });
+  
   app.get("/api/messages/:swapRequestId", requireAuth, async (req, res) => {
     try {
       const swapRequestId = parseInt(req.params.swapRequestId);
@@ -1385,38 +1399,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: validationError.message });
       }
       res.status(500).json({ message: "Failed to create message" });
-    }
-  });
-
-  app.patch("/api/messages/:id/read", requireAuth, async (req, res) => {
-    try {
-      const messageId = parseInt(req.params.id);
-      const message = await storage.markMessageAsRead(messageId);
-      
-      if (!message) {
-        return res.status(404).json({ message: "Message not found" });
-      }
-      
-      res.status(200).json(message);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to mark message as read" });
-    }
-  });
-
-  app.get("/api/messages/unread-count", requireAuth, async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      console.log(`Getting unread count for user ${userId}`);
-      
-      // Get unread count from storage
-      const unreadCount = await storage.getUnreadMessageCount(userId);
-      console.log(`Found ${unreadCount} unread messages for user ${userId}`);
-      
-      res.status(200).json(unreadCount);
-    } catch (error) {
-      console.error('Error getting unread count:', error);
-      // Return 0 on error to prevent UI issues
-      res.status(200).json(0);
     }
   });
 
