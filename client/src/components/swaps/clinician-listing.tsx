@@ -661,13 +661,13 @@ export default function ClinicianListing({
                             <span className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ${statusInfo.indicator} border border-white`}></span>
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex flex-col gap-1">
                               <h4 className="text-sm font-medium leading-tight">{clinician.firstName} {clinician.lastName}</h4>
-                              <Badge variant="outline" className={`text-xs px-1.5 py-0.5 ${statusInfo.color}`}>
+                              <Badge variant="outline" className={`text-xs px-1.5 py-0.5 w-fit ${statusInfo.color}`}>
                                 {statusInfo.text}
                               </Badge>
                             </div>
-                            <div className="flex items-center space-x-1 text-xs text-gray-500 leading-tight mt-0.5">
+                            <div className="flex items-center space-x-1 text-xs text-gray-500 leading-tight mt-1">
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
                               <span className="truncate">{clinician.hub}</span>
