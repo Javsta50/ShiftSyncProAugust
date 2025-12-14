@@ -3,7 +3,8 @@ import {
   shifts, type Shift, type InsertShift,
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
-  messages, type Message, type InsertMessage
+  messages, type Message, type InsertMessage,
+  favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, between, or, sql, inArray, ne, isNull, not } from "drizzle-orm";
@@ -688,5 +689,38 @@ export class DatabaseStorage implements IStorage {
     }
     
     return results;
+  }
+
+  // Favorite clinicians methods
+  async getFavoritesByUserId(userId: number): Promise<FavoriteClinician[]> {
+    return db.select().from(favoriteClinicians).where(eq(favoriteClinicians.userId, userId));
+  }
+
+  async addFavorite(userId: number, favoriteClinicianId: number): Promise<FavoriteClinician> {
+    const result = await db.insert(favoriteClinicians).values({
+      userId,
+      favoriteClinician: favoriteClinicianId
+    }).returning();
+    return result[0];
+  }
+
+  async removeFavorite(userId: number, favoriteClinicianId: number): Promise<boolean> {
+    const result = await db.delete(favoriteClinicians).where(
+      and(
+        eq(favoriteClinicians.userId, userId),
+        eq(favoriteClinicians.favoriteClinician, favoriteClinicianId)
+      )
+    ).returning();
+    return result.length > 0;
+  }
+
+  async isFavorite(userId: number, favoriteClinicianId: number): Promise<boolean> {
+    const result = await db.select().from(favoriteClinicians).where(
+      and(
+        eq(favoriteClinicians.userId, userId),
+        eq(favoriteClinicians.favoriteClinician, favoriteClinicianId)
+      )
+    );
+    return result.length > 0;
   }
 }

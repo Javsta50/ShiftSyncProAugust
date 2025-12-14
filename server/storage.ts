@@ -3,7 +3,8 @@ import {
   shifts, type Shift, type InsertShift,
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
-  messages, type Message, type InsertMessage
+  messages, type Message, type InsertMessage,
+  type FavoriteClinician
 } from "@shared/schema";
 import { DatabaseStorage } from "./database-storage";
 import session from "express-session";
@@ -55,6 +56,12 @@ export interface IStorage {
   
   // Special methods
   findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]>;
+  
+  // Favorite clinicians methods
+  getFavoritesByUserId(userId: number): Promise<FavoriteClinician[]>;
+  addFavorite(userId: number, favoriteClinicianId: number): Promise<FavoriteClinician>;
+  removeFavorite(userId: number, favoriteClinicianId: number): Promise<boolean>;
+  isFavorite(userId: number, favoriteClinicianId: number): Promise<boolean>;
   
   // Session store for authentication
   sessionStore: any;
