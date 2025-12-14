@@ -98,6 +98,14 @@ export const sessions = pgTable("sessions", {
   expire: timestamp("expire", { mode: 'date' }).notNull(),
 });
 
+// Favorite clinicians table
+export const favoriteClinicians = pgTable("favorite_clinicians", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  favoriteClinician: integer("favorite_clinician_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Create insert schemas with custom validation
 export const insertUserSchema = createInsertSchema(users)
   .omit({ id: true, createdAt: true })
@@ -134,6 +142,7 @@ export const insertAvailabilitySchema = createInsertSchema(availability)
 
 export const insertSwapRequestSchema = createInsertSchema(swapRequests).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
+export const insertFavoriteClinicianSchema = createInsertSchema(favoriteClinicians).omit({ id: true, createdAt: true });
 
 // Create login schema
 export const loginSchema = z.object({
@@ -170,5 +179,7 @@ export type SwapRequest = typeof swapRequests.$inferSelect;
 export type InsertSwapRequest = z.infer<typeof insertSwapRequestSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type FavoriteClinician = typeof favoriteClinicians.$inferSelect;
+export type InsertFavoriteClinician = z.infer<typeof insertFavoriteClinicianSchema>;
 export type Login = z.infer<typeof loginSchema>;
 export type HubSelection = z.infer<typeof hubSelectionSchema>;
