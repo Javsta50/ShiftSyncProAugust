@@ -9,6 +9,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
@@ -519,18 +530,37 @@ function MessagesContent() {
                           </Button>
                         )}
                         
-                        {/* Delete conversation button for all participants - only show if deal is not completed */}
-                        {!(selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed) && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleDeleteConversation}
-                            disabled={isDeleting}
-                            className="w-full text-red-600 border-red-300 hover:bg-red-50"
-                          >
-                            {isDeleting ? "Deleting..." : "Delete Conversation"}
-                          </Button>
-                        )}
+                        {/* Delete conversation button for all participants - always visible */}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={isDeleting}
+                              className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                              data-testid="button-delete-conversation"
+                            >
+                              {isDeleting ? "Deleting..." : "Delete Conversation"}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Conversation?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete this conversation? This will permanently remove all messages and the swap request. This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={handleDeleteConversation}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   </CardContent>
