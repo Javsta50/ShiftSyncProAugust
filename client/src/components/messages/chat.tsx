@@ -17,7 +17,7 @@ interface ChatProps {
 }
 
 export default function Chat({ swapRequest }: ChatProps) {
-  const { messages, sendMessage, isLoadingMessages, refreshMessages } = useSwaps();
+  const { messages, sendMessage, isLoadingMessages, refreshMessages, markMessageAsRead } = useSwaps();
   const { user } = useAuth();
   const [messageText, setMessageText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -25,6 +25,23 @@ export default function Chat({ swapRequest }: ChatProps) {
   const [wsConnected, setWsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Mark unread messages as read when chat is opened
+  useEffect(() => {
+    const markUnreadMessages = async () => {
+      const unreadMessages = messages.filter(
+        m => !m.isRead && m.senderId !== user?.id
+      );
+      
+      for (const message of unreadMessages) {
+        await markMessageAsRead(message.id);
+      }
+    };
+    
+    if (messages.length > 0 && user) {
+      markUnreadMessages();
+    }
+  }, [messages, user, markMessageAsRead]);
 
   // Scroll to the bottom when messages change
   useEffect(() => {
