@@ -25,15 +25,17 @@ export default function Chat({ swapRequest }: ChatProps) {
   const [wsConnected, setWsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const markedAsReadRef = useRef<Set<number>>(new Set());
 
-  // Mark unread messages as read when chat is opened
+  // Mark unread messages as read when chat is opened (only once per message)
   useEffect(() => {
     const markUnreadMessages = async () => {
       const unreadMessages = messages.filter(
-        m => !m.isRead && m.senderId !== user?.id
+        m => !m.isRead && m.senderId !== user?.id && !markedAsReadRef.current.has(m.id)
       );
       
       for (const message of unreadMessages) {
+        markedAsReadRef.current.add(message.id);
         await markMessageAsRead(message.id);
       }
     };
