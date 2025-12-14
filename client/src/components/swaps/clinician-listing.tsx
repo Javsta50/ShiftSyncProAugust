@@ -660,16 +660,18 @@ export default function ClinicianListing({
                             </Avatar>
                             <span className={`absolute bottom-0 right-0 h-1.5 w-1.5 rounded-full ${statusInfo.indicator} border border-white`}></span>
                           </div>
-                          <div className="min-w-0">
-                            <h4 className="text-[11px] font-medium leading-tight">{clinician.firstName} {clinician.lastName}</h4>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-[11px] font-medium leading-tight">{clinician.firstName} {clinician.lastName}</h4>
+                              <Badge variant="outline" className={`text-[8px] px-1 py-0 h-4 ${statusInfo.color}`}>
+                                {statusInfo.text}
+                              </Badge>
+                            </div>
                             <div className="flex items-center space-x-1 text-[9px] text-gray-500 leading-tight">
                               <span className="capitalize">{clinician.clinicalGrade?.replace('_', ' ')}</span>
                               <span>•</span>
                               <span className="truncate">{clinician.hub}</span>
                             </div>
-                            <Badge variant="outline" className={`mt-0.5 text-[8px] px-1 py-0 h-4 ${statusInfo.color}`}>
-                              {statusInfo.text}
-                            </Badge>
                           </div>
                         </div>
                         {/* Expand/collapse icon */}
