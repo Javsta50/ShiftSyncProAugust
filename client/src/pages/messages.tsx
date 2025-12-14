@@ -552,12 +552,17 @@ function MessagesContent() {
               <CardContent>
                 {swapRequests.length > 0 ? (
                   <div className="space-y-2">
-                    {swapRequests.map(request => (
+                    {swapRequests.map(request => {
+                      const hasUnread = (request as any).unreadCount > 0;
+                      return (
                       <Link key={request.id} href={`/messages/${request.id}`}>
-                        <a className="flex justify-between items-center p-4 rounded-md border hover:bg-gray-50 cursor-pointer">
+                        <a className={`flex justify-between items-center p-4 rounded-md border hover:bg-gray-50 cursor-pointer ${hasUnread ? 'bg-green-50 border-green-300' : ''}`}>
                           <div className="flex items-center flex-grow">
-                            <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center mr-3">
-                              <MessageSquare className="h-5 w-5 text-primary-600" />
+                            {hasUnread && (
+                              <div className="w-3 h-3 bg-green-500 rounded-full mr-2 flex-shrink-0 animate-pulse"></div>
+                            )}
+                            <div className={`h-10 w-10 rounded-full flex items-center justify-center mr-3 ${hasUnread ? 'bg-green-100' : 'bg-primary-100'}`}>
+                              <MessageSquare className={`h-5 w-5 ${hasUnread ? 'text-green-600' : 'text-primary-600'}`} />
                             </div>
                             <div className="flex-grow">
                               <div className="flex items-center justify-between mb-1">
@@ -609,7 +614,8 @@ function MessagesContent() {
                           )}
                         </a>
                       </Link>
-                    ))}
+                    );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-12">

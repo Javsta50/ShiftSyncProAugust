@@ -1054,8 +1054,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const responder = swapRequest.responderId ? await storage.getUser(swapRequest.responderId) : null;
           const requesterShift = await storage.getShift(swapRequest.requesterShiftId);
           
+          // Get unread message count for this conversation
+          const messages = await storage.getMessagesBySwapRequestId(swapRequest.id);
+          const unreadCount = messages.filter(m => 
+            m.senderId !== req.session.userId && !m.isRead
+          ).length;
+          
           return {
             ...swapRequest,
+            unreadCount,
             requesterUser: requester ? {
               id: requester.id,
               firstName: requester.firstName,
