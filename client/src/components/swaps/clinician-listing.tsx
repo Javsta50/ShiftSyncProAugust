@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, Heart } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -51,61 +51,7 @@ export default function ClinicianListing({
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showMyAvailability, setShowMyAvailability] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
-  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const { shifts: myShifts } = useCalendar();
-
-  // Fetch user's favorites
-  const { data: favorites = [] } = useQuery<{ id: number; favoriteClinicianId: number }[]>({
-    queryKey: ['/api/favorites'],
-  });
-
-  // Create a set of favorite clinician IDs for quick lookup
-  const favoriteIds = new Set(favorites.map(f => f.favoriteClinicianId));
-
-  // Add favorite mutation
-  const addFavoriteMutation = useMutation({
-    mutationFn: async (clinicianId: number) => {
-      const res = await apiRequest("POST", `/api/favorites/${clinicianId}`);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/favorites'] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to add favorite",
-        variant: "destructive"
-      });
-    }
-  });
-
-  // Remove favorite mutation
-  const removeFavoriteMutation = useMutation({
-    mutationFn: async (clinicianId: number) => {
-      await apiRequest("DELETE", `/api/favorites/${clinicianId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/favorites'] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to remove favorite",
-        variant: "destructive"
-      });
-    }
-  });
-
-  // Toggle favorite handler
-  const handleToggleFavorite = (e: React.MouseEvent, clinicianId: number) => {
-    e.stopPropagation(); // Prevent card expansion
-    if (favoriteIds.has(clinicianId)) {
-      removeFavoriteMutation.mutate(clinicianId);
-    } else {
-      addFavoriteMutation.mutate(clinicianId);
-    }
-  };
   
   // Function to toggle card expansion (collapsed by default, click to expand)
   const toggleCardExpansion = (clinicianId: number) => {
@@ -728,28 +674,16 @@ export default function ClinicianListing({
                             </div>
                           </div>
                         </div>
-                        {/* Favorite button and Expand/collapse icon */}
-                        <div className="flex items-center space-x-2 flex-shrink-0">
-                          <button
-                            onClick={(e) => handleToggleFavorite(e, clinician.id)}
-                            className="p-1 rounded-full hover:bg-gray-100 transition-colors"
-                            data-testid={`button-favorite-${clinician.id}`}
-                            title={favoriteIds.has(clinician.id) ? "Remove from favorites" : "Add to favorites"}
-                          >
-                            <Heart 
-                              className={`h-4 w-4 ${favoriteIds.has(clinician.id) ? 'fill-red-500 text-red-500' : 'text-gray-400'}`}
-                            />
-                          </button>
-                          <div className="flex items-center space-x-1 text-gray-400">
-                            <span className="text-[9px] text-gray-500 hidden md:inline">
-                              {isExpanded ? 'Hide' : 'Show'}
-                            </span>
-                            {isExpanded ? (
-                              <ChevronUp className="h-3 w-3" />
-                            ) : (
-                              <ChevronDown className="h-3 w-3" />
-                            )}
-                          </div>
+                        {/* Expand/collapse icon */}
+                        <div className="flex items-center space-x-1 text-gray-400 flex-shrink-0">
+                          <span className="text-[9px] text-gray-500 hidden md:inline">
+                            {isExpanded ? 'Hide' : 'Show'}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
                         </div>
                       </div>
                       
