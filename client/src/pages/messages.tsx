@@ -261,9 +261,9 @@ function MessagesContent() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
-              <div className="lg:col-span-2">
-                <Card className="h-[calc(85vh-120px)] md:h-[calc(80vh-180px)] flex flex-col">
-                  <CardHeader className="pb-2 px-3 pt-3 md:pb-3 md:px-6 md:pt-6">
+              <div className="lg:col-span-2 order-1 lg:order-1">
+                <Card className="min-h-[400px] h-[calc(100vh-280px)] sm:h-[calc(100vh-300px)] md:h-[calc(100vh-320px)] lg:h-[calc(80vh-180px)] flex flex-col">
+                  <CardHeader className="pb-2 px-3 pt-3 md:pb-3 md:px-6 md:pt-6 flex-shrink-0">
                     <CardTitle className="text-base md:text-xl">Chat</CardTitle>
                   </CardHeader>
                   <CardContent className="flex-grow overflow-hidden px-3 pb-3 md:px-6 md:pb-6">
@@ -272,9 +272,9 @@ function MessagesContent() {
                 </Card>
               </div>
 
-              <div>
-                <Card>
-                  <CardHeader className="pb-3">
+              <div className="order-2 lg:order-2">
+                <Card className="max-h-[60vh] lg:max-h-none overflow-y-auto">
+                  <CardHeader className="pb-3 sticky top-0 bg-white z-10">
                     <CardTitle>Swap Details</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
