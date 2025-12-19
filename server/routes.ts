@@ -1053,6 +1053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const requester = await storage.getUser(swapRequest.requesterId);
           const responder = swapRequest.responderId ? await storage.getUser(swapRequest.responderId) : null;
           const requesterShift = await storage.getShift(swapRequest.requesterShiftId);
+          const responderShift = (swapRequest as any).responderShiftId ? await storage.getShift((swapRequest as any).responderShiftId) : null;
           
           // Get unread message count for this conversation
           const messages = await storage.getMessagesBySwapRequestId(swapRequest.id);
@@ -1085,6 +1086,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               startTime: requesterShift.startTime,
               endTime: requesterShift.endTime,
               shiftType: requesterShift.shiftType
+            } : null,
+            responderShift: responderShift ? {
+              id: responderShift.id,
+              date: responderShift.date,
+              startTime: responderShift.startTime,
+              endTime: responderShift.endTime,
+              shiftType: responderShift.shiftType
             } : null
           };
         })
