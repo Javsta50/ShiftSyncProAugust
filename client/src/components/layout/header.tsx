@@ -54,10 +54,10 @@ export default function Header() {
             </Link>
           </div>
           
-          <nav className="hidden md:flex space-x-8">
+          <nav className="hidden md:flex space-x-3 lg:space-x-6 xl:space-x-8">
             <Link 
               href="/dashboard"
-              className={`flex items-center text-sm font-medium ${
+              className={`flex items-center text-xs lg:text-sm font-medium whitespace-nowrap ${
                 location === '/dashboard' ? 'text-primary-50' : 'text-primary-100 hover:text-white'
               }`}
             >
@@ -67,7 +67,7 @@ export default function Header() {
             
             <Link 
               href="/calendar"
-              className={`flex items-center text-sm font-medium ${
+              className={`flex items-center text-xs lg:text-sm font-medium whitespace-nowrap ${
                 location.startsWith('/calendar') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
               }`}
             >
@@ -77,7 +77,7 @@ export default function Header() {
             
             <Link 
               href="/swap-requests"
-              className={`flex items-center text-sm font-medium ${
+              className={`flex items-center text-xs lg:text-sm font-medium whitespace-nowrap ${
                 location.startsWith('/swap-requests') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
               }`}
             >
@@ -87,7 +87,7 @@ export default function Header() {
             
             <Link 
               href="/messages"
-              className={`flex items-center text-sm font-medium relative ${
+              className={`flex items-center text-xs lg:text-sm font-medium relative whitespace-nowrap ${
                 location.startsWith('/messages') ? 'text-primary-50' : 'text-primary-100 hover:text-white'
               }`}
             >
@@ -101,12 +101,12 @@ export default function Header() {
             </Link>
           </nav>
           
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 lg:space-x-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="text-white flex items-center space-x-2 px-3">
-                  <Lightbulb className="h-5 w-5" />
-                  <span>Guide</span>
+                <Button variant="ghost" className="text-white flex items-center space-x-1 lg:space-x-2 px-2 lg:px-3 text-xs lg:text-sm">
+                  <Lightbulb className="h-4 w-4 lg:h-5 lg:w-5" />
+                  <span className="whitespace-nowrap">Guide</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-96">
@@ -165,17 +165,17 @@ export default function Header() {
             
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center space-x-2 px-3 py-2 h-auto">
+                <Button variant="ghost" className="flex items-center space-x-1 lg:space-x-2 px-2 lg:px-3 py-2 h-auto">
                   <div className="relative">
-                    <Avatar className="h-8 w-8 bg-primary-700">
+                    <Avatar className="h-7 w-7 lg:h-8 lg:w-8 bg-primary-700">
                       <AvatarImage src="" alt={user?.firstName} />
-                      <AvatarFallback className="bg-primary-800 text-white">{getInitials()}</AvatarFallback>
+                      <AvatarFallback className="bg-primary-800 text-white text-xs lg:text-sm">{getInitials()}</AvatarFallback>
                     </Avatar>
                     {user && (
-                      <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
+                      <span className={`absolute bottom-0 right-0 h-2 w-2 lg:h-2.5 lg:w-2.5 rounded-full border-2 border-primary-600 ${getStatusColor()}`}></span>
                     )}
                   </div>
-                  <span className="text-white font-medium text-sm">Profile</span>
+                  <span className="text-white font-medium text-xs lg:text-sm whitespace-nowrap">Profile</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
