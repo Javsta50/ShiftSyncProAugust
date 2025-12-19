@@ -100,17 +100,11 @@ export function SwapConfirmationDialog({
     try {
       const myShiftId = parseInt(selectedMyShift);
       
-      // Get the first selected coverage shift ID (the shift the responder needs covered)
-      const responderCoverageShiftId = selectedCoverageShifts.length > 0 
-        ? parseInt(selectedCoverageShifts[0]) 
-        : null;
-      
       // First create a swap request using the user's selected shift
       const swapRequestResponse = await apiRequest("POST", "/api/swap-requests", {
         requesterShiftId: myShiftId,
         responderId: selectedUser.id,
-        responderAvailabilityId: restDayAvailability?.id || null,
-        responderShiftId: responderCoverageShiftId
+        responderAvailabilityId: restDayAvailability?.id || null
       });
       
       if (!swapRequestResponse.ok) {

@@ -328,78 +328,22 @@ function MessagesContent() {
                     <Separator />
                     
                     <div>
-                      <h3 className="text-sm font-medium text-gray-500 mb-3">Shift Swap Agreement</h3>
-                      
-                      <div className="space-y-4">
-                        {/* Requester's shift - what they need covered */}
+                      <h3 className="text-sm font-medium text-gray-500">Shift Details</h3>
+                      <div className="mt-1 space-y-1">
                         {(selectedSwapRequest as any).requesterShift && (
-                          <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                            <p className="text-sm font-semibold text-orange-800 mb-2">
-                              {selectedSwapRequest.requesterId === user?.id 
-                                ? "You" 
-                                : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'} ${(selectedSwapRequest as any).requesterUser?.lastName || ''}`} - needs shift covered
+                          <>
+                            <p className="flex items-center text-sm">
+                              <Calendar className="h-4 w-4 mr-1 text-gray-400" />
+                              {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
                             </p>
-                            <div className="text-sm text-orange-700 space-y-1">
-                              <p className="flex items-center">
-                                <Calendar className="h-4 w-4 mr-2 text-orange-500" />
-                                {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
-                              </p>
-                              <p className="flex items-center">
-                                <Clock className="h-4 w-4 mr-2 text-orange-500" />
-                                {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
-                                <span className="ml-2 px-2 py-0.5 bg-orange-200 text-orange-800 rounded text-xs font-medium capitalize">
-                                  {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ') || 'Shift'}
-                                </span>
-                              </p>
-                            </div>
-                            <p className="text-xs text-orange-600 mt-2 italic">
-                              {selectedSwapRequest.responderId === user?.id 
-                                ? "You" 
-                                : (selectedSwapRequest as any).responderUser 
-                                  ? `${(selectedSwapRequest as any).responderUser.firstName}`
-                                  : 'Responder'} will work this shift
+                            <p className="flex items-center text-sm">
+                              <Clock className="h-4 w-4 mr-1 text-gray-400" />
+                              {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
                             </p>
-                          </div>
-                        )}
-                        
-                        {/* Responder's shift - what they need covered (if available) */}
-                        {(selectedSwapRequest as any).responderShift && (
-                          <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                            <p className="text-sm font-semibold text-blue-800 mb-2">
-                              {selectedSwapRequest.responderId === user?.id 
-                                ? "You" 
-                                : (selectedSwapRequest as any).responderUser 
-                                  ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
-                                  : 'Responder'} - needs shift covered
+                            <p className="text-sm text-gray-600 capitalize">
+                              {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ')}
                             </p>
-                            <div className="text-sm text-blue-700 space-y-1">
-                              <p className="flex items-center">
-                                <Calendar className="h-4 w-4 mr-2 text-blue-500" />
-                                {format(new Date((selectedSwapRequest as any).responderShift.date), 'EEEE, MMM d, yyyy')}
-                              </p>
-                              <p className="flex items-center">
-                                <Clock className="h-4 w-4 mr-2 text-blue-500" />
-                                {(selectedSwapRequest as any).responderShift.startTime} - {(selectedSwapRequest as any).responderShift.endTime}
-                                <span className="ml-2 px-2 py-0.5 bg-blue-200 text-blue-800 rounded text-xs font-medium capitalize">
-                                  {(selectedSwapRequest as any).responderShift.shiftType?.replace('_', ' ') || 'Shift'}
-                                </span>
-                              </p>
-                            </div>
-                            <p className="text-xs text-blue-600 mt-2 italic">
-                              {selectedSwapRequest.requesterId === user?.id 
-                                ? "You" 
-                                : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'}`} will work this shift
-                            </p>
-                          </div>
-                        )}
-                        
-                        {/* Show message if responder shift is not set */}
-                        {!(selectedSwapRequest as any).responderShift && (selectedSwapRequest as any).requesterShift && (
-                          <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                            <p className="text-sm text-gray-600 italic">
-                              The shift to be covered in return has not been specified. Please discuss details in the chat.
-                            </p>
-                          </div>
+                          </>
                         )}
                       </div>
                     </div>
