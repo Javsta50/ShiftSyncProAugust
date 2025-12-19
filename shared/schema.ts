@@ -69,6 +69,7 @@ export const swapRequests = pgTable("swap_requests", {
   requesterId: integer("requester_id").notNull().references(() => users.id),
   responderId: integer("responder_id").references(() => users.id),
   requesterShiftId: integer("requester_shift_id").notNull().references(() => shifts.id),
+  responderShiftId: integer("responder_shift_id").references(() => shifts.id),
   responderAvailabilityId: integer("responder_availability_id").references(() => availability.id),
   status: swapStatusEnum("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
