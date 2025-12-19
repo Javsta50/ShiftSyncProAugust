@@ -254,32 +254,32 @@ function DashboardContent() {
                     if (!otherPerson) return null;
                     
                     return (
-                      <Link key={request.id} href={`/messages/${request.id}`}>
-                        <a 
-                          className={`flex items-center p-3 rounded-md border cursor-pointer transition-colors ${
-                            hasUnread 
-                              ? 'bg-green-50 border-green-300 hover:bg-green-100' 
-                              : 'hover:bg-gray-50'
-                          }`}
-                          data-testid={`inbox-request-${request.id}`}
-                        >
-                          {hasUnread && (
-                            <div className="w-3 h-3 bg-red-500 rounded-full mr-2 flex-shrink-0 animate-pulse"></div>
-                          )}
-                          <div className="flex-grow min-w-0">
-                            <p className="font-medium text-sm truncate">
-                              {otherPerson.firstName} {otherPerson.lastName}
-                            </p>
-                            <p className="text-xs text-gray-500 truncate">
-                              {otherPerson.hub || otherPerson.paramedicBase || 'Unknown hub'}
-                            </p>
-                          </div>
-                          {hasUnread && (
-                            <span className="ml-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold flex-shrink-0">
-                              {unreadCount > 9 ? '9+' : unreadCount}
-                            </span>
-                          )}
-                        </a>
+                      <Link 
+                        key={request.id} 
+                        href={`/messages/${request.id}`}
+                        className={`flex items-center p-3 rounded-md border cursor-pointer transition-colors ${
+                          hasUnread 
+                            ? 'bg-green-50 border-green-300 hover:bg-green-100' 
+                            : 'hover:bg-gray-50'
+                        }`}
+                        data-testid={`inbox-request-${request.id}`}
+                      >
+                        {hasUnread && (
+                          <div className="w-3 h-3 bg-red-500 rounded-full mr-2 flex-shrink-0 animate-pulse"></div>
+                        )}
+                        <div className="flex-grow min-w-0">
+                          <p className="font-medium text-sm truncate">
+                            {otherPerson.firstName} {otherPerson.lastName}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">
+                            {otherPerson.hub || otherPerson.paramedicBase || 'Unknown hub'}
+                          </p>
+                        </div>
+                        {hasUnread && (
+                          <span className="ml-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold flex-shrink-0">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}
