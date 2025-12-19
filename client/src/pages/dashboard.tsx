@@ -265,7 +265,7 @@ function DashboardContent() {
                         data-testid={`inbox-request-${request.id}`}
                       >
                         {hasUnread && (
-                          <div className="w-3 h-3 bg-red-500 rounded-full mr-2 flex-shrink-0 animate-pulse"></div>
+                          <div className="w-3 h-3 bg-blue-500 rounded-full mr-2 flex-shrink-0 animate-pulse"></div>
                         )}
                         <div className="flex-grow min-w-0">
                           <p className="font-medium text-sm truncate">
@@ -276,7 +276,7 @@ function DashboardContent() {
                           </p>
                         </div>
                         {hasUnread && (
-                          <span className="ml-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold flex-shrink-0">
+                          <span className="ml-2 bg-blue-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold flex-shrink-0">
                             {unreadCount > 9 ? '9+' : unreadCount}
                           </span>
                         )}
