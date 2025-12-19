@@ -125,12 +125,18 @@ function SwapRequestsContent() {
     setShowMessageDialog(true);
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, request: any) => {
+    const isRequester = request.requesterId === user?.id;
+    const hasUserAgreed = isRequester ? request.requesterAgreed : request.responderAgreed;
+    
     switch (status) {
       case "pending":
         return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
       case "accepted":
-        return <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">Accepted</Badge>;
+        if (!hasUserAgreed) {
+          return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Awaiting Your Agreement</Badge>;
+        }
+        return <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">Agreed</Badge>;
       case "completed":
         return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Completed</Badge>;
       case "declined":
@@ -216,28 +222,44 @@ function SwapRequestsContent() {
 
             {swapRequests.length > 0 && (
               <div className="space-y-3">
-                {swapRequests.slice(0, 3).map(request => {
+                {swapRequests.slice(0, 5).map(request => {
                   const requesterShift = (request as any).requesterShift;
+                  const isRequester = request.requesterId === user?.id;
+                  const otherPerson = isRequester 
+                    ? (request as any).responderUser 
+                    : (request as any).requesterUser;
+                  const otherPersonName = otherPerson 
+                    ? `${otherPerson.firstName} ${otherPerson.lastName}` 
+                    : 'Unknown';
+                  
                   return (
                     <div key={request.id} className="flex justify-between items-center border border-gray-200 p-3 rounded-lg hover:bg-gray-50">
                       <div>
-                        <div className="flex items-center">
-                          <Calendar className="h-4 w-4 text-gray-500 mr-2" />
-                          <span className="font-medium text-sm">
-                            {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
-                          </span>
-                          <span className="text-gray-500 text-xs ml-2">
-                            {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown shift'}
+                        <div className="flex items-center flex-wrap gap-1">
+                          <Badge variant="outline" className={isRequester ? "bg-blue-50 text-blue-700 border-blue-200 text-xs" : "bg-purple-50 text-purple-700 border-purple-200 text-xs"}>
+                            {isRequester ? "Outgoing" : "Received"}
+                          </Badge>
+                          <span className="font-medium text-sm ml-1">
+                            {otherPersonName}
                           </span>
                         </div>
-                        <div className="mt-1 text-xs text-gray-500">
+                        <div className="flex items-center mt-1">
+                          <Calendar className="h-3 w-3 text-gray-500 mr-1" />
+                          <span className="text-xs text-gray-600">
+                            {requesterShift ? format(new Date(requesterShift.date), 'MMM d, yyyy') : 'Unknown date'}
+                          </span>
+                          <span className="text-gray-400 text-xs ml-2">
+                            {requesterShift?.shiftType === 'day' ? 'Day Shift' : requesterShift?.shiftType === 'night' ? 'Night Shift' : requesterShift?.shiftType || 'Unknown'}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs text-gray-400">
                           {requesterShift?.startTime && requesterShift?.endTime 
                             ? `${requesterShift.startTime} - ${requesterShift.endTime}`
                             : 'Time TBD'}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        {getStatusBadge(request.status)}
+                        {getStatusBadge(request.status, request)}
                         {request.requesterId === user?.id && !(request.requesterAgreed && request.responderAgreed) && (
                           <DeleteSwapRequestDialog 
                             swapRequest={request} 
