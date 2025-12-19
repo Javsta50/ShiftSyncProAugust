@@ -328,24 +328,57 @@ function MessagesContent() {
                     <Separator />
                     
                     <div>
-                      <h3 className="text-sm font-medium text-gray-500">Shift Details</h3>
-                      <div className="mt-1 space-y-1">
-                        {(selectedSwapRequest as any).requesterShift && (
-                          <>
-                            <p className="flex items-center text-sm">
-                              <Calendar className="h-4 w-4 mr-1 text-gray-400" />
-                              {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
+                      <h3 className="text-sm font-medium text-gray-500 mb-3">Shift Swap Agreement</h3>
+                      
+                      {(selectedSwapRequest as any).requesterShift && (
+                        <div className="space-y-4">
+                          {/* Requester - needs shift covered */}
+                          <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                            <p className="text-sm font-semibold text-orange-800 mb-2">
+                              {selectedSwapRequest.requesterId === user?.id 
+                                ? "You" 
+                                : `${(selectedSwapRequest as any).requesterUser?.firstName || 'Requester'} ${(selectedSwapRequest as any).requesterUser?.lastName || ''}`} - needs shift covered
                             </p>
-                            <p className="flex items-center text-sm">
-                              <Clock className="h-4 w-4 mr-1 text-gray-400" />
-                              {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
+                            <div className="text-sm text-orange-700 space-y-1">
+                              <p className="flex items-center">
+                                <Calendar className="h-4 w-4 mr-2 text-orange-500" />
+                                {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
+                              </p>
+                              <p className="flex items-center">
+                                <Clock className="h-4 w-4 mr-2 text-orange-500" />
+                                {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
+                                <span className="ml-2 px-2 py-0.5 bg-orange-200 text-orange-800 rounded text-xs font-medium capitalize">
+                                  {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ') || 'Shift'}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                          
+                          {/* Responder - will work */}
+                          <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                            <p className="text-sm font-semibold text-green-800 mb-2">
+                              {selectedSwapRequest.responderId === user?.id 
+                                ? "You" 
+                                : (selectedSwapRequest as any).responderUser 
+                                  ? `${(selectedSwapRequest as any).responderUser.firstName} ${(selectedSwapRequest as any).responderUser.lastName}`
+                                  : 'Responder'} - will work
                             </p>
-                            <p className="text-sm text-gray-600 capitalize">
-                              {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ')}
-                            </p>
-                          </>
-                        )}
-                      </div>
+                            <div className="text-sm text-green-700 space-y-1">
+                              <p className="flex items-center">
+                                <Calendar className="h-4 w-4 mr-2 text-green-500" />
+                                {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
+                              </p>
+                              <p className="flex items-center">
+                                <Clock className="h-4 w-4 mr-2 text-green-500" />
+                                {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
+                                <span className="ml-2 px-2 py-0.5 bg-green-200 text-green-800 rounded text-xs font-medium capitalize">
+                                  {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ') || 'Shift'}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     
                     <Separator />
