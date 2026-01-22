@@ -1109,6 +1109,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You can only request swaps for your own shifts" });
       }
       
+      // LOCKING LOGIC: Single active offer per shift
+      // Per business rules: "A shift/date being offered may only have one active pending request at a time"
+      // This prevents spam and ensures predictable lifecycle during the pilot phase (30-50 users)
+      // Once a request is declined/cancelled, the shift becomes available again
+      const hasActiveRequest = await storage.hasActivePendingRequestForShift(swapRequestData.requesterShiftId);
+      if (hasActiveRequest) {
+        return res.status(409).json({ 
+          message: "This shift is currently being negotiated or is no longer available." 
+        });
+      }
+      
       const swapRequest = await storage.createSwapRequest(swapRequestData);
       res.status(201).json(swapRequest);
     } catch (error) {
