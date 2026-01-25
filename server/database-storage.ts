@@ -531,17 +531,13 @@ export class DatabaseStorage implements IStorage {
 
     const updatedSwap = result[0];
 
-    // If both users have agreed, mark the swap as completed and close conflicting requests
+    // If both users have agreed, mark the swap as completed
     if (updatedSwap && updatedSwap.requesterAgreed && updatedSwap.responderAgreed) {
       const finalResult = await db
         .update(swapRequests)
         .set({ status: 'completed', updatedAt: now })
         .where(eq(swapRequests.id, swapRequestId))
         .returning();
-      
-      // Close all other pending/accepted requests for the same shift
-      await this.closeConflictingSwapRequests(updatedSwap.requesterShiftId, swapRequestId);
-      
       return finalResult[0];
     }
 
@@ -699,50 +695,6 @@ export class DatabaseStorage implements IStorage {
     }
     
     return results;
-  }
-
-  // Swap request locking methods
-  async hasActiveSwapRequest(requesterId: number, responderId: number, shiftId: number): Promise<boolean> {
-    const result = await db
-      .select()
-      .from(swapRequests)
-      .where(
-        and(
-          eq(swapRequests.requesterId, requesterId),
-          eq(swapRequests.responderId, responderId),
-          eq(swapRequests.requesterShiftId, shiftId),
-          inArray(swapRequests.status, ['pending', 'accepted'])
-        )
-      );
-    return result.length > 0;
-  }
-
-  async hasActivePendingRequestForShift(shiftId: number): Promise<boolean> {
-    const result = await db
-      .select()
-      .from(swapRequests)
-      .where(
-        and(
-          eq(swapRequests.requesterShiftId, shiftId),
-          inArray(swapRequests.status, ['pending', 'accepted'])
-        )
-      );
-    return result.length > 0;
-  }
-
-  async closeConflictingSwapRequests(shiftId: number, excludeSwapRequestId: number): Promise<number> {
-    const result = await db
-      .update(swapRequests)
-      .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(
-        and(
-          eq(swapRequests.requesterShiftId, shiftId),
-          ne(swapRequests.id, excludeSwapRequestId),
-          inArray(swapRequests.status, ['pending', 'accepted'])
-        )
-      )
-      .returning();
-    return result.length;
   }
 
   // Favorite clinicians methods

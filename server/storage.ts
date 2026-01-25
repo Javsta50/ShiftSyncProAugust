@@ -47,11 +47,6 @@ export interface IStorage {
   markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   
-  // Swap request locking methods
-  hasActiveSwapRequest(requesterId: number, responderId: number, shiftId: number): Promise<boolean>;
-  hasActivePendingRequestForShift(shiftId: number): Promise<boolean>;
-  closeConflictingSwapRequests(shiftId: number, excludeSwapRequestId: number): Promise<number>;
-  
   // Message methods
   getMessage(id: number): Promise<Message | undefined>;
   getMessagesBySwapRequestId(swapRequestId: number): Promise<Message[]>;
@@ -379,14 +374,10 @@ export class MemStorage implements IStorage {
     const updatedSwapRequest = { ...swapRequest, ...updateData };
     this.swapRequests.set(swapRequestId, updatedSwapRequest);
 
-    // If both users have agreed, mark the swap as completed and close conflicting requests
+    // If both users have agreed, mark the swap as completed
     if (updatedSwapRequest.requesterAgreed && updatedSwapRequest.responderAgreed) {
       const finalSwapRequest = { ...updatedSwapRequest, status: 'completed' as const, updatedAt: now };
       this.swapRequests.set(swapRequestId, finalSwapRequest);
-      
-      // Close all other pending/accepted requests for the same shift
-      await this.closeConflictingSwapRequests(finalSwapRequest.requesterShiftId, swapRequestId);
-      
       return finalSwapRequest;
     }
 
@@ -422,81 +413,6 @@ export class MemStorage implements IStorage {
     swapRequest.updatedAt = now;
     this.swapRequests.set(swapRequestId, swapRequest);
     return swapRequest;
-  }
-
-  // Swap request locking methods
-  async hasActiveSwapRequest(requesterId: number, responderId: number, shiftId: number): Promise<boolean> {
-    return Array.from(this.swapRequests.values()).some(
-      request =>
-        request.requesterId === requesterId &&
-        request.responderId === responderId &&
-        request.requesterShiftId === shiftId &&
-        (request.status === 'pending' || request.status === 'accepted')
-    );
-  }
-
-  async hasActivePendingRequestForShift(shiftId: number): Promise<boolean> {
-    return Array.from(this.swapRequests.values()).some(
-      request =>
-        request.requesterShiftId === shiftId &&
-        (request.status === 'pending' || request.status === 'accepted')
-    );
-  }
-
-  async closeConflictingSwapRequests(shiftId: number, excludeSwapRequestId: number): Promise<number> {
-    let closedCount = 0;
-    const now = new Date();
-    
-    for (const [id, request] of this.swapRequests.entries()) {
-      if (
-        request.requesterShiftId === shiftId &&
-        request.id !== excludeSwapRequestId &&
-        (request.status === 'pending' || request.status === 'accepted')
-      ) {
-        request.status = 'cancelled';
-        request.updatedAt = now;
-        this.swapRequests.set(id, request);
-        closedCount++;
-      }
-    }
-    
-    return closedCount;
-  }
-
-  // Favorite clinicians methods
-  private favorites: Map<number, FavoriteClinician> = new Map();
-  private favoriteIdCounter: number = 1;
-
-  async getFavoritesByUserId(userId: number): Promise<FavoriteClinician[]> {
-    return Array.from(this.favorites.values()).filter(f => f.userId === userId);
-  }
-
-  async addFavorite(userId: number, favoriteClinicianId: number): Promise<FavoriteClinician> {
-    const id = this.favoriteIdCounter++;
-    const favorite: FavoriteClinician = {
-      id,
-      userId,
-      favoriteClinician: favoriteClinicianId,
-      createdAt: new Date()
-    };
-    this.favorites.set(id, favorite);
-    return favorite;
-  }
-
-  async removeFavorite(userId: number, favoriteClinicianId: number): Promise<boolean> {
-    for (const [id, fav] of this.favorites.entries()) {
-      if (fav.userId === userId && fav.favoriteClinician === favoriteClinicianId) {
-        this.favorites.delete(id);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  async isFavorite(userId: number, favoriteClinicianId: number): Promise<boolean> {
-    return Array.from(this.favorites.values()).some(
-      f => f.userId === userId && f.favoriteClinician === favoriteClinicianId
-    );
   }
 
   // Message methods
