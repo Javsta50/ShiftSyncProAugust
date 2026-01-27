@@ -128,18 +128,19 @@ export function SwapConfirmationDialog({
 
       // Create the pre-filled message with the exact specification
       const myShiftType = myShift?.shiftType === "day" ? "Day" : myShift?.shiftType === "night" ? "Night" : myShift?.shiftType || "";
+      const myShiftTime = myShift?.startTime && myShift?.endTime ? `${myShift.startTime} - ${myShift.endTime}` : "";
       const offeredShiftInfo = selectedCoverageShifts.length > 0 
         ? selectedCoverageShifts.map(shiftId => {
             const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
             if (!shift) return null;
-            const shiftType = shift.shiftType === "day" ? "Day" : shift.shiftType === "night" ? "Night" : shift.shiftType || "";
-            return `${format(new Date(shift.date), 'dd/MM/yyyy')} (${shiftType})`;
+            const shiftTime = shift.startTime && shift.endTime ? `${shift.startTime} - ${shift.endTime}` : "";
+            return `${format(new Date(shift.date), 'dd/MM/yyyy')} (${shiftTime})`;
           }).filter(Boolean).join(', ')
-        : `${restDayDate} (Rest Day)`;
+        : `${restDayDate}`;
 
       const prefilledMessage = `Hi ${selectedUser.firstName},
 
-I'm looking to swap ${format(new Date(myShift?.date || ''), 'dd/MM/yyyy')} (${myShiftType}) and noticed you're available.
+I'm looking to swap ${format(new Date(myShift?.date || ''), 'dd/MM/yyyy')} (${myShiftTime}) (${myShiftType}) and I noticed you're available.
 I can cover ${offeredShiftInfo} for you in return.
 
 Let me know if you're happy to swap 👍`;
