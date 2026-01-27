@@ -127,17 +127,22 @@ export function SwapConfirmationDialog({
         : '';
 
       // Create the pre-filled message with the exact specification
+      const myShiftType = myShift?.shiftType === "day" ? "Day" : myShift?.shiftType === "night" ? "Night" : myShift?.shiftType || "";
+      const offeredShiftInfo = selectedCoverageShifts.length > 0 
+        ? selectedCoverageShifts.map(shiftId => {
+            const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
+            if (!shift) return null;
+            const shiftType = shift.shiftType === "day" ? "Day" : shift.shiftType === "night" ? "Night" : shift.shiftType || "";
+            return `${format(new Date(shift.date), 'dd/MM/yyyy')} (${shiftType})`;
+          }).filter(Boolean).join(', ')
+        : `${restDayDate} (Rest Day)`;
+
       const prefilledMessage = `Hi ${selectedUser.firstName},
 
-I noticed you've listed availability on your rest days in the swap market, and I'd like to offer you a shift swap. I'm looking for coverage for my shift on ${format(new Date(myShift?.date || ''), 'dd/MM/yyyy')}${myShift?.startTime && myShift?.endTime ? ` (${myShift.startTime} - ${myShift.endTime})` : ''}, and saw that you have an Available off day on that date.
+I'm looking to swap ${format(new Date(myShift?.date || ''), 'dd/MM/yyyy')} (${myShiftType}) and noticed you're available.
+I can cover ${offeredShiftInfo} for you in return.
 
-${selectedCoverageShifts.length > 0 ? `I also noticed you're actively looking for coverage for a shift/s too ${coverageShiftsText}, which I'm happy to assist with in return, let me know which of the shifts you want me to help you with in return.` : ''}
-
-Please let me know if you're open to arranging this swap. I'm happy to coordinate further to confirm the details.
-
-Kind regards,
-
-${user.firstName || user.username}.`;
+Let me know if you're happy to swap 👍`;
       
       // Send the pre-filled message
       const messageResponse = await apiRequest("POST", "/api/messages", {
