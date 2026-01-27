@@ -133,8 +133,8 @@ export function SwapConfirmationDialog({
         ? selectedCoverageShifts.map(shiftId => {
             const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
             if (!shift) return null;
-            const shiftTime = shift.startTime && shift.endTime ? `${shift.startTime} - ${shift.endTime}` : "";
-            return `${format(new Date(shift.date), 'dd/MM/yyyy')} (${shiftTime})`;
+            const shiftTime = shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : "";
+            return `${format(new Date(shift.date), 'dd/MM/yyyy')}${shiftTime}`;
           }).filter(Boolean).join(', ')
         : `${restDayDate}`;
 
