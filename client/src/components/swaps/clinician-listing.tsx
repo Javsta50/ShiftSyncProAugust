@@ -68,6 +68,8 @@ export default function ClinicianListing({
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [showMyAvailability, setShowMyAvailability] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
+  const [collapsedSeekingCoverage, setCollapsedSeekingCoverage] = useState<Set<number>>(new Set());
+  const [collapsedOffDays, setCollapsedOffDays] = useState<Set<number>>(new Set());
   const { shifts: myShifts } = useCalendar();
   
   // Fetch agreed swaps to filter out shifts that are already part of completed deals
@@ -796,39 +798,62 @@ export default function ClinicianListing({
                                 return !isAgreed;
                               });
                               
+                              const isSeekingCoverageCollapsed = collapsedSeekingCoverage.has(clinician.id);
                               return (
                                 <>
-                                  <div className="text-sm font-medium mb-1 flex items-center">
-                                    <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
-                                    <span className="ml-1 text-gray-500">({availableSeekingCoverageShifts.length})</span>
-                                  </div>
-                                  {availableSeekingCoverageShifts.length > 0 ? (
-                                    <div className="max-h-20 overflow-y-auto mb-1">
-                                      <div className="grid grid-cols-2 gap-1">
-                                        {availableSeekingCoverageShifts.map((shift: any) => (
-                                          <div 
-                                            key={shift.id}
-                                            className="border rounded px-2 py-1 text-xs border-orange-200 bg-orange-50"
-                                          >
-                                            <div className="font-medium text-orange-700">
-                                              {format(new Date(shift.date), 'EEE, MMM d')}
+                                  <button 
+                                    className="w-full text-sm font-medium mb-1 flex items-center justify-between hover:bg-orange-50 rounded p-1 -ml-1"
+                                    onClick={() => {
+                                      setCollapsedSeekingCoverage(prev => {
+                                        const newSet = new Set(prev);
+                                        if (newSet.has(clinician.id)) {
+                                          newSet.delete(clinician.id);
+                                        } else {
+                                          newSet.add(clinician.id);
+                                        }
+                                        return newSet;
+                                      });
+                                    }}
+                                  >
+                                    <div className="flex items-center">
+                                      <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                                      <span className="ml-1 text-gray-500">({availableSeekingCoverageShifts.length})</span>
+                                    </div>
+                                    {isSeekingCoverageCollapsed ? (
+                                      <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                      <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    )}
+                                  </button>
+                                  {!isSeekingCoverageCollapsed && (
+                                    availableSeekingCoverageShifts.length > 0 ? (
+                                      <div className="max-h-20 overflow-y-auto mb-1">
+                                        <div className="grid grid-cols-2 gap-1">
+                                          {availableSeekingCoverageShifts.map((shift: any) => (
+                                            <div 
+                                              key={shift.id}
+                                              className="border rounded px-2 py-1 text-xs border-orange-200 bg-orange-50"
+                                            >
+                                              <div className="font-medium text-orange-700">
+                                                {format(new Date(shift.date), 'EEE, MMM d')}
+                                              </div>
+                                              <div className="text-orange-600">
+                                                {shift.startTime && shift.endTime 
+                                                  ? `${shift.startTime} - ${shift.endTime}`
+                                                  : "Time TBD"
+                                                }
+                                              </div>
                                             </div>
-                                            <div className="text-orange-600">
-                                              {shift.startTime && shift.endTime 
-                                                ? `${shift.startTime} - ${shift.endTime}`
-                                                : "Time TBD"
-                                              }
-                                            </div>
-                                          </div>
-                                        ))}
+                                          ))}
+                                        </div>
                                       </div>
-                                    </div>
-                                  ) : (
-                                    <div className="p-2 bg-gray-50 border border-gray-200 rounded">
-                                      <p className="text-xs text-gray-600">
-                                        No shifts seeking coverage found.
-                                      </p>
-                                    </div>
+                                    ) : (
+                                      <div className="p-2 bg-gray-50 border border-gray-200 rounded">
+                                        <p className="text-xs text-gray-600">
+                                          No shifts seeking coverage found.
+                                        </p>
+                                      </div>
+                                    )
                                   )}
                                 </>
                               );
@@ -850,41 +875,64 @@ export default function ClinicianListing({
                                 return !isAgreed;
                               });
                               
+                              const isOffDaysCollapsed = collapsedOffDays.has(clinician.id);
                               return (
                                 <>
-                                  <div className="text-sm font-medium mb-1 flex items-center">
-                                    <Calendar className="h-3.5 w-3.5 mr-1 text-green-600" />
-                                    <span>{clinician.firstName}'s Off Days</span> 
-                                    <span className="ml-1 text-gray-500">({availableRestDays.length})</span>
-                                  </div>
-                                  {availableRestDays.length > 0 ? (
-                                    <div className="max-h-20 overflow-y-auto">
-                                      <div className="grid grid-cols-3 gap-1">
-                                        {availableRestDays.map(restDay => (
-                                          <Button 
-                                            key={restDay.id}
-                                            variant="outline" 
-                                            className="text-left justify-start px-2 py-1 h-auto text-xs"
-                                            size="sm"
-                                            onClick={() => handleRequestSwap(clinician, restDay)}
-                                          >
-                                            <div>
-                                              <div className="font-medium text-green-700">
-                                                {format(new Date(restDay.date), 'MMM d')}
+                                  <button 
+                                    className="w-full text-sm font-medium mb-1 flex items-center justify-between hover:bg-green-50 rounded p-1 -ml-1"
+                                    onClick={() => {
+                                      setCollapsedOffDays(prev => {
+                                        const newSet = new Set(prev);
+                                        if (newSet.has(clinician.id)) {
+                                          newSet.delete(clinician.id);
+                                        } else {
+                                          newSet.add(clinician.id);
+                                        }
+                                        return newSet;
+                                      });
+                                    }}
+                                  >
+                                    <div className="flex items-center">
+                                      <Calendar className="h-3.5 w-3.5 mr-1 text-green-600" />
+                                      <span>{clinician.firstName}'s Off Days</span> 
+                                      <span className="ml-1 text-gray-500">({availableRestDays.length})</span>
+                                    </div>
+                                    {isOffDaysCollapsed ? (
+                                      <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                      <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    )}
+                                  </button>
+                                  {!isOffDaysCollapsed && (
+                                    availableRestDays.length > 0 ? (
+                                      <div className="max-h-20 overflow-y-auto">
+                                        <div className="grid grid-cols-3 gap-1">
+                                          {availableRestDays.map(restDay => (
+                                            <Button 
+                                              key={restDay.id}
+                                              variant="outline" 
+                                              className="text-left justify-start px-2 py-1 h-auto text-xs"
+                                              size="sm"
+                                              onClick={() => handleRequestSwap(clinician, restDay)}
+                                            >
+                                              <div>
+                                                <div className="font-medium text-green-700">
+                                                  {format(new Date(restDay.date), 'MMM d')}
+                                                </div>
                                               </div>
-                                            </div>
-                                          </Button>
-                                        ))}
+                                            </Button>
+                                          ))}
+                                        </div>
                                       </div>
-                                    </div>
-                                  ) : (
-                                    <div className="p-2 bg-gray-50 border border-gray-200 rounded">
-                                      <p className="text-xs text-gray-600">
-                                        {seekingCoverageShifts && seekingCoverageShifts.length > 0 
-                                          ? "No off days available."
-                                          : "Off days shown when seeking coverage."}
-                                      </p>
-                                    </div>
+                                    ) : (
+                                      <div className="p-2 bg-gray-50 border border-gray-200 rounded">
+                                        <p className="text-xs text-gray-600">
+                                          {seekingCoverageShifts && seekingCoverageShifts.length > 0 
+                                            ? "No off days available."
+                                            : "Off days shown when seeking coverage."}
+                                        </p>
+                                      </div>
+                                    )
                                   )}
                                 </>
                               );
