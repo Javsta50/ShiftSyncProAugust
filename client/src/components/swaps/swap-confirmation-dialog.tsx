@@ -431,13 +431,21 @@ ${user.firstName || user.username}.`;
           )}
           
           {step === "selectCoverage" && (
-            <Button 
-              onClick={handleConnect} 
-              className="bg-green-600 hover:bg-green-700"
-              disabled={selectedCoverageShifts.length === 0}
-            >
-              Continue
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline"
+                onClick={() => setStep("selectShift")}
+              >
+                Back
+              </Button>
+              <Button 
+                onClick={handleConnect} 
+                className="bg-green-600 hover:bg-green-700"
+                disabled={selectedCoverageShifts.length === 0}
+              >
+                Continue
+              </Button>
+            </div>
           )}
           
           {step === "confirm" && (
