@@ -30,7 +30,7 @@ export default function BetaBanner() {
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs underline hover:opacity-80"
         >
-          <SiGoogle className="h-3 w-3" />
+          <SiGoogle className="h-3 w-3 text-green-300" />
           Give feedback here
         </a>
       </div>
