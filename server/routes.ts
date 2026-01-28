@@ -1101,16 +1101,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/swap-requests/agreed", requireAuth, async (req, res) => {
     try {
       // Query all agreed swaps directly from the database
-      // Join to requester's shift and responder's shift (rest day)
+      // Join to requester's shift (seeking_coverage) and find the responder's rest_day on the same date
       const result = await pool.query(`
         SELECT sr.*, 
                rs.date as requester_shift_date,
                rs.user_id as requester_shift_user_id,
-               resp_shift.date as responder_shift_date,
-               resp_shift.user_id as responder_shift_user_id
+               resp_rest_day.id as responder_rest_day_id,
+               resp_rest_day.date as responder_rest_day_date
         FROM swap_requests sr
         LEFT JOIN shifts rs ON sr.requester_shift_id = rs.id
-        LEFT JOIN shifts resp_shift ON sr.responder_shift_id = resp_shift.id
+        LEFT JOIN shifts resp_rest_day ON (
+          resp_rest_day.user_id = sr.responder_id 
+          AND DATE(resp_rest_day.date) = DATE(rs.date)
+          AND resp_rest_day.shift_type = 'rest_day'
+        )
         WHERE (sr.requester_agreed = true AND sr.responder_agreed = true)
            OR sr.status = 'completed'
       `);
@@ -1121,14 +1125,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         requesterId: row.requester_id,
         responderId: row.responder_id,
         requesterShiftId: row.requester_shift_id,
-        responderShiftId: row.responder_shift_id,
+        responderRestDayId: row.responder_rest_day_id,
         status: row.status,
         requesterAgreed: row.requester_agreed,
         responderAgreed: row.responder_agreed,
         requesterShiftDate: row.requester_shift_date,
         requesterShiftUserId: row.requester_shift_user_id,
-        responderShiftDate: row.responder_shift_date,
-        responderShiftUserId: row.responder_shift_user_id
+        responderRestDayDate: row.responder_rest_day_date
       }));
       
       res.status(200).json(agreedSwaps);

@@ -26,14 +26,13 @@ interface AgreedSwap {
   requesterId: number;
   responderId: number | null;
   requesterShiftId: number;
-  responderShiftId: number | null;
+  responderRestDayId: number | null;
   status: string;
   requesterAgreed: boolean;
   responderAgreed: boolean;
   requesterShiftDate: string | null;
   requesterShiftUserId: number | null;
-  responderShiftDate: string | null;
-  responderShiftUserId: number | null;
+  responderRestDayDate: string | null;
 }
 
 interface ClinicianListingProps {
@@ -94,13 +93,13 @@ export default function ClinicianListing({
     return ids;
   }, [agreedSwaps]);
 
-  // Create a Set of responder shift IDs that are involved in agreed swaps
+  // Create a Set of responder rest day IDs that are involved in agreed swaps
   // This is used to filter out rest days that have been used in swaps
-  const agreedResponderShiftIds = useMemo(() => {
+  const agreedResponderRestDayIds = useMemo(() => {
     const ids = new Set<number>();
     agreedSwaps.forEach(swap => {
-      if (swap.responderShiftId) {
-        ids.add(swap.responderShiftId);
+      if (swap.responderRestDayId) {
+        ids.add(swap.responderRestDayId);
       }
     });
     return ids;
@@ -797,7 +796,7 @@ export default function ClinicianListing({
                             {(() => {
                               // Filter out rest days that have been used in agreed swaps
                               const availableRestDays = restDays.filter(restDay => {
-                                return !agreedResponderShiftIds.has(restDay.id);
+                                return !agreedResponderRestDayIds.has(restDay.id);
                               });
                               
                               return (

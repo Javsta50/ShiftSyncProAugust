@@ -14,14 +14,13 @@ interface AgreedSwap {
   requesterId: number;
   responderId: number | null;
   requesterShiftId: number;
-  responderShiftId: number | null;
+  responderRestDayId: number | null;
   status: string;
   requesterAgreed: boolean;
   responderAgreed: boolean;
   requesterShiftDate: string | null;
   requesterShiftUserId: number | null;
-  responderShiftDate: string | null;
-  responderShiftUserId: number | null;
+  responderRestDayDate: string | null;
 }
 
 import { 
