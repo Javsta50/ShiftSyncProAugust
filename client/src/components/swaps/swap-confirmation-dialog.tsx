@@ -277,7 +277,7 @@ ${user.firstName || user.username}.`;
                   </SelectTrigger>
                   <SelectContent>
                     {swappableShifts.length === 0 ? (
-                      <SelectItem value="none" disabled>No swappable shifts available</SelectItem>
+                      <SelectItem value="none" disabled>Ensure you have a 'Seeking coverage shift'</SelectItem>
                     ) : (
                       swappableShifts.map((shift) => (
                         <SelectItem key={shift.id} value={shift.id.toString()}>
