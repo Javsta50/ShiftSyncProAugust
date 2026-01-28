@@ -40,7 +40,9 @@ export default function BetaBanner() {
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs underline hover:opacity-80"
         >
-          <GoogleLogo className="h-3 w-3" />
+          <span className="bg-white rounded-full p-0.5 flex items-center justify-center">
+            <GoogleLogo className="h-3 w-3" />
+          </span>
           Give feedback here
         </a>
       </div>
