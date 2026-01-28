@@ -26,14 +26,14 @@ interface AgreedSwap {
   requesterId: number;
   responderId: number | null;
   requesterShiftId: number;
-  responderAvailabilityId: number | null;
+  responderShiftId: number | null;
   status: string;
   requesterAgreed: boolean;
   responderAgreed: boolean;
   requesterShiftDate: string | null;
   requesterShiftUserId: number | null;
-  responderAvailabilityDate: string | null;
-  responderAvailabilityUserId: number | null;
+  responderShiftDate: string | null;
+  responderShiftUserId: number | null;
 }
 
 interface ClinicianListingProps {
@@ -94,18 +94,16 @@ export default function ClinicianListing({
     return ids;
   }, [agreedSwaps]);
 
-  // Create a Set of dates (as date strings) that are involved in agreed swaps
-  // This uses the responder's availability date (the off day they offered in the swap)
-  const agreedSwapDates = useMemo(() => {
-    const dates = new Set<string>();
+  // Create a Set of responder shift IDs that are involved in agreed swaps
+  // This is used to filter out rest days that have been used in swaps
+  const agreedResponderShiftIds = useMemo(() => {
+    const ids = new Set<number>();
     agreedSwaps.forEach(swap => {
-      // Use responder availability date - this is the off day that was used in the swap
-      if (swap.responderAvailabilityDate) {
-        const dateStr = new Date(swap.responderAvailabilityDate).toISOString().split('T')[0];
-        dates.add(dateStr);
+      if (swap.responderShiftId) {
+        ids.add(swap.responderShiftId);
       }
     });
-    return dates;
+    return ids;
   }, [agreedSwaps]);
 
   // Function to toggle card expansion (collapsed by default, click to expand)
@@ -799,8 +797,7 @@ export default function ClinicianListing({
                             {(() => {
                               // Filter out rest days that have been used in agreed swaps
                               const availableRestDays = restDays.filter(restDay => {
-                                const restDayDateStr = new Date(restDay.date).toISOString().split('T')[0];
-                                return !agreedSwapDates.has(restDayDateStr);
+                                return !agreedResponderShiftIds.has(restDay.id);
                               });
                               
                               return (
