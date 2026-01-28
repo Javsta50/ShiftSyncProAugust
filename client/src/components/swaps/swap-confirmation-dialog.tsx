@@ -434,6 +434,7 @@ ${user.firstName || user.username}.`;
             <Button 
               onClick={handleConnect} 
               className="bg-green-600 hover:bg-green-700"
+              disabled={selectedCoverageShifts.length === 0}
             >
               Continue
             </Button>
