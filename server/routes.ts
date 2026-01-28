@@ -1102,12 +1102,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Query all agreed swaps directly from the database
       // Join to requester's shift (seeking_coverage) and find the responder's rest_day on the same date
+      // Also get selected responder shift IDs for filtering
       const result = await pool.query(`
         SELECT sr.*, 
                rs.date as requester_shift_date,
                rs.user_id as requester_shift_user_id,
                resp_rest_day.id as responder_rest_day_id,
-               resp_rest_day.date as responder_rest_day_date
+               resp_rest_day.date as responder_rest_day_date,
+               sr.selected_responder_shift_ids
         FROM swap_requests sr
         LEFT JOIN shifts rs ON sr.requester_shift_id = rs.id
         LEFT JOIN shifts resp_rest_day ON (
@@ -1119,22 +1121,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
            OR sr.status = 'completed'
       `);
       
-      // Format the response with shift information
-      const agreedSwaps = result.rows.map(row => ({
-        id: row.id,
-        requesterId: row.requester_id,
-        responderId: row.responder_id,
-        requesterShiftId: row.requester_shift_id,
-        responderRestDayId: row.responder_rest_day_id,
-        status: row.status,
-        requesterAgreed: row.requester_agreed,
-        responderAgreed: row.responder_agreed,
-        requesterShiftDate: row.requester_shift_date,
-        requesterShiftUserId: row.requester_shift_user_id,
-        responderRestDayDate: row.responder_rest_day_date
+      // For each swap, get the dates of selected responder shifts
+      const agreedSwapsWithDates = await Promise.all(result.rows.map(async (row) => {
+        let selectedResponderShiftDates: string[] = [];
+        if (row.selected_responder_shift_ids && row.selected_responder_shift_ids.length > 0) {
+          const shiftResult = await pool.query(
+            `SELECT id, date FROM shifts WHERE id = ANY($1)`,
+            [row.selected_responder_shift_ids]
+          );
+          selectedResponderShiftDates = shiftResult.rows.map(s => s.date);
+        }
+        
+        return {
+          id: row.id,
+          requesterId: row.requester_id,
+          responderId: row.responder_id,
+          requesterShiftId: row.requester_shift_id,
+          responderRestDayId: row.responder_rest_day_id,
+          status: row.status,
+          requesterAgreed: row.requester_agreed,
+          responderAgreed: row.responder_agreed,
+          requesterShiftDate: row.requester_shift_date,
+          requesterShiftUserId: row.requester_shift_user_id,
+          responderRestDayDate: row.responder_rest_day_date,
+          selectedResponderShiftIds: row.selected_responder_shift_ids || [],
+          selectedResponderShiftDates: selectedResponderShiftDates
+        };
       }));
       
-      res.status(200).json(agreedSwaps);
+      res.status(200).json(agreedSwapsWithDates);
     } catch (error) {
       console.error("Error fetching agreed swaps:", error);
       res.status(500).json({ message: "Failed to get agreed swaps" });

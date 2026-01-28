@@ -33,6 +33,8 @@ interface AgreedSwap {
   requesterShiftDate: string | null;
   requesterShiftUserId: number | null;
   responderRestDayDate: string | null;
+  selectedResponderShiftIds: number[];
+  selectedResponderShiftDates: string[];
 }
 
 interface ClinicianListingProps {
@@ -104,7 +106,39 @@ export default function ClinicianListing({
       if (swap.responderRestDayDate && swap.responderId) {
         const dateKey = `${swap.responderId}-${swap.responderRestDayDate.split('T')[0]}`;
         dates.set(dateKey, true);
-        console.log("Adding agreed responder date key:", dateKey);
+        console.log("Adding agreed responder rest day key:", dateKey);
+      }
+    });
+    return dates;
+  }, [agreedSwaps]);
+
+  // Create a Map for responder's seeking coverage shifts that are part of agreed swaps
+  // These are the shifts the requester agreed to help cover
+  const agreedResponderSeekingCoverageDates = useMemo(() => {
+    const dates = new Map<string, boolean>();
+    agreedSwaps.forEach(swap => {
+      if (swap.selectedResponderShiftDates && swap.selectedResponderShiftDates.length > 0 && swap.responderId) {
+        swap.selectedResponderShiftDates.forEach(shiftDate => {
+          const dateKey = `${swap.responderId}-${new Date(shiftDate).toISOString().split('T')[0]}`;
+          dates.set(dateKey, true);
+          console.log("Adding agreed responder seeking coverage key:", dateKey);
+        });
+      }
+    });
+    return dates;
+  }, [agreedSwaps]);
+
+  // Create a Map for requester's rest days that match the responder's seeking coverage dates
+  // These are the rest days the requester is offering in the swap
+  const agreedRequesterRestDates = useMemo(() => {
+    const dates = new Map<string, boolean>();
+    agreedSwaps.forEach(swap => {
+      if (swap.selectedResponderShiftDates && swap.selectedResponderShiftDates.length > 0 && swap.requesterId) {
+        swap.selectedResponderShiftDates.forEach(shiftDate => {
+          const dateKey = `${swap.requesterId}-${new Date(shiftDate).toISOString().split('T')[0]}`;
+          dates.set(dateKey, true);
+          console.log("Adding agreed requester rest day key:", dateKey);
+        });
       }
     });
     return dates;
@@ -751,11 +785,14 @@ export default function ClinicianListing({
                           <div className="mt-2">
                             {(() => {
                               // Filter out seeking coverage shifts that are part of agreed swaps (by user + date)
+                              // Check both: as requester (their own seeking coverage) AND as responder (their coverage someone else agreed to help with)
                               const availableSeekingCoverageShifts = (seekingCoverageShifts || []).filter((shift: any) => {
                                 const shiftDate = new Date(shift.date).toISOString().split('T')[0];
                                 const dateKey = `${clinician.id}-${shiftDate}`;
-                                const isAgreed = agreedRequesterDates.has(dateKey);
-                                console.log(`Seeking coverage shift ${shift.id} for user ${clinician.id} on ${shiftDate}: key=${dateKey}, isAgreed=${isAgreed}`);
+                                const isAgreedAsRequester = agreedRequesterDates.has(dateKey);
+                                const isAgreedAsResponder = agreedResponderSeekingCoverageDates.has(dateKey);
+                                const isAgreed = isAgreedAsRequester || isAgreedAsResponder;
+                                console.log(`Seeking coverage shift ${shift.id} for user ${clinician.id} on ${shiftDate}: asRequester=${isAgreedAsRequester}, asResponder=${isAgreedAsResponder}`);
                                 return !isAgreed;
                               });
                               
@@ -802,11 +839,14 @@ export default function ClinicianListing({
                           <div className="mt-2">
                             {(() => {
                               // Filter out rest days that have been used in agreed swaps (by user + date)
+                              // Check both: as responder (their rest day for requester's shift) AND as requester (their rest day for responder's coverage)
                               const availableRestDays = restDays.filter(restDay => {
                                 const restDate = new Date(restDay.date).toISOString().split('T')[0];
                                 const dateKey = `${clinician.id}-${restDate}`;
-                                const isAgreed = agreedResponderDates.has(dateKey);
-                                console.log(`Rest day ${restDay.id} for user ${clinician.id} on ${restDate}: key=${dateKey}, isAgreed=${isAgreed}`);
+                                const isAgreedAsResponder = agreedResponderDates.has(dateKey);
+                                const isAgreedAsRequester = agreedRequesterRestDates.has(dateKey);
+                                const isAgreed = isAgreedAsResponder || isAgreedAsRequester;
+                                console.log(`Rest day ${restDay.id} for user ${clinician.id} on ${restDate}: asResponder=${isAgreedAsResponder}, asRequester=${isAgreedAsRequester}`);
                                 return !isAgreed;
                               });
                               
