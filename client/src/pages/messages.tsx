@@ -192,12 +192,27 @@ function MessagesContent() {
     }
   }, [match, params, swapRequests, setSelectedSwapRequest]);
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, request?: any) => {
+    // If request provided, check agreement status to determine display
+    if (request) {
+      const bothAgreed = request.requesterAgreed && request.responderAgreed;
+      
+      // Show Accepted only when both parties have agreed
+      if (bothAgreed) {
+        return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Accepted</Badge>;
+      }
+      
+      // Show Pending when one or both haven't agreed (and status isn't completed/declined/cancelled)
+      if (status === "pending" || status === "accepted") {
+        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
+      }
+    }
+    
     switch (status) {
       case "pending":
         return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
       case "accepted":
-        return <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">Accepted</Badge>;
+        return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Accepted</Badge>;
       case "completed":
         return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Completed</Badge>;
       case "declined":
@@ -248,7 +263,7 @@ function MessagesContent() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
-                  {getStatusBadge(selectedSwapRequest.status)}
+                  {getStatusBadge(selectedSwapRequest.status, selectedSwapRequest)}
                   {selectedSwapRequest.requesterId === user?.id && !(selectedSwapRequest.requesterAgreed && selectedSwapRequest.responderAgreed) && (
                     <DeleteSwapRequestDialog 
                       swapRequest={selectedSwapRequest} 
@@ -280,7 +295,7 @@ function MessagesContent() {
                   <CardContent className="space-y-4">
                     <div>
                       <h3 className="text-sm font-medium text-gray-500">Status</h3>
-                      <div className="mt-1">{getStatusBadge(selectedSwapRequest.status)}</div>
+                      <div className="mt-1">{getStatusBadge(selectedSwapRequest.status, selectedSwapRequest)}</div>
                     </div>
                     
                     <Separator />
@@ -608,7 +623,7 @@ function MessagesContent() {
                                     ? format(new Date((request as any).requesterShift.date), 'MMM d, yyyy')
                                     : 'Unknown date'} - {(request as any).requesterShift?.shiftType || 'Unknown shift'}
                                 </div>
-                                {getStatusBadge(request.status)}
+                                {getStatusBadge(request.status, request)}
                               </div>
                               <div className="text-sm text-gray-600 mb-1">
                                 Created {request.createdAt ? format(new Date(request.createdAt), 'MMM d, yyyy') : 'Unknown date'}

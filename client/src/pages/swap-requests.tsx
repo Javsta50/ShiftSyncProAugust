@@ -126,17 +126,19 @@ function SwapRequestsContent() {
   };
 
   const getStatusBadge = (status: string, request: any) => {
-    const isRequester = request.requesterId === user?.id;
-    const hasUserAgreed = isRequester ? request.requesterAgreed : request.responderAgreed;
+    const bothAgreed = request.requesterAgreed && request.responderAgreed;
+    
+    // Show Accepted only when both parties have agreed
+    if (bothAgreed) {
+      return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Accepted</Badge>;
+    }
+    
+    // Show Pending when one or both haven't agreed (and status isn't completed/declined/cancelled)
+    if (status === "pending" || status === "accepted") {
+      return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
+    }
     
     switch (status) {
-      case "pending":
-        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Pending</Badge>;
-      case "accepted":
-        if (!hasUserAgreed) {
-          return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Awaiting Your Agreement</Badge>;
-        }
-        return <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">Agreed</Badge>;
       case "completed":
         return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Completed</Badge>;
       case "declined":
