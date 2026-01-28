@@ -97,11 +97,14 @@ export default function ClinicianListing({
   // This is used to filter out rest days that have been used in swaps
   const agreedResponderRestDayIds = useMemo(() => {
     const ids = new Set<number>();
+    console.log("Processing agreed swaps for rest day filtering:", agreedSwaps);
     agreedSwaps.forEach(swap => {
+      console.log("Swap:", swap.id, "responderRestDayId:", swap.responderRestDayId);
       if (swap.responderRestDayId) {
         ids.add(swap.responderRestDayId);
       }
     });
+    console.log("Agreed responder rest day IDs to filter:", Array.from(ids));
     return ids;
   }, [agreedSwaps]);
 
@@ -795,8 +798,12 @@ export default function ClinicianListing({
                           <div className="mt-2">
                             {(() => {
                               // Filter out rest days that have been used in agreed swaps
+                              console.log(`Filtering rest days for ${clinician.firstName}:`, restDays.map(r => ({ id: r.id, date: r.date })));
+                              console.log("Agreed rest day IDs to filter:", Array.from(agreedResponderRestDayIds));
                               const availableRestDays = restDays.filter(restDay => {
-                                return !agreedResponderRestDayIds.has(restDay.id);
+                                const isAgreed = agreedResponderRestDayIds.has(restDay.id);
+                                console.log(`Rest day ${restDay.id} (${restDay.date}): isAgreed=${isAgreed}`);
+                                return !isAgreed;
                               });
                               
                               return (
