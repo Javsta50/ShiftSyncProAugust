@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { X, MessageSquare } from "lucide-react";
+import { X } from "lucide-react";
+import { SiGoogle } from "react-icons/si";
 import { useState } from "react";
 
 export default function BetaBanner() {
@@ -27,9 +28,9 @@ export default function BetaBanner() {
           href="https://forms.gle/SQxsQpLTWhtKWBiN7"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs hover:underline"
+          className="flex items-center gap-1.5 text-xs underline hover:opacity-80"
         >
-          <MessageSquare className="h-3 w-3" />
+          <SiGoogle className="h-3 w-3" />
           Give feedback here
         </a>
       </div>
