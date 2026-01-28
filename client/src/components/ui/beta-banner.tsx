@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 
 function GoogleLogo({ className }: { className?: string }) {
   return (
@@ -15,8 +16,9 @@ function GoogleLogo({ className }: { className?: string }) {
 
 export default function BetaBanner() {
   const [isVisible, setIsVisible] = useState(true);
+  const { user } = useAuth();
 
-  if (!isVisible) return null;
+  if (!isVisible || !user) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-4 duration-300">
