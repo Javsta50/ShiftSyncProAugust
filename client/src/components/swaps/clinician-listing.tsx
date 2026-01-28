@@ -747,51 +747,51 @@ export default function ClinicianListing({
                         <div className="px-3 pb-3 border-t border-gray-100">
                           {/* Seeking Coverage Shifts Section */}
                           <div className="mt-2">
-                            <div className="text-sm font-medium mb-1 flex items-center">
-                              <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
-                              <span className="ml-1 text-gray-500">({seekingCoverageShifts?.length || 0})</span>
-                            </div>
-                            {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
-                              <div className="max-h-20 overflow-y-auto mb-1">
-                                <div className="grid grid-cols-2 gap-1">
-                                  {seekingCoverageShifts.map((shift: any) => {
-                                    const isAgreed = agreedShiftIds.has(shift.id);
-                                    return (
-                                      <div 
-                                        key={shift.id}
-                                        className={`border rounded px-2 py-1 text-xs ${
-                                          isAgreed 
-                                            ? 'border-green-300 bg-green-50' 
-                                            : 'border-orange-200 bg-orange-50'
-                                        }`}
-                                      >
-                                        <div className={`font-medium ${isAgreed ? 'text-green-700' : 'text-orange-700'}`}>
-                                          {format(new Date(shift.date), 'EEE, MMM d')}
-                                        </div>
-                                        <div className={isAgreed ? 'text-green-600' : 'text-orange-600'}>
-                                          {shift.startTime && shift.endTime 
-                                            ? `${shift.startTime} - ${shift.endTime}`
-                                            : "Time TBD"
-                                          }
-                                        </div>
-                                        {isAgreed && (
-                                          <div className="flex items-center mt-1 text-green-600">
-                                            <CheckCircle className="h-3 w-3 mr-1" />
-                                            <span className="font-semibold">Swap Agreed</span>
+                            {(() => {
+                              // Filter out seeking coverage shifts that are part of agreed swaps
+                              const availableSeekingCoverageShifts = (seekingCoverageShifts || []).filter((shift: any) => {
+                                const isAgreed = agreedShiftIds.has(shift.id);
+                                console.log(`Seeking coverage shift ${shift.id} (${shift.date}): isAgreed=${isAgreed}`);
+                                return !isAgreed;
+                              });
+                              
+                              return (
+                                <>
+                                  <div className="text-sm font-medium mb-1 flex items-center">
+                                    <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                                    <span className="ml-1 text-gray-500">({availableSeekingCoverageShifts.length})</span>
+                                  </div>
+                                  {availableSeekingCoverageShifts.length > 0 ? (
+                                    <div className="max-h-20 overflow-y-auto mb-1">
+                                      <div className="grid grid-cols-2 gap-1">
+                                        {availableSeekingCoverageShifts.map((shift: any) => (
+                                          <div 
+                                            key={shift.id}
+                                            className="border rounded px-2 py-1 text-xs border-orange-200 bg-orange-50"
+                                          >
+                                            <div className="font-medium text-orange-700">
+                                              {format(new Date(shift.date), 'EEE, MMM d')}
+                                            </div>
+                                            <div className="text-orange-600">
+                                              {shift.startTime && shift.endTime 
+                                                ? `${shift.startTime} - ${shift.endTime}`
+                                                : "Time TBD"
+                                              }
+                                            </div>
                                           </div>
-                                        )}
+                                        ))}
                                       </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="p-2 bg-gray-50 border border-gray-200 rounded">
-                                <p className="text-xs text-gray-600">
-                                  No shifts seeking coverage found.
-                                </p>
-                              </div>
-                            )}
+                                    </div>
+                                  ) : (
+                                    <div className="p-2 bg-gray-50 border border-gray-200 rounded">
+                                      <p className="text-xs text-gray-600">
+                                        No shifts seeking coverage found.
+                                      </p>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
 
                           {/* Available Rest Days Section */}
