@@ -1096,6 +1096,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all agreed swaps (where both parties have agreed or status is completed)
+  // This endpoint is used to identify shifts that are no longer available for swapping
+  app.get("/api/swap-requests/agreed", requireAuth, async (req, res) => {
+    try {
+      // Query all agreed swaps directly from the database
+      // Join to both shifts (for requester's seeking_coverage shift) and availability (for responder's off day)
+      const result = await pool.query(`
+        SELECT sr.*, 
+               rs.date as requester_shift_date,
+               rs.user_id as requester_shift_user_id,
+               ua.date as responder_availability_date,
+               ua.user_id as responder_availability_user_id
+        FROM swap_requests sr
+        LEFT JOIN shifts rs ON sr.requester_shift_id = rs.id
+        LEFT JOIN user_availability ua ON sr.responder_availability_id = ua.id
+        WHERE (sr.requester_agreed = true AND sr.responder_agreed = true)
+           OR sr.status = 'completed'
+      `);
+      
+      // Format the response with shift and availability information
+      const agreedSwaps = result.rows.map(row => ({
+        id: row.id,
+        requesterId: row.requester_id,
+        responderId: row.responder_id,
+        requesterShiftId: row.requester_shift_id,
+        responderAvailabilityId: row.responder_availability_id,
+        status: row.status,
+        requesterAgreed: row.requester_agreed,
+        responderAgreed: row.responder_agreed,
+        requesterShiftDate: row.requester_shift_date,
+        requesterShiftUserId: row.requester_shift_user_id,
+        responderAvailabilityDate: row.responder_availability_date,
+        responderAvailabilityUserId: row.responder_availability_user_id
+      }));
+      
+      res.status(200).json(agreedSwaps);
+    } catch (error) {
+      console.error("Error fetching agreed swaps:", error);
+      res.status(500).json({ message: "Failed to get agreed swaps" });
+    }
+  });
+
   app.post("/api/swap-requests", requireAuth, async (req, res) => {
     try {
       const swapRequestData = insertSwapRequestSchema.parse({

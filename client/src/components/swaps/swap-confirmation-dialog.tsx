@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { User, Availability, Shift } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -6,6 +6,23 @@ import { format } from "date-fns";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCalendar } from "@/hooks/use-calendar";
+import { useQuery } from "@tanstack/react-query";
+
+// Interface for agreed swap data from API
+interface AgreedSwap {
+  id: number;
+  requesterId: number;
+  responderId: number | null;
+  requesterShiftId: number;
+  responderAvailabilityId: number | null;
+  status: string;
+  requesterAgreed: boolean;
+  responderAgreed: boolean;
+  requesterShiftDate: string | null;
+  requesterShiftUserId: number | null;
+  responderAvailabilityDate: string | null;
+  responderAvailabilityUserId: number | null;
+}
 
 import { 
   Dialog, 
@@ -48,6 +65,36 @@ export function SwapConfirmationDialog({
   const [selectedMyShift, setSelectedMyShift] = useState<string>("");
   const [selectedCoverageShifts, setSelectedCoverageShifts] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
+
+  // Fetch agreed swaps to filter out shifts that are already part of completed deals
+  const { data: agreedSwaps = [] } = useQuery<AgreedSwap[]>({
+    queryKey: ['/api/swap-requests/agreed'],
+    queryFn: async () => {
+      try {
+        const res = await apiRequest("GET", "/api/swap-requests/agreed");
+        return await res.json();
+      } catch (error) {
+        console.error("Error fetching agreed swaps:", error);
+        return [];
+      }
+    }
+  });
+
+  // Create a Set of shift IDs that are part of agreed swaps for quick lookup
+  const agreedShiftIds = useMemo(() => {
+    const ids = new Set<number>();
+    agreedSwaps.forEach(swap => {
+      if (swap.requesterShiftId) {
+        ids.add(swap.requesterShiftId);
+      }
+    });
+    return ids;
+  }, [agreedSwaps]);
+
+  // Filter out seeking coverage shifts that have already been agreed upon
+  const availableSeekingCoverageShifts = useMemo(() => {
+    return seekingCoverageShifts.filter(shift => !agreedShiftIds.has(shift.id));
+  }, [seekingCoverageShifts, agreedShiftIds]);
 
   // Get user's swappable shifts (future shifts)
   // Exclude seeking_coverage shifts to prevent duplicates
@@ -121,7 +168,7 @@ export function SwapConfirmationDialog({
       // Generate coverage shifts text for selected shifts
       const coverageShiftsText = selectedCoverageShifts.length > 0 
         ? selectedCoverageShifts.map(shiftId => {
-            const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
+            const shift = availableSeekingCoverageShifts.find(s => s.id.toString() === shiftId);
             return shift ? `${format(new Date(shift.date), 'dd/MM/yyyy')}${shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ''}` : '';
           }).filter(Boolean).join(', ')
         : '';
@@ -260,13 +307,13 @@ ${user.firstName || user.username}.`;
                   </span>
                 </Label>
                 
-                {seekingCoverageShifts.length === 0 ? (
+                {availableSeekingCoverageShifts.length === 0 ? (
                   <div className="text-center py-4 text-gray-500">
                     No coverage shifts available
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {seekingCoverageShifts.map((shift) => (
+                    {availableSeekingCoverageShifts.map((shift) => (
                       <div 
                         key={shift.id}
                         className="border rounded-lg p-3 hover:bg-gray-50 transition-colors"
@@ -334,7 +381,7 @@ ${user.firstName || user.username}.`;
                   </div>
                   <div className="space-y-2">
                     {selectedCoverageShifts.map(shiftId => {
-                      const shift = seekingCoverageShifts.find(s => s.id.toString() === shiftId);
+                      const shift = availableSeekingCoverageShifts.find(s => s.id.toString() === shiftId);
                       return shift ? (
                         <div key={shiftId} className="text-sm text-orange-700 bg-white rounded p-2">
                           <div className="font-medium">

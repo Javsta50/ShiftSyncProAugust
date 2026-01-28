@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { User, Availability, Shift } from "@shared/schema";
@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -19,6 +19,22 @@ import { DateRange } from "react-day-picker";
 import { Label } from "@/components/ui/label";
 import { useCalendar } from "@/hooks/use-calendar";
 import { useAuth } from "@/hooks/use-auth";
+
+// Interface for agreed swap data from API
+interface AgreedSwap {
+  id: number;
+  requesterId: number;
+  responderId: number | null;
+  requesterShiftId: number;
+  responderAvailabilityId: number | null;
+  status: string;
+  requesterAgreed: boolean;
+  responderAgreed: boolean;
+  requesterShiftDate: string | null;
+  requesterShiftUserId: number | null;
+  responderAvailabilityDate: string | null;
+  responderAvailabilityUserId: number | null;
+}
 
 interface ClinicianListingProps {
   hub: string;
@@ -53,6 +69,45 @@ export default function ClinicianListing({
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const { shifts: myShifts } = useCalendar();
   
+  // Fetch agreed swaps to filter out shifts that are already part of completed deals
+  const { data: agreedSwaps = [] } = useQuery<AgreedSwap[]>({
+    queryKey: ['/api/swap-requests/agreed'],
+    queryFn: async () => {
+      try {
+        const res = await apiRequest("GET", "/api/swap-requests/agreed");
+        return await res.json();
+      } catch (error) {
+        console.error("Error fetching agreed swaps:", error);
+        return [];
+      }
+    }
+  });
+
+  // Create a Set of shift IDs that are part of agreed swaps for quick lookup
+  const agreedShiftIds = useMemo(() => {
+    const ids = new Set<number>();
+    agreedSwaps.forEach(swap => {
+      if (swap.requesterShiftId) {
+        ids.add(swap.requesterShiftId);
+      }
+    });
+    return ids;
+  }, [agreedSwaps]);
+
+  // Create a Set of dates (as date strings) that are involved in agreed swaps
+  // This uses the responder's availability date (the off day they offered in the swap)
+  const agreedSwapDates = useMemo(() => {
+    const dates = new Set<string>();
+    agreedSwaps.forEach(swap => {
+      // Use responder availability date - this is the off day that was used in the swap
+      if (swap.responderAvailabilityDate) {
+        const dateStr = new Date(swap.responderAvailabilityDate).toISOString().split('T')[0];
+        dates.add(dateStr);
+      }
+    });
+    return dates;
+  }, [agreedSwaps]);
+
   // Function to toggle card expansion (collapsed by default, click to expand)
   const toggleCardExpansion = (clinicianId: number) => {
     const newExpandedCards = new Set(expandedCards);
@@ -699,22 +754,35 @@ export default function ClinicianListing({
                             {seekingCoverageShifts && seekingCoverageShifts.length > 0 ? (
                               <div className="max-h-20 overflow-y-auto mb-1">
                                 <div className="grid grid-cols-2 gap-1">
-                                  {seekingCoverageShifts.map((shift: any) => (
-                                    <div 
-                                      key={shift.id}
-                                      className="border border-orange-200 bg-orange-50 rounded px-2 py-1 text-xs"
-                                    >
-                                      <div className="font-medium text-orange-700">
-                                        {format(new Date(shift.date), 'EEE, MMM d')}
+                                  {seekingCoverageShifts.map((shift: any) => {
+                                    const isAgreed = agreedShiftIds.has(shift.id);
+                                    return (
+                                      <div 
+                                        key={shift.id}
+                                        className={`border rounded px-2 py-1 text-xs ${
+                                          isAgreed 
+                                            ? 'border-green-300 bg-green-50' 
+                                            : 'border-orange-200 bg-orange-50'
+                                        }`}
+                                      >
+                                        <div className={`font-medium ${isAgreed ? 'text-green-700' : 'text-orange-700'}`}>
+                                          {format(new Date(shift.date), 'EEE, MMM d')}
+                                        </div>
+                                        <div className={isAgreed ? 'text-green-600' : 'text-orange-600'}>
+                                          {shift.startTime && shift.endTime 
+                                            ? `${shift.startTime} - ${shift.endTime}`
+                                            : "Time TBD"
+                                          }
+                                        </div>
+                                        {isAgreed && (
+                                          <div className="flex items-center mt-1 text-green-600">
+                                            <CheckCircle className="h-3 w-3 mr-1" />
+                                            <span className="font-semibold">Swap Agreed</span>
+                                          </div>
+                                        )}
                                       </div>
-                                      <div className="text-orange-600">
-                                        {shift.startTime && shift.endTime 
-                                          ? `${shift.startTime} - ${shift.endTime}`
-                                          : "Time TBD"
-                                        }
-                                      </div>
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               </div>
                             ) : (
@@ -728,40 +796,52 @@ export default function ClinicianListing({
 
                           {/* Available Rest Days Section */}
                           <div className="mt-2">
-                            <div className="text-sm font-medium mb-1 flex items-center">
-                              <Calendar className="h-3.5 w-3.5 mr-1 text-green-600" />
-                              <span>{clinician.firstName}'s Off Days</span> 
-                              <span className="ml-1 text-gray-500">({restDays.length})</span>
-                            </div>
-                            {restDays.length > 0 ? (
-                              <div className="max-h-20 overflow-y-auto">
-                                <div className="grid grid-cols-3 gap-1">
-                                  {restDays.map(restDay => (
-                                    <Button 
-                                      key={restDay.id}
-                                      variant="outline" 
-                                      className="text-left justify-start px-2 py-1 h-auto text-xs"
-                                      size="sm"
-                                      onClick={() => handleRequestSwap(clinician, restDay)}
-                                    >
-                                      <div>
-                                        <div className="font-medium text-green-700">
-                                          {format(new Date(restDay.date), 'MMM d')}
-                                        </div>
+                            {(() => {
+                              // Filter out rest days that have been used in agreed swaps
+                              const availableRestDays = restDays.filter(restDay => {
+                                const restDayDateStr = new Date(restDay.date).toISOString().split('T')[0];
+                                return !agreedSwapDates.has(restDayDateStr);
+                              });
+                              
+                              return (
+                                <>
+                                  <div className="text-sm font-medium mb-1 flex items-center">
+                                    <Calendar className="h-3.5 w-3.5 mr-1 text-green-600" />
+                                    <span>{clinician.firstName}'s Off Days</span> 
+                                    <span className="ml-1 text-gray-500">({availableRestDays.length})</span>
+                                  </div>
+                                  {availableRestDays.length > 0 ? (
+                                    <div className="max-h-20 overflow-y-auto">
+                                      <div className="grid grid-cols-3 gap-1">
+                                        {availableRestDays.map(restDay => (
+                                          <Button 
+                                            key={restDay.id}
+                                            variant="outline" 
+                                            className="text-left justify-start px-2 py-1 h-auto text-xs"
+                                            size="sm"
+                                            onClick={() => handleRequestSwap(clinician, restDay)}
+                                          >
+                                            <div>
+                                              <div className="font-medium text-green-700">
+                                                {format(new Date(restDay.date), 'MMM d')}
+                                              </div>
+                                            </div>
+                                          </Button>
+                                        ))}
                                       </div>
-                                    </Button>
-                                  ))}
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="p-2 bg-gray-50 border border-gray-200 rounded">
-                                <p className="text-xs text-gray-600">
-                                  {seekingCoverageShifts && seekingCoverageShifts.length > 0 
-                                    ? "No off days available."
-                                    : "Off days shown when seeking coverage."}
-                                </p>
-                              </div>
-                            )}
+                                    </div>
+                                  ) : (
+                                    <div className="p-2 bg-gray-50 border border-gray-200 rounded">
+                                      <p className="text-xs text-gray-600">
+                                        {seekingCoverageShifts && seekingCoverageShifts.length > 0 
+                                          ? "No off days available."
+                                          : "Off days shown when seeking coverage."}
+                                      </p>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                       )}
