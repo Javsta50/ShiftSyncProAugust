@@ -23,7 +23,7 @@ import {
 import { format } from "date-fns";
 import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
-import { ChevronLeft, MessageSquare, Calendar, User, Clock } from "lucide-react";
+import { ChevronLeft, MessageSquare, Calendar, User, Clock, Info } from "lucide-react";
 import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
 
 export default function Messages() {
@@ -510,6 +510,13 @@ function MessagesContent() {
                             </div>
                           </div>
                         )}
+                        
+                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                          <div className="flex items-start text-xs text-blue-800">
+                            <Info className="w-4 h-4 mr-2 mt-0.5 flex-shrink-0 text-blue-500" />
+                            <span>As soon as both clinicians press the 'Agree' button, the Seeking Coverage and Available Off Days for both parties will be hidden from other clinicians on the Browse Hub.</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                     
