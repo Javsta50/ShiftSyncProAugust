@@ -835,7 +835,7 @@ export default function ClinicianListing({
                                               className="border rounded px-2 py-1 text-xs border-orange-200 bg-orange-50"
                                             >
                                               <div className="font-medium text-orange-700">
-                                                {format(new Date(shift.date), 'EEE, MMM d')}
+                                                {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
                                               </div>
                                               <div className="text-orange-600">
                                                 {shift.startTime && shift.endTime 
@@ -917,7 +917,7 @@ export default function ClinicianListing({
                                             >
                                               <div>
                                                 <div className="font-medium text-green-700">
-                                                  {format(new Date(restDay.date), 'MMM d')}
+                                                  {format(new Date(restDay.date), 'MMM d, yyyy')}
                                                 </div>
                                               </div>
                                             </Button>
