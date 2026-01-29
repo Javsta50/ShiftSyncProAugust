@@ -48,7 +48,7 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
     } else if (value === 'night') {
       setStartTime('19:00');
       setEndTime('07:00');
-    } else if (value === 'rest_day' || value === 'annual_leave') {
+    } else if (value === 'rest_day' || value === 'available_off_day' || value === 'annual_leave') {
       setStartTime('');
       setEndTime('');
     }
@@ -71,12 +71,14 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
     try {
       let successCount = 0;
       for (const date of dates) {
+        const isRestType = shiftType === 'rest_day' || shiftType === 'available_off_day' || shiftType === 'annual_leave';
+        const actualShiftType = shiftType === 'available_off_day' ? 'rest_day' : shiftType;
         const shiftData: any = {
           date: format(date, 'yyyy-MM-dd'),
-          shiftType,
-          startTime: (shiftType === 'rest_day' || shiftType === 'annual_leave') ? null : startTime,
-          endTime: (shiftType === 'rest_day' || shiftType === 'annual_leave') ? null : endTime,
-          restDayShiftInterest: shiftType === 'rest_day' ? false : undefined,
+          shiftType: actualShiftType,
+          startTime: isRestType ? null : startTime,
+          endTime: isRestType ? null : endTime,
+          restDayShiftInterest: shiftType === 'available_off_day' ? true : (shiftType === 'rest_day' ? false : undefined),
         };
         
         await addShift(shiftData);
@@ -87,7 +89,7 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
       
       toast({
         title: "Shifts added successfully",
-        description: `Added ${successCount} ${shiftType.replace('_', ' ')} entries to your calendar.`,
+        description: `Added ${successCount} ${shiftType.replace(/_/g, ' ')} entries to your calendar.`,
       });
 
       setDateRange(undefined);
@@ -154,14 +156,15 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
               <SelectContent>
                 <SelectItem value="day">Day Shift</SelectItem>
                 <SelectItem value="night">Night Shift</SelectItem>
-                <SelectItem value="rest_day">Rest Day / Off Day</SelectItem>
-                <SelectItem value="annual_leave">Annual Leave</SelectItem>
                 <SelectItem value="seeking_coverage">Seeking Coverage</SelectItem>
+                <SelectItem value="rest_day">Rest Day</SelectItem>
+                <SelectItem value="available_off_day">Available Off Day</SelectItem>
+                <SelectItem value="annual_leave">Annual Leave</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          {shiftType !== 'rest_day' && shiftType !== 'annual_leave' && (
+          {shiftType !== 'rest_day' && shiftType !== 'available_off_day' && shiftType !== 'annual_leave' && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="startTime">Start Time</Label>
@@ -200,8 +203,8 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
             <div className="p-3 bg-gray-50 rounded-lg border">
               <p className="text-sm font-medium text-gray-700">Summary</p>
               <p className="text-sm text-gray-600">
-                Add <span className="font-semibold">{shiftType.replace('_', ' ')}</span> to {selectedDaysCount} day{selectedDaysCount > 1 ? 's' : ''}
-                {shiftType !== 'rest_day' && shiftType !== 'annual_leave' && (
+                Add <span className="font-semibold">{shiftType.replace(/_/g, ' ')}</span> to {selectedDaysCount} day{selectedDaysCount > 1 ? 's' : ''}
+                {shiftType !== 'rest_day' && shiftType !== 'available_off_day' && shiftType !== 'annual_leave' && (
                   <span> ({startTime} - {endTime})</span>
                 )}
               </p>
