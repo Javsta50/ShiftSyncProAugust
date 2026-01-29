@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,9 +13,10 @@ import { Loader2 } from "lucide-react";
 interface BulkFillDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  initialMonth?: Date;
 }
 
-export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
+export function BulkFillDialog({ isOpen, onClose, initialMonth }: BulkFillDialogProps) {
   const { toast } = useToast();
   const { addShift, refreshCalendar } = useCalendar();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,6 +24,13 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
   const [shiftType, setShiftType] = useState<string>("day");
   const [startTime, setStartTime] = useState<string>("07:00");
   const [endTime, setEndTime] = useState<string>("19:00");
+  const [calendarMonth, setCalendarMonth] = useState<Date>(initialMonth || new Date());
+
+  useEffect(() => {
+    if (isOpen && initialMonth) {
+      setCalendarMonth(initialMonth);
+    }
+  }, [isOpen, initialMonth]);
 
   const generateTimeOptions = () => {
     const options = [];
@@ -136,8 +144,11 @@ export function BulkFillDialog({ isOpen, onClose }: BulkFillDialogProps) {
                 mode="range"
                 selected={dateRange}
                 onSelect={setDateRange}
+                month={calendarMonth}
+                onMonthChange={setCalendarMonth}
                 numberOfMonths={1}
                 className="rounded-md"
+                fixedWeeks
               />
             </div>
             {selectedDaysCount > 0 && (

@@ -200,6 +200,7 @@ function CalendarClearButtons() {
 
 function CalendarPage() {
   const { user } = useAuth();
+  const { currentDate } = useCalendar();
   const [isBulkFillOpen, setIsBulkFillOpen] = useState(false);
 
   return (
@@ -276,7 +277,8 @@ function CalendarPage() {
 
         <BulkFillDialog 
           isOpen={isBulkFillOpen} 
-          onClose={() => setIsBulkFillOpen(false)} 
+          onClose={() => setIsBulkFillOpen(false)}
+          initialMonth={currentDate}
         />
       </div>
     </>
