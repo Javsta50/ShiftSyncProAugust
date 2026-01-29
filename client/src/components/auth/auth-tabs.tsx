@@ -86,8 +86,8 @@ export default function AuthTabs() {
         </div>
       </div>
       
-      {/* App Preview - visible on medium screens and up */}
-      <div className="fixed bottom-6 right-6 z-10 md:block hidden">
+      {/* App Preview - visible on large screens and up only */}
+      <div className="fixed bottom-6 right-6 z-10 lg:block hidden">
         <AppPreview />
       </div>
 
