@@ -2,6 +2,7 @@ import { CalendarProvider } from "@/hooks/use-calendar";
 import { SwapProvider } from "@/hooks/use-swaps";
 import { EditableCalendarView } from "@/components/calendar/editable-calendar-view";
 import { FileImport } from "@/components/calendar/file-import";
+import { BulkFillDialog } from "@/components/calendar/bulk-fill-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useCalendar } from "@/hooks/use-calendar";
 import { Helmet } from "react-helmet-async";
@@ -14,7 +15,8 @@ import {
   Upload, 
   Trash2, 
   CalendarDays, 
-  AlertTriangle 
+  AlertTriangle,
+  CalendarPlus
 } from "lucide-react";
 import { 
   Alert, 
@@ -198,6 +200,7 @@ function CalendarClearButtons() {
 
 function CalendarPage() {
   const { user } = useAuth();
+  const [isBulkFillOpen, setIsBulkFillOpen] = useState(false);
 
   return (
     <>
@@ -214,6 +217,14 @@ function CalendarPage() {
           </div>
           
           <div className="flex flex-wrap gap-2">
+            <Button 
+              className="flex items-center text-sm bg-green-600 hover:bg-green-700" 
+              size="sm" 
+              onClick={() => setIsBulkFillOpen(true)}
+            >
+              <CalendarPlus className="mr-2 h-4 w-4" />
+              Bulk Fill
+            </Button>
             <Button className="flex items-center text-sm" size="sm" onClick={() => window.scrollTo(0, document.querySelector('.calendar-grid')?.getBoundingClientRect().top || 0)}>
               <CalendarIcon className="mr-2 h-4 w-4" />
               Manage Schedule
@@ -262,6 +273,11 @@ function CalendarPage() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <BulkFillDialog 
+          isOpen={isBulkFillOpen} 
+          onClose={() => setIsBulkFillOpen(false)} 
+        />
       </div>
     </>
   );
