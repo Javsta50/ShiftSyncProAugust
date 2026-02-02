@@ -659,7 +659,7 @@ export default function ClinicianListing({
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-medium flex items-center">
                   <Eye className="w-4 h-4 mr-1 text-gray-500" />
-                  Other Registered Users ({notAvailableUsers.length})
+                  Other Registered Clinicians ({notAvailableUsers.length})
                 </h3>
                 <Button
                   variant="outline"
@@ -694,6 +694,9 @@ export default function ClinicianListing({
                           </p>
                           <p className="text-xs text-gray-500 capitalize truncate">
                             {user.clinicalGrade?.replace('_', ' ')}
+                          </p>
+                          <p className="text-xs text-gray-400 truncate">
+                            {user.hub}
                           </p>
                         </div>
                       </div>
