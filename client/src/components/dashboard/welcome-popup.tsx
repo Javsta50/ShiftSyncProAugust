@@ -82,17 +82,32 @@ export default function WelcomePopup() {
         <CardContent className="space-y-6 p-6">
           <div className="text-sm text-gray-700 space-y-4 leading-relaxed">
             <p className="text-base font-medium">
-              Thanks for signing up! To get the most out of your experience, you need to understand how ShiftSyncPro works.
+              Hi, thanks for signing up to try ShiftSyncPro! 👋
             </p>
-            <p>
-              <strong>Please go to your Profile section</strong> to read our comprehensive Guide and watch the short video tutorials which lead to our ShiftSyncPro YouTube channel.
-            </p>
-            <p>
-              This will help you quickly understand how ShiftSyncPro works and how to find your shift swaps efficiently. Many users miss important features without reading the guide first.
-            </p>
-            <p className="text-xs text-gray-500 italic border-l-4 border-gray-300 pl-3">
-              You can always revisit the Guide and tutorials at any time from the Profile section
-            </p>
+            <div>
+              <p className="font-semibold text-amber-700 mb-2">⚠️ Before searching for swaps:</p>
+              <ol className="list-none space-y-3 ml-1">
+                <li>
+                  <span className="font-semibold">1️⃣ Set your status in Profile to "Urgent – Actively Seeking Swaps"</span>
+                  <span className="text-gray-600"> so other clinicians can see you.</span>
+                </li>
+                <li>
+                  <span className="font-semibold">2️⃣ Add availability to your calendar:</span>
+                  <ul className="list-disc ml-6 mt-1 text-gray-600">
+                    <li>At least one Seeking Coverage shift</li>
+                    <li>At least one Available Off Day</li>
+                  </ul>
+                </li>
+                <li>
+                  <span className="font-semibold">3️⃣ Go to Home → Browse by Hub → View Clinicians</span>
+                  <p className="text-gray-600 mt-1">Look for:</p>
+                  <ul className="list-disc ml-6 text-gray-600">
+                    <li>Seeking Coverage shifts you can work</li>
+                    <li>Available Off Day matches</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
