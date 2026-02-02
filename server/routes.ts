@@ -1022,7 +1022,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get users from the selected hub(s)
       const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
       
-      // Filter for users with "not_available" swap status
+      // Filter for users with "not_available" or "none" swap status (anyone not actively seeking swaps)
       let notAvailableUsers;
       if (hub !== "All Hubs") {
         notAvailableUsers = hubUsers.filter(user => {
@@ -1031,14 +1031,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return userHub === selectedHub && 
                  userHub && 
                  userHub.length > 0 &&
-                 user.swapUrgency === "not_available";
+                 (user.swapUrgency === "not_available" || user.swapUrgency === "none");
         });
       } else {
         notAvailableUsers = hubUsers.filter(user => {
           const userHub = user.hub?.trim();
           return userHub && 
                  userHub.length > 0 &&
-                 user.swapUrgency === "not_available";
+                 (user.swapUrgency === "not_available" || user.swapUrgency === "none");
         });
       }
       

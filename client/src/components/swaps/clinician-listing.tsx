@@ -659,7 +659,7 @@ export default function ClinicianListing({
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-medium flex items-center">
                   <Eye className="w-4 h-4 mr-1 text-gray-500" />
-                  Users Not Currently Available ({notAvailableUsers.length})
+                  Other Registered Users ({notAvailableUsers.length})
                 </h3>
                 <Button
                   variant="outline"
@@ -671,7 +671,7 @@ export default function ClinicianListing({
                 </Button>
               </div>
               <p className="text-xs text-gray-500 mb-2">
-                These clinicians have signed up but are not currently seeking swaps
+                Clinicians who have signed up but are not currently seeking swaps
               </p>
 
               {/* Collapsible list of not available users */}
