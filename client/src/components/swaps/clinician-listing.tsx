@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, CheckCircle } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, CheckCircle, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -70,6 +70,7 @@ export default function ClinicianListing({
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const [collapsedSeekingCoverage, setCollapsedSeekingCoverage] = useState<Set<number>>(new Set());
   const [collapsedOffDays, setCollapsedOffDays] = useState<Set<number>>(new Set());
+  const [showNotAvailableUsers, setShowNotAvailableUsers] = useState(false);
   const { shifts: myShifts } = useCalendar();
   
   // Fetch agreed swaps to filter out shifts that are already part of completed deals
@@ -157,6 +158,29 @@ export default function ClinicianListing({
     setExpandedCards(newExpandedCards);
   };
   
+  // Fetch users with "not available" status for visibility
+  interface NotAvailableUser {
+    id: number;
+    firstName: string;
+    lastName: string;
+    clinicalGrade: string;
+    hub: string;
+    swapUrgency: string;
+  }
+  
+  const { data: notAvailableUsers = [] } = useQuery<NotAvailableUser[]>({
+    queryKey: ['/api/users/not-available', hub],
+    queryFn: async () => {
+      try {
+        const res = await apiRequest("GET", `/api/users/not-available/${encodeURIComponent(hub)}`);
+        return await res.json();
+      } catch (error) {
+        console.error("Error fetching not available users:", error);
+        return [];
+      }
+    }
+  });
+
   // Fetch clinicians by hub with their rest days - REAL USERS ONLY
   const { data: clinicianData = [], isLoading: isLoadingClinicians } = useQuery({
     queryKey: ['/api/users/hub', hub, dateRange?.from?.toISOString(), dateRange?.to?.toISOString()],
@@ -622,6 +646,59 @@ export default function ClinicianListing({
               {showMyAvailability && (
                 <div className="border rounded-lg bg-white">
                   <UserAvailabilitySidebar userId={currentUser.id} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Not Available for Swaps section - shows users signed up but not seeking swaps */}
+        {notAvailableUsers.length > 0 && (
+          <div className="px-6 pb-4">
+            <div className="p-4 border rounded-lg bg-gray-50">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-medium flex items-center">
+                  <Eye className="w-4 h-4 mr-1 text-gray-500" />
+                  Users Not Currently Available ({notAvailableUsers.length})
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowNotAvailableUsers(!showNotAvailableUsers)}
+                  className="flex items-center"
+                >
+                  {showNotAvailableUsers ? "Hide" : "Show"}
+                </Button>
+              </div>
+              <p className="text-xs text-gray-500 mb-2">
+                These clinicians have signed up but are not currently seeking swaps
+              </p>
+
+              {/* Collapsible list of not available users */}
+              {showNotAvailableUsers && (
+                <div className="border rounded-lg bg-white p-3">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                    {notAvailableUsers.map((user) => (
+                      <div 
+                        key={user.id}
+                        className="flex items-center space-x-2 p-2 bg-gray-50 rounded border border-gray-200"
+                      >
+                        <Avatar className="h-6 w-6">
+                          <AvatarFallback className="text-xs bg-gray-200 text-gray-600">
+                            {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium truncate">
+                            {user.firstName} {user.lastName}
+                          </p>
+                          <p className="text-xs text-gray-500 capitalize truncate">
+                            {user.clinicalGrade?.replace('_', ' ')}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

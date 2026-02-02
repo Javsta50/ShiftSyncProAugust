@@ -1008,6 +1008,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // API endpoint for fetching users with "not available" status for visibility in Browse Hub
+  app.get("/api/users/not-available/:hub", requireAuth, async (req, res) => {
+    try {
+      const hub = decodeURIComponent(req.params.hub);
+      const currentUserId = req.session.userId!;
+      
+      console.log(`Finding users with 'not available' status for hub: ${hub}`);
+      
+      // Determine which hub(s) to search based on the dropdown selection
+      const searchHub = hub === "All Hubs" ? null : hub;
+      
+      // Get users from the selected hub(s)
+      const hubUsers = await storage.getUsersByHub(searchHub, currentUserId);
+      
+      // Filter for users with "not_available" swap status
+      let notAvailableUsers;
+      if (hub !== "All Hubs") {
+        notAvailableUsers = hubUsers.filter(user => {
+          const userHub = user.hub?.trim();
+          const selectedHub = hub.trim();
+          return userHub === selectedHub && 
+                 userHub && 
+                 userHub.length > 0 &&
+                 user.swapUrgency === "not_available";
+        });
+      } else {
+        notAvailableUsers = hubUsers.filter(user => {
+          const userHub = user.hub?.trim();
+          return userHub && 
+                 userHub.length > 0 &&
+                 user.swapUrgency === "not_available";
+        });
+      }
+      
+      console.log(`Found ${notAvailableUsers.length} users with 'not available' status`);
+      
+      // Return basic user info for display
+      const usersForDisplay = notAvailableUsers.map(user => ({
+        id: user.id,
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
+        clinicalGrade: user.clinicalGrade || "paramedic",
+        hub: user.hub || "",
+        swapUrgency: user.swapUrgency
+      }));
+      
+      return res.json(usersForDisplay);
+    } catch (error) {
+      console.error("Error fetching not available users:", error);
+      res.status(500).json({ message: "Error fetching users" });
+    }
+  });
+
   // API endpoint for finding potential swap matches based on REST DAYS
   app.get("/api/find-matches/:shiftId", requireAuth, async (req, res) => {
     try {
