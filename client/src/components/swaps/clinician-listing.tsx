@@ -683,11 +683,14 @@ export default function ClinicianListing({
                         key={user.id}
                         className="flex items-center space-x-2 p-2 bg-gray-50 rounded border border-gray-200"
                       >
-                        <Avatar className="h-6 w-6 ring-2 ring-red-400">
-                          <AvatarFallback className="text-xs bg-red-100 text-red-700">
-                            {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
-                          </AvatarFallback>
-                        </Avatar>
+                        <div className="relative">
+                          <Avatar className="h-6 w-6">
+                            <AvatarFallback className="text-xs bg-gray-200 text-gray-600">
+                              {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="absolute bottom-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                        </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-medium truncate">
                             {user.firstName} {user.lastName}
