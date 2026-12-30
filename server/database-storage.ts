@@ -256,6 +256,11 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  // Saves all the shifts or, if any is invalid, none of them
+  async createShifts(insertShifts: InsertShift[]): Promise<Shift[]> {
+    return db.insert(shifts).values(insertShifts).returning();
+  }
+
   async updateShift(id: number, shiftUpdate: Partial<InsertShift>): Promise<Shift | undefined> {
     const result = await db
       .update(shifts)
