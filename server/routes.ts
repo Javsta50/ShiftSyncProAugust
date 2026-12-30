@@ -15,6 +15,8 @@ import {
   updateAvailabilitySchema,
   insertSwapRequestSchema,
   insertMessageSchema,
+  Shift,
+  SwapRequest,
   User
 } from "@shared/schema";
 import { upload } from "./middlewares/upload";
@@ -1149,6 +1151,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // The responder's shifts the requester offered to work, leaving out any deleted since
+  const getOfferedShifts = async (swapRequest: SwapRequest): Promise<Shift[]> => {
+    const offered = await Promise.all((swapRequest.selectedResponderShiftIds || []).map(id => storage.getShift(id)));
+    return offered
+      .filter((shift): shift is Shift => !!shift && shift.userId === swapRequest.responderId)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  };
+
   // Swap request routes
   app.get("/api/swap-requests", requireAuth, async (req, res) => {
     try {
@@ -1160,6 +1170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const requester = await storage.getUser(swapRequest.requesterId);
           const responder = swapRequest.responderId ? await storage.getUser(swapRequest.responderId) : null;
           const requesterShift = await storage.getShift(swapRequest.requesterShiftId);
+          const responderShifts = await getOfferedShifts(swapRequest);
           
           // Get unread message count for this conversation
           const messages = await storage.getMessagesBySwapRequestId(swapRequest.id);
@@ -1191,8 +1202,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               date: requesterShift.date,
               startTime: requesterShift.startTime,
               endTime: requesterShift.endTime,
+              location: requesterShift.location,
               shiftType: requesterShift.shiftType
-            } : null
+            } : null,
+            responderShifts: responderShifts.map(({ id, date, startTime, endTime, location, shiftType }) => ({
+              id, date, startTime, endTime, location, shiftType
+            }))
           };
         })
       );
@@ -1230,11 +1245,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // For each swap, get the dates of selected responder shifts
       const agreedSwapsWithDates = await Promise.all(result.rows.map(async (row) => {
+        // Only the shift the responder picked is covered. Swaps agreed before picking existed count every offered shift
+        const coveredShiftIds: number[] = row.agreed_responder_shift_id
+          ? [row.agreed_responder_shift_id]
+          : row.selected_responder_shift_ids || [];
         let selectedResponderShiftDates: string[] = [];
-        if (row.selected_responder_shift_ids && row.selected_responder_shift_ids.length > 0) {
+        if (coveredShiftIds.length > 0) {
           const shiftResult = await pool.query(
             `SELECT id, date FROM shifts WHERE id = ANY($1)`,
-            [row.selected_responder_shift_ids]
+            [coveredShiftIds]
           );
           selectedResponderShiftDates = shiftResult.rows.map(s => s.date);
         }
@@ -1251,7 +1270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           requesterShiftDate: row.requester_shift_date,
           requesterShiftUserId: row.requester_shift_user_id,
           responderRestDayDate: row.responder_rest_day_date,
-          selectedResponderShiftIds: row.selected_responder_shift_ids || [],
+          selectedResponderShiftIds: coveredShiftIds,
           selectedResponderShiftDates: selectedResponderShiftDates
         };
       }));
@@ -1348,7 +1367,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You are not part of this swap request" });
       }
       
-      const updatedSwapRequest = await storage.markSwapAgreed(swapRequestId, req.session.userId!);
+      // The responder says which of the offered shifts they want covered in return
+      let agreedShiftId: number | null = null;
+      if (swapRequest.responderId === req.session.userId) {
+        const offeredShifts = await getOfferedShifts(swapRequest);
+        if (offeredShifts.length > 0) {
+          const chosen = offeredShifts.find(shift => shift.id === req.body.agreedResponderShiftId);
+          if (!chosen) {
+            return res.status(400).json({ message: "Choose which of your shifts you want covered in return" });
+          }
+          const alreadyCovered = await pool.query(
+            `SELECT 1 FROM swap_requests
+             WHERE id <> $1 AND agreed_responder_shift_id = $2
+               AND (status = 'completed' OR (requester_agreed AND responder_agreed))`,
+            [swapRequestId, chosen.id]
+          );
+          if (alreadyCovered.rows.length > 0) {
+            return res.status(409).json({ message: "That shift is already covered in another swap" });
+          }
+          agreedShiftId = chosen.id;
+        }
+      }
+      
+      const updatedSwapRequest = await storage.markSwapAgreed(swapRequestId, req.session.userId!, agreedShiftId);
       if (!updatedSwapRequest) {
         return res.status(400).json({ message: "Failed to mark swap as agreed" });
       }
