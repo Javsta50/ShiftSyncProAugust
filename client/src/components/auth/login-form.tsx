@@ -50,7 +50,7 @@ export default function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
                     <Mail className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
-                    placeholder="you@example.com"
+                    placeholder="you@wmas.nhs.uk"
                     className="pl-10"
                     type="email"
                     autoComplete="email"
