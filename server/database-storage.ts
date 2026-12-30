@@ -182,31 +182,28 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: number): Promise<boolean> {
     try {
-      // Delete all user-related data in the correct order (to respect foreign key constraints)
-      
-      // First, delete all messages in swap requests involving this user
-      await db.execute(sql`
-        DELETE FROM messages 
-        WHERE swap_request_id IN (
-          SELECT id FROM swap_requests 
-          WHERE requester_id = ${id} OR responder_id = ${id}
-        )
-      `);
-      
-      // Delete all swap requests where user is requester or responder
-      await db.delete(swapRequests)
-        .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
-      
-      // Delete all availability records for this user
-      await db.delete(availability).where(eq(availability.userId, id));
-      
-      // Delete all shifts for this user
-      await db.delete(shifts).where(eq(shifts.userId, id));
-      
-      // Finally, delete the user
-      const result = await db.delete(users).where(eq(users.id, id));
-      
-      return (result.rowCount ?? 0) > 0;
+      // All or nothing, so a failure can't leave an account half deleted.
+      // Children go first to respect foreign keys.
+      return await db.transaction(async (tx) => {
+        const userSwaps = tx
+          .select({ id: swapRequests.id })
+          .from(swapRequests)
+          .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
+
+        await tx.delete(messages).where(inArray(messages.swapRequestId, userSwaps));
+        await tx.delete(swapRequests)
+          .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
+
+        // Both the user's own favourites and other people's favourites of them
+        await tx.delete(favoriteClinicians)
+          .where(or(eq(favoriteClinicians.userId, id), eq(favoriteClinicians.favoriteClinician, id)));
+
+        await tx.delete(availability).where(eq(availability.userId, id));
+        await tx.delete(shifts).where(eq(shifts.userId, id));
+
+        const result = await tx.delete(users).where(eq(users.id, id));
+        return (result.rowCount ?? 0) > 0;
+      });
     } catch (error) {
       console.error("Error deleting user:", error);
       return false;
