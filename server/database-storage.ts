@@ -4,7 +4,8 @@ import {
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
   messages, type Message, type InsertMessage,
-  favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician
+  favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician,
+  sessions, emailCodes, hubEnum
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, between, or, sql, inArray, ne, isNull, not, type SQL } from "drizzle-orm";
@@ -41,7 +42,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.email, email));
+    const result = await db.select().from(users).where(eq(sql`lower(${users.email})`, email.toLowerCase()));
     return result[0];
   }
   
@@ -111,10 +112,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    // Automatically set hub to match paramedicBase if provided
+    // The hub matches the base, unless the base isn't a hub itself (e.g. Worcester)
+    const baseHub = hubEnum.enumValues.find((hub) => hub === insertUser.paramedicBase);
     const userData = {
       ...insertUser,
-      hub: insertUser.paramedicBase ? insertUser.paramedicBase as any : insertUser.hub
+      hub: baseHub ?? insertUser.hub
     };
     
     const result = await db.insert(users).values(userData).returning();
@@ -178,6 +180,21 @@ export class DatabaseStorage implements IStorage {
       .returning();
       
     return result[0];
+  }
+
+  // Also signs the user out everywhere, in case someone else had their password
+  async resetPassword(email: string, hashedPassword: string): Promise<User | undefined> {
+    return db.transaction(async (tx) => {
+      const [user] = await tx.update(users)
+        .set({ password: hashedPassword })
+        .where(eq(sql`lower(${users.email})`, email.toLowerCase()))
+        .returning();
+      if (!user) return undefined;
+
+      await tx.delete(sessions).where(sql`${sessions.sess}->>'userId' = ${String(user.id)}`);
+      await tx.delete(emailCodes).where(and(eq(emailCodes.email, email), eq(emailCodes.purpose, "reset")));
+      return user;
+    });
   }
 
   async deleteUser(id: number): Promise<boolean> {

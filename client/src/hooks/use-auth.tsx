@@ -5,11 +5,31 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { User, Login, InsertUser } from "@shared/schema";
 
+// Posts to an auth endpoint, throwing the server's message if it fails
+async function postAuth<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`/api/auth/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(body),
+    credentials: 'include'
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.message || "Something went wrong. Please try again.");
+  }
+  return data;
+}
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (data: Login) => Promise<void>;
-  register: (data: InsertUser) => Promise<void>;
+  /** Emails a sign-up code and returns the id to confirm it with */
+  startSignup: (data: Omit<InsertUser, "username">) => Promise<string>;
+  confirmSignup: (id: string, code: string) => Promise<void>;
+  /** Emails a reset code and returns the id to confirm it with */
+  startPasswordReset: (email: string) => Promise<string>;
+  confirmPasswordReset: (id: string, code: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -114,54 +134,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   });
   
-  // Register mutation
-  const registerMutation = useMutation({
-    mutationFn: async (data: InsertUser) => {
-      try {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(data),
-          credentials: 'include'
-        });
-        
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({ message: 'Unknown error occurred' }));
-          const error = new Error(errorData.message || `Server error: ${res.status}`);
-          // Attach field information for form validation
-          (error as any).field = errorData.field;
-          throw error;
-        }
-        
-        return await res.json();
-      } catch (error: any) {
-        console.error("Registration error details:", error);
-        throw error;
-      }
-    },
-    onSuccess: async (userData) => {
-      console.log("Registration successful:", userData);
-      setIsAuthenticated(true);
-      await refetchUser();
-      navigate('/dashboard');
-      toast({
-        title: "Registration successful",
-        description: "Welcome to ShiftSync!",
-      });
-    },
-    onError: (error: any) => {
-      console.error("Registration error:", error);
-      toast({
-        variant: "destructive",
-        title: "Registration failed",
-        description: error.message || "Please check your information and try again.",
-      });
-    }
-  });
-  
   // Logout mutation
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -219,8 +191,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await loginMutation.mutateAsync(data);
   };
   
-  const register = async (data: InsertUser) => {
-    await registerMutation.mutateAsync(data);
+  // The server has already logged the user in; load them and go to the dashboard
+  const enterApp = async (title: string, description: string) => {
+    await refetchUser();
+    setIsAuthenticated(true);
+    navigate('/dashboard');
+    toast({ title, description });
+  };
+
+  const startSignup = async (data: Omit<InsertUser, "username">) =>
+    (await postAuth<{ id: string }>('register', data)).id;
+
+  const confirmSignup = async (id: string, code: string) => {
+    await postAuth('register/verify', { id, code });
+    await enterApp("Registration successful", "Welcome to ShiftSync!");
+  };
+
+  const startPasswordReset = async (email: string) =>
+    (await postAuth<{ id: string }>('password-reset', { email })).id;
+
+  const confirmPasswordReset = async (id: string, code: string, password: string) => {
+    await postAuth('password-reset/verify', { id, code, password });
+    await enterApp("Password changed", "You've been signed out on your other devices.");
   };
   
   const logout = async () => {
@@ -231,9 +223,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     <AuthContext.Provider
       value={{
         user,
-        isLoading: isLoading || loginMutation.isPending || registerMutation.isPending,
+        isLoading: isLoading || loginMutation.isPending,
         login,
-        register,
+        startSignup,
+        confirmSignup,
+        startPasswordReset,
+        confirmPasswordReset,
         logout,
         isAuthenticated
       }}

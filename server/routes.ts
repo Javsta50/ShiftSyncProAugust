@@ -7,6 +7,9 @@ import { pool } from "./db";
 import { 
   loginSchema, 
   insertUserSchema, 
+  verifySignupSchema,
+  requestResetSchema,
+  resetPasswordSchema,
   insertShiftSchema,
   insertAvailabilitySchema,
   updateAvailabilitySchema,
@@ -20,6 +23,8 @@ import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import session from "express-session";
 import { testSessionConfiguration, logAuthAttempt } from "./test-auth";
+import { sendEmail } from "./email";
+import { CODE_MINUTES, TooManyCodesError, checkCode, createCode, deleteCode } from "./email-codes";
 
 // Extend the Express session interface with our custom properties
 declare module 'express-session' {
@@ -120,85 +125,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   };
 
+  // Log in on a fresh session id, so an id planted beforehand is useless
+  const startSession = (req: Request, userId: number) =>
+    new Promise<void>((resolve, reject) => {
+      req.session.regenerate((regenerateErr) => {
+        if (regenerateErr) return reject(regenerateErr);
+        req.session.userId = userId;
+        req.session.save((saveErr) => (saveErr ? reject(saveErr) : resolve()));
+      });
+    });
+
+  const sendAuthError = (res: Response, error: unknown, fallback: string) => {
+    if (error instanceof ZodError) {
+      return res.status(400).json({ message: fromZodError(error, { prefix: null }).message });
+    }
+    if (error instanceof TooManyCodesError) {
+      return res.status(429).json({ message: error.message, retryAfter: error.retryAfterSeconds });
+    }
+    console.error(fallback, error);
+    return res.status(500).json({ message: fallback });
+  };
+
+  const WRONG_CODE = "That code is incorrect or has expired. Check it, or ask for a new one.";
+
   // Authentication routes
+
+  // Sign-up, step 1: email a code. The account isn't created until step 2.
   app.post("/api/auth/register", async (req, res) => {
     try {
-      console.log("Registration attempt:", req.body.email);
-      const userData = insertUserSchema.parse(req.body);
-      
-      // Check if user with email already exists
-      const existingUserEmail = await storage.getUserByEmail(userData.email);
-      if (existingUserEmail) {
-        console.log(`Registration failed: Email ${userData.email} already in use`);
-        return res.status(400).json({ 
-          message: "Email already in use",
-          field: "email"
+      const details = insertUserSchema.omit({ username: true }).parse(req.body);
+      const password = await bcrypt.hash(details.password, 10);
+      const existingUser = await storage.getUserByEmail(details.email);
+
+      const { id, code } = await createCode(details.email, "signup", existingUser ? null : {
+        email: details.email,
+        username: details.email, // Using email as username
+        password,
+        firstName: details.firstName,
+        lastName: details.lastName,
+        clinicalGrade: details.clinicalGrade,
+        paramedicBase: details.paramedicBase,
+        hub: details.hub,
+        activelySeekingSwaps: false,
+        swapUrgency: "none",
+      });
+
+      // Reply the same way either way, so this can't be used to find out who has an account
+      try {
+        await sendEmail(existingUser ? {
+          to: details.email,
+          subject: "You already have a ShiftSyncPro account",
+          text: "Someone tried to sign up to ShiftSyncPro with this email address, but it already has an account.\n\nIf it was you, sign in instead, or use \"Forgot password\" to set a new password. If it wasn't, you can ignore this email.",
+        } : {
+          to: details.email,
+          subject: `${code} is your ShiftSyncPro code`,
+          text: `Your ShiftSyncPro sign-up code is ${code}\n\nIt expires in ${CODE_MINUTES} minutes. Don't share it with anyone.\n\nIf you didn't try to sign up, you can ignore this email.`,
         });
+      } catch (error) {
+        await deleteCode(id); // Let them retry straight away
+        console.error("Sign-up email failed:", error);
+        return res.status(502).json({ message: "We couldn't send your code. Please try again in a few minutes." });
       }
-      
-      // Skip paramedic ID check as it's not part of current schema
-      
-      // Hash password
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(userData.password, salt);
-      
-      // Create user with hashed password and complete profile data
-      const user = await storage.createUser({
-        ...userData,
-        password: hashedPassword,
-        username: userData.email, // Using email as username
-        // Ensure default values are set for profile completeness
-        activelySeekingSwaps: userData.activelySeekingSwaps ?? false,
-        swapUrgency: userData.swapUrgency ?? "none"
-      });
-      
-      console.log(`User created with ID: ${user.id}`);
-      
-      // Set user session directly without regeneration to avoid data loss
-      req.session.userId = user.id;
-      
-      // Save session explicitly to ensure it's persisted
-      req.session.save((saveErr) => {
-        if (saveErr) {
-          console.error("Session save error:", saveErr);
-          return res.status(500).json({ message: "Failed to create session" });
-        }
-        
-        // Return user data without password
-        const { password, ...userWithoutPassword } = user;
-        console.log("User registered successfully with session ID:", req.session.id, "userId:", req.session.userId);
-        res.status(201).json(userWithoutPassword);
-      });
+
+      res.status(202).json({ id });
+    } catch (error) {
+      sendAuthError(res, error, "Failed to register user");
+    }
+  });
+
+  // Sign-up, step 2: check the code, then create the account
+  app.post("/api/auth/register/verify", async (req, res) => {
+    try {
+      const { id, code } = verifySignupSchema.parse(req.body);
+      const request = await checkCode(id, "signup", code);
+      if (!request?.signup) {
+        return res.status(400).json({ message: WRONG_CODE });
+      }
+
+      const user = await storage.createUser(request.signup);
+      await deleteCode(id);
+      await startSession(req, user.id);
+
+      const { password, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
     } catch (error: any) {
-      if (error instanceof ZodError) {
-        const validationError = fromZodError(error);
-        console.log("Validation error:", validationError.message);
-        return res.status(400).json({ message: validationError.message });
+      if (error?.code === "23505") {
+        return res.status(409).json({ message: "This email address already has an account. Please sign in." });
       }
-      
-      // Handle database unique constraint violations
-      if (error.code === '23505' || error.constraint) {
-        console.log("Database constraint violation:", error.constraint);
-        if (error.constraint?.includes('email') || error.detail?.includes('email')) {
-          return res.status(400).json({ 
-            message: "Email already in use",
-            field: "email"
-          });
-        }
-        // Paramedic ID constraints removed as not part of current schema
-        if (error.constraint?.includes('username') || error.detail?.includes('username')) {
-          return res.status(400).json({ 
-            message: "Username already taken",
-            field: "username"
-          });
-        }
-        return res.status(400).json({ 
-          message: "This information is already registered with another account"
+      sendAuthError(res, error, "Failed to register user");
+    }
+  });
+
+  // Password reset, step 1: email a code if the account exists
+  app.post("/api/auth/password-reset", async (req, res) => {
+    try {
+      const { email } = requestResetSchema.parse(req.body);
+      const { id, code } = await createCode(email, "reset");
+
+      // Reply without waiting, so neither the answer nor its timing shows who has an account
+      res.status(202).json({ id });
+
+      void (async () => {
+        if (!(await storage.getUserByEmail(email))) return;
+        await sendEmail({
+          to: email,
+          subject: `${code} is your ShiftSyncPro password reset code`,
+          text: `Your ShiftSyncPro password reset code is ${code}\n\nIt expires in ${CODE_MINUTES} minutes. Don't share it with anyone.\n\nIf you didn't ask to reset your password, you can ignore this email.`,
         });
+      })().catch((error) => console.error("Password reset email failed:", error));
+    } catch (error) {
+      sendAuthError(res, error, "Failed to start password reset");
+    }
+  });
+
+  // Password reset, step 2: check the code, then set the new password
+  app.post("/api/auth/password-reset/verify", async (req, res) => {
+    try {
+      const { id, code, password: newPassword } = resetPasswordSchema.parse(req.body);
+      const request = await checkCode(id, "reset", code);
+      const user = request && await storage.resetPassword(request.email, await bcrypt.hash(newPassword, 10));
+      if (!user) {
+        return res.status(400).json({ message: WRONG_CODE });
       }
-      
-      console.error("Registration error details:", error);
-      res.status(500).json({ message: "Failed to register user" });
+
+      await startSession(req, user.id);
+      const { password, ...userWithoutPassword } = user;
+      res.status(200).json(userWithoutPassword);
+    } catch (error) {
+      sendAuthError(res, error, "Failed to reset password");
     }
   });
 

@@ -34,7 +34,7 @@ Requires Node 20 or later.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `SESSION_SECRET` and `PORT`.
 3. `npm run db:push` creates or updates the database tables.
 4. Optional: `npm run db:seed` adds 10 sample users with shifts and swap requests. It needs `NEON_BRANCH` set to a development branch and refuses to run against production. Rerunning it replaces the sample data.
-5. `npm run dev` starts the app.
+5. `npm run dev` starts the app. Sign-up and password reset codes are printed to the terminal unless `SMTP_URL` is set.
 
 ## Deployment
 Works on any Node host that runs a long-lived server (WebSockets are used).
@@ -42,4 +42,5 @@ Works on any Node host that runs a long-lived server (WebSockets are used).
 - Build: `npm ci && npm run build` (keep dev dependencies installed; the built server imports `vite`)
 - Start: `npm run start`
 - Set `DATABASE_URL` and a unique `SESSION_SECRET`. `PORT` defaults to 5000.
+- Set `SMTP_URL` and `EMAIL_FROM`, which send sign-up and password reset codes. Without them, nobody can sign up.
 - Serve over HTTPS behind one proxy that sends `X-Forwarded-Proto`. Session cookies are HTTPS-only in production, so login won't work over plain HTTP.
