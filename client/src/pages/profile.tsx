@@ -186,7 +186,8 @@ export default function ProfilePage() {
         description: "Your account and all data have been permanently deleted",
       });
       
-      // Navigate to login page
+      // Forget the cached user, or "/" would treat them as still signed in
+      queryClient.setQueryData(["/api/auth/user"], null);
       navigate("/");
     } catch (error: any) {
       toast({

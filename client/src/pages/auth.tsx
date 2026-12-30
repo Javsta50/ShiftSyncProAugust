@@ -6,7 +6,7 @@ import { Helmet } from "react-helmet-async";
 
 export default function Auth() {
   const { isAuthenticated } = useAuth();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   
   useEffect(() => {
     if (isAuthenticated) {
@@ -17,7 +17,7 @@ export default function Auth() {
   return (
     <>
       <Helmet>
-        <title>ShiftSyncpro - Sign In</title>
+        <title>{`ShiftSyncpro - ${location === "/signup" ? "Sign Up" : "Sign In"}`}</title>
         <meta name="description" content="Sign in to ShiftSyncpro, the paramedic shift management application. Easily manage your shifts, find swaps, and communicate with colleagues." />
       </Helmet>
       <AuthTabs />
