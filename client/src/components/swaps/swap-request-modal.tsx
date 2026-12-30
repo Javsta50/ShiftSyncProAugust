@@ -1,13 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCalendar } from "@/hooks/use-calendar";
 import { useSwaps } from "@/hooks/use-swaps";
-import { Shift } from "@shared/schema";
-import { format } from "date-fns";
-import { useToast } from "@/hooks/use-toast";
+import type { Shift, SwapMatch } from "@shared/schema";
+import { format, isSameDay } from "date-fns";
 import { Calendar, RefreshCw, AlertTriangle } from "lucide-react";
 import SwapMatchCard from "@/components/swaps/swap-match-card";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,112 +14,91 @@ import { Card, CardContent } from "@/components/ui/card";
 interface SwapRequestModalProps {
   isOpen: boolean;
   onClose: () => void;
-  selectedShiftId: number | null;
   onSwapCreated: () => void;
 }
 
 export default function SwapRequestModal({ 
   isOpen, 
   onClose, 
-  selectedShiftId,
   onSwapCreated
 }: SwapRequestModalProps) {
   const { shifts } = useCalendar();
   const { createSwapRequest, findPotentialSwaps } = useSwaps();
-  const { toast } = useToast();
   const [step, setStep] = useState<'select-shift' | 'find-matches' | 'confirm'>('select-shift');
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
-  const [potentialMatches, setPotentialMatches] = useState<any[]>([]);
+  const [potentialMatches, setPotentialMatches] = useState<SwapMatch[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedResponderId, setSelectedResponderId] = useState<number | null>(null);
-  const [selectedAvailabilityId, setSelectedAvailabilityId] = useState<number | null>(null);
+  const [hasError, setHasError] = useState(false);
+  const [selectedMatch, setSelectedMatch] = useState<SwapMatch | null>(null);
+  // Identifies the latest search, so results for a previous shift are ignored
+  const searchId = useRef(0);
 
-  // Filter eligible shifts (future shifts that aren't protected)
-  const eligibleShifts = shifts.filter(shift => 
-    !shift.isProtected && 
-    new Date(shift.date) > new Date()
-  );
+  // Future working shifts, soonest first. A "seeking coverage" entry only counts
+  // when there's no day/night shift that day, so the same shift isn't listed twice.
+  const futureShifts = shifts.filter(shift => new Date(shift.date) > new Date());
+  const isWorkingShift = (shift: Shift) => shift.shiftType === 'day' || shift.shiftType === 'night';
+  const eligibleShifts = futureShifts
+    .filter(shift =>
+      isWorkingShift(shift) ||
+      (shift.shiftType === 'seeking_coverage' && !futureShifts.some(other =>
+        isWorkingShift(other) && isSameDay(new Date(other.date), new Date(shift.date))
+      ))
+    )
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-  useEffect(() => {
-    if (selectedShiftId) {
-      const shift = shifts.find(s => s.id === selectedShiftId);
-      if (shift) {
-        setSelectedShift(shift);
-        setStep('find-matches');
-      }
-    }
-  }, [selectedShiftId, shifts]);
+  const shiftLabel = (shift: Shift) =>
+    shift.shiftType === 'day' ? 'Day Shift' : shift.shiftType === 'night' ? 'Night Shift' : 'Seeking Coverage';
 
   const handleSelectShift = async (shift: Shift) => {
+    const id = ++searchId.current;
     setSelectedShift(shift);
+    setPotentialMatches([]);
+    setHasError(false);
     setStep('find-matches');
-    
+    setIsLoading(true);
+
     try {
-      setIsLoading(true);
       const matches = await findPotentialSwaps(shift.id);
-      setPotentialMatches(matches);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error finding matches",
-        description: "There was a problem finding potential matches for your shift.",
-      });
+      if (id === searchId.current) setPotentialMatches(matches);
+    } catch {
+      // useSwaps shows the error message
+      if (id === searchId.current) setHasError(true);
     } finally {
-      setIsLoading(false);
+      if (id === searchId.current) setIsLoading(false);
     }
   };
 
-  const handleSelectMatch = (userId: number, availabilityId: number) => {
-    setSelectedResponderId(userId);
-    setSelectedAvailabilityId(availabilityId);
+  const handleSelectMatch = (match: SwapMatch) => {
+    setSelectedMatch(match);
     setStep('confirm');
   };
 
   const handleCreateRequest = async () => {
-    if (!selectedShift) return;
+    if (!selectedShift || !selectedMatch) return;
     
     try {
       setIsLoading(true);
-      
-      // Creating request without a specific responder
-      if (step === 'find-matches' && !selectedResponderId) {
-        await createSwapRequest({
-          requesterShiftId: selectedShift.id,
-          status: "pending"
-        });
-      } 
-      // Creating request with a specific responder
-      else if (selectedResponderId && selectedAvailabilityId) {
-        await createSwapRequest({
-          requesterShiftId: selectedShift.id,
-          responderId: selectedResponderId,
-          responderAvailabilityId: selectedAvailabilityId,
-          status: "pending"
-        });
-      }
-      
-      toast({
-        title: "Swap request created",
-        description: "Your shift swap request has been created successfully.",
+      await createSwapRequest({
+        requesterShiftId: selectedShift.id,
+        responderId: selectedMatch.user.id,
+        status: "pending"
       });
-      
       onSwapCreated();
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error creating request",
-        description: "There was a problem creating your swap request.",
-      });
+      onClose();
+    } catch {
+      // useSwaps shows the error message; keep the dialog open to retry
     } finally {
       setIsLoading(false);
     }
   };
 
   const resetModal = () => {
+    searchId.current++;
     setSelectedShift(null);
-    setSelectedResponderId(null);
-    setSelectedAvailabilityId(null);
+    setSelectedMatch(null);
     setPotentialMatches([]);
+    setHasError(false);
+    setIsLoading(false);
     setStep('select-shift');
   };
 
@@ -144,7 +122,7 @@ export default function SwapRequestModal({
           </DialogTitle>
           <DialogDescription>
             {step === 'select-shift' && "Choose which shift you'd like to swap with another paramedic."}
-            {step === 'find-matches' && "Review potential matches or create an open request."}
+            {step === 'find-matches' && "These people are looking for swaps and are available that day."}
             {step === 'confirm' && "Confirm the details of your swap request."}
           </DialogDescription>
         </DialogHeader>
@@ -153,7 +131,7 @@ export default function SwapRequestModal({
         {step === 'select-shift' && (
           <div className="py-4">
             {eligibleShifts.length > 0 ? (
-              <RadioGroup className="space-y-2">
+              <RadioGroup className="space-y-2 max-h-80 overflow-y-auto pr-2">
                 {eligibleShifts.map((shift) => (
                   <div 
                     key={shift.id} 
@@ -172,7 +150,7 @@ export default function SwapRequestModal({
                             ? 'bg-primary-100 text-primary-800' 
                             : 'bg-indigo-100 text-indigo-800'
                         }`}>
-                          {shift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                          {shiftLabel(shift)}
                           {shift.startTime && shift.endTime && ` (${shift.startTime} - ${shift.endTime})`}
                         </span>
                       </div>
@@ -184,7 +162,7 @@ export default function SwapRequestModal({
               <div className="text-center py-6">
                 <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-2" />
                 <h3 className="text-lg font-medium">No eligible shifts</h3>
-                <p className="text-gray-500">You don't have any non-protected future shifts that can be swapped.</p>
+                <p className="text-gray-500">Add your upcoming shifts to the calendar first, then come back to find a match.</p>
               </div>
             )}
           </div>
@@ -205,7 +183,7 @@ export default function SwapRequestModal({
                           ? 'bg-primary-100 text-primary-800' 
                           : 'bg-indigo-100 text-indigo-800'
                       }`}>
-                        {selectedShift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                        {shiftLabel(selectedShift)}
                         {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime} - ${selectedShift.endTime})`}
                       </span>
                     </div>
@@ -227,19 +205,21 @@ export default function SwapRequestModal({
                 </div>
               ) : potentialMatches.length > 0 ? (
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
-                  {potentialMatches.map((match, index) => (
+                  {potentialMatches.map((match) => (
                     <SwapMatchCard 
-                      key={index} 
+                      key={match.user.id} 
                       match={match} 
-                      onSelect={() => handleSelectMatch(match.user.id, match.availability.id)} 
+                      onSelect={() => handleSelectMatch(match)} 
                     />
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-6 bg-gray-50 rounded-md">
                   <RefreshCw className="h-8 w-8 text-gray-300 mx-auto mb-2" />
-                  <p className="text-gray-500">No matches found currently</p>
-                  <p className="text-sm text-gray-500 mt-1">You can still create an open request</p>
+                  <p className="text-gray-500">{hasError ? "Couldn't check for matches" : "No matches for this shift yet"}</p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {hasError ? "Go back and select the shift to try again." : "Try another shift, or browse clinicians by hub."}
+                  </p>
                 </div>
               )}
             </div>
@@ -261,21 +241,20 @@ export default function SwapRequestModal({
                           ? 'bg-primary-100 text-primary-800' 
                           : 'bg-indigo-100 text-indigo-800'
                       }`}>
-                        {selectedShift.shiftType === 'day' ? 'Day Shift' : 'Night Shift'}
+                        {shiftLabel(selectedShift)}
                         {selectedShift.startTime && selectedShift.endTime && ` (${selectedShift.startTime} - ${selectedShift.endTime})`}
                       </span>
                     </div>
                   </div>
 
-                  {selectedResponderId && (
+                  {selectedMatch && (
                     <div>
                       <h3 className="text-sm text-gray-500">Matched With</h3>
                       <div className="font-medium">
-                        {potentialMatches.find(m => m.user.id === selectedResponderId)?.user.firstName || 'Paramedic'} {' '}
-                        {potentialMatches.find(m => m.user.id === selectedResponderId)?.user.lastName || ''}
+                        {selectedMatch.user.firstName} {selectedMatch.user.lastName}
                       </div>
                       <div className="text-sm text-gray-500 mt-1">
-                        Same clinical grade: {potentialMatches.find(m => m.user.id === selectedResponderId)?.user.clinicalGrade.replace('_', ' ')}
+                        Clinical grade: {selectedMatch.user.clinicalGrade.replace('_', ' ')}
                       </div>
                     </div>
                   )}
@@ -285,9 +264,7 @@ export default function SwapRequestModal({
                       <AlertTriangle className="h-5 w-5 text-yellow-500 mr-2 flex-shrink-0" />
                       <div>
                         <p className="text-sm text-yellow-800">
-                          {selectedResponderId 
-                            ? "The paramedic will be notified of your swap request and can accept or decline it." 
-                            : "Your request will be visible to all paramedics with the same clinical grade who are available."}
+                          They'll see your request in their Swap Requests and can accept or decline it.
                         </p>
                         <p className="text-sm text-yellow-800 mt-1">
                           Once accepted, you'll need to formally submit the swap in the GRS system.
@@ -318,15 +295,9 @@ export default function SwapRequestModal({
             Cancel
           </Button>
           
-          {step === 'find-matches' && (
-            <Button onClick={handleCreateRequest} disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Open Request"}
-            </Button>
-          )}
-          
           {step === 'confirm' && (
             <Button onClick={handleCreateRequest} disabled={isLoading}>
-              {isLoading ? "Creating..." : "Confirm Request"}
+              {isLoading ? "Sending..." : "Send Request"}
             </Button>
           )}
         </DialogFooter>

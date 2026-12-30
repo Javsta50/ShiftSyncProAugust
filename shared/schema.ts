@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, json, serial, integer, boolean, timestamp, pgEnum, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -92,12 +92,15 @@ export const messages = pgTable("messages", {
   isRead: boolean("is_read").default(false),
 });
 
-// Sessions table for persistent authentication
-export const sessions = pgTable("sessions", {
-  sid: text("sid").primaryKey(),
-  sess: text("sess").notNull(),
-  expire: timestamp("expire", { mode: 'date' }).notNull(),
-});
+// Session table for persistent authentication. The name and columns must match
+// what connect-pg-simple expects (see the store setup in server/database-storage.ts).
+export const sessions = pgTable("session", {
+  sid: varchar("sid").primaryKey(),
+  sess: json("sess").notNull(),
+  expire: timestamp("expire", { precision: 6 }).notNull(),
+}, (table) => [
+  index("IDX_session_expire").on(table.expire),
+]);
 
 // Favorite clinicians table
 export const favoriteClinicians = pgTable("favorite_clinicians", {
@@ -130,15 +133,17 @@ export const insertShiftSchema = createInsertSchema(shifts)
     return data;
   });
 
-export const insertAvailabilitySchema = createInsertSchema(availability)
-  .omit({ id: true })
-  .transform((data) => {
-    // Ensure date is a Date object
-    if (data.date && !(data.date instanceof Date)) {
-      // If it's a string ISO date or date string, convert to Date
-      data.date = new Date(data.date);
-    }
-    return data;
+// Dates arrive as ISO strings in JSON, so convert them before validating
+export const insertAvailabilitySchema = createInsertSchema(availability, {
+  date: z.union([z.string(), z.date()]).pipe(z.coerce.date()),
+}).omit({ id: true });
+
+// Only the date and status can change; ownership can't
+export const updateAvailabilitySchema = insertAvailabilitySchema
+  .pick({ date: true, status: true })
+  .partial()
+  .refine((data) => data.date !== undefined || data.status !== undefined, {
+    message: "Provide a date or status to update",
   });
 
 export const insertSwapRequestSchema = createInsertSchema(swapRequests).omit({ id: true, createdAt: true, updatedAt: true });
@@ -171,6 +176,12 @@ export const hubSelectionSchema = z.object({
 
 // Define types
 export type User = typeof users.$inferSelect;
+// The only user fields that may be sent to other users
+export type PublicUser = Pick<User, "id" | "firstName" | "lastName" | "clinicalGrade" | "paramedicBase" | "hub" | "swapUrgency">;
+export type SwapMatch = {
+  user: PublicUser;
+  restDay: { id: number; date: Date };
+};
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Shift = typeof shifts.$inferSelect;
 export type InsertShift = z.infer<typeof insertShiftSchema>;

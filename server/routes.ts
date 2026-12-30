@@ -9,6 +9,7 @@ import {
   insertUserSchema, 
   insertShiftSchema,
   insertAvailabilitySchema,
+  updateAvailabilitySchema,
   insertSwapRequestSchema,
   insertMessageSchema,
   User
@@ -43,25 +44,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Session configuration with database persistence
-  // Detect production environment - only use REPLIT_DEPLOYMENT for true production
-  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
-  // Detect if we're in Replit environment (but not necessarily production)
-  const isReplit = !!(process.env.REPL_ID || process.env.REPL_SLUG);
+  const isProduction = process.env.NODE_ENV === 'production';
   console.log('Environment settings:', {
     nodeEnv: process.env.NODE_ENV,
-    replitDeployment: process.env.REPLIT_DEPLOYMENT,
-    replId: process.env.REPL_ID,
-    replSlug: process.env.REPL_SLUG,
-    isProduction,
-    isReplit,
-    secure: isReplit // Use HTTPS for all Replit environments
+    isProduction
   });
   
   // Run authentication configuration test
   testSessionConfiguration();
   
   // Configure session with production-safe settings
-  app.set('trust proxy', 1); // Trust first proxy (Replit)
+  app.set('trust proxy', 1); // Trust the hosting platform's HTTPS proxy
   
   app.use(session({
     secret: process.env.SESSION_SECRET || "shiftsync-secret-key-2024",
@@ -70,7 +63,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true, // Secure cookie access
-      secure: isReplit, // Use secure cookies in all Replit environments
+      secure: isProduction, // Production must be served over HTTPS
       sameSite: "lax", // Use lax for better compatibility
       domain: undefined // Let browser handle domain automatically
     },
@@ -737,9 +730,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to update this availability" });
       }
       
-      const updatedAvailability = await storage.updateAvailability(availabilityId, req.body);
+      const updatedAvailability = await storage.updateAvailability(
+        availabilityId,
+        updateAvailabilitySchema.parse(req.body)
+      );
       res.status(200).json(updatedAvailability);
     } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
       res.status(500).json({ message: "Failed to update availability" });
     }
   });

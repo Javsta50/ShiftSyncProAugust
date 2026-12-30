@@ -7,10 +7,9 @@ export function testSessionConfiguration() {
   console.log('=== Session Configuration Test ===');
   console.log('Environment Variables:');
   console.log('NODE_ENV:', process.env.NODE_ENV);
-  console.log('REPLIT_DEPLOYMENT:', process.env.REPLIT_DEPLOYMENT);
   console.log('SESSION_SECRET set:', !!process.env.SESSION_SECRET);
   
-  const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+  const isProduction = process.env.NODE_ENV === 'production';
   console.log('Computed isProduction:', isProduction);
   
   console.log('Session Cookie Settings:');

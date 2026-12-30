@@ -2,13 +2,8 @@ import { createContext, useContext, useState, ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { SwapRequest, InsertSwapRequest, Message, InsertMessage, User, Availability, Shift } from "@shared/schema";
+import { SwapRequest, InsertSwapRequest, Message, InsertMessage, SwapMatch } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-
-interface SwapMatch {
-  user: User;
-  availability: Availability;
-}
 
 interface SwapContextType {
   swapRequests: SwapRequest[];

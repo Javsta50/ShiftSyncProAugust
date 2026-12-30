@@ -1,23 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
+import type { SwapMatch } from "@shared/schema";
 import { User, Calendar } from "lucide-react";
 
 interface SwapMatchCardProps {
-  match: {
-    user: {
-      id: number;
-      firstName: string;
-      lastName: string;
-      paramedicId: string;
-      clinicalGrade: string;
-      hub?: string;
-    };
-    availability: {
-      id: number;
-      date: string;
-      status: string;
-    };
-  };
+  match: SwapMatch;
   onSelect: () => void;
 }
 
@@ -55,7 +42,7 @@ export default function SwapMatchCard({ match, onSelect }: SwapMatchCardProps) {
           <div className="mt-2 text-sm flex items-center">
             <Calendar className="h-3 w-3 text-gray-400 mr-1" />
             <span className="text-gray-600">
-              Available {formatDistanceToNow(new Date(match.availability.date), { addSuffix: true })}
+              Available off day: {format(new Date(match.restDay.date), 'EEE, MMM d')}
             </span>
           </div>
         </div>
