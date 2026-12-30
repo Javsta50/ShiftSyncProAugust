@@ -158,6 +158,7 @@ async function seed() {
         responderId: responder.id,
         requesterShiftId: pair(requester.id, responder.id).id,
         selectedResponderShiftIds: offer ? [offer.id] : [],
+        agreedResponderShiftId: done ? offer?.id : null,
         status: swap.status,
         requesterAgreed: done,
         responderAgreed: done,

@@ -528,7 +528,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+  async markSwapAgreed(swapRequestId: number, userId: number, agreedResponderShiftId?: number | null): Promise<SwapRequest | undefined> {
     // First get the swap request to check if user is requester or responder
     const swapRequest = await this.getSwapRequest(swapRequestId);
     if (!swapRequest) {
@@ -545,6 +545,7 @@ export class DatabaseStorage implements IStorage {
     } else if (swapRequest.responderId === userId) {
       updateData.responderAgreed = true;
       updateData.responderAgreedAt = now;
+      updateData.agreedResponderShiftId = agreedResponderShiftId ?? null;
     } else {
       return undefined; // User is not part of this swap
     }
@@ -587,6 +588,7 @@ export class DatabaseStorage implements IStorage {
     } else if (swapRequest.responderId === userId) {
       updateData.responderAgreed = false;
       updateData.responderAgreedAt = null;
+      updateData.agreedResponderShiftId = null;
     } else {
       return undefined; // User is not part of this swap
     }

@@ -45,7 +45,7 @@ export interface IStorage {
   createSwapRequest(swapRequest: InsertSwapRequest): Promise<SwapRequest>;
   updateSwapRequest(id: number, swapRequest: Partial<InsertSwapRequest>): Promise<SwapRequest | undefined>;
   deleteSwapRequest(id: number): Promise<boolean>;
-  markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
+  markSwapAgreed(swapRequestId: number, userId: number, agreedResponderShiftId?: number | null): Promise<SwapRequest | undefined>;
   markSwapUnAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined>;
   
   // Message methods
@@ -322,6 +322,7 @@ export class MemStorage implements IStorage {
     const now = new Date();
     const swapRequest: SwapRequest = { 
       ...insertSwapRequest, 
+      agreedResponderShiftId: null,
       id, 
       createdAt: now,
       updatedAt: now
@@ -358,7 +359,7 @@ export class MemStorage implements IStorage {
     return this.swapRequests.delete(id);
   }
 
-  async markSwapAgreed(swapRequestId: number, userId: number): Promise<SwapRequest | undefined> {
+  async markSwapAgreed(swapRequestId: number, userId: number, agreedResponderShiftId?: number | null): Promise<SwapRequest | undefined> {
     const swapRequest = this.swapRequests.get(swapRequestId);
     if (!swapRequest) return undefined;
 
@@ -372,6 +373,7 @@ export class MemStorage implements IStorage {
     } else if (swapRequest.responderId === userId) {
       updateData.responderAgreed = true;
       updateData.responderAgreedAt = now;
+      updateData.agreedResponderShiftId = agreedResponderShiftId ?? null;
     } else {
       return undefined; // User is not part of this swap
     }
@@ -408,6 +410,7 @@ export class MemStorage implements IStorage {
     } else if (swapRequest.responderId === userId) {
       swapRequest.responderAgreed = false;
       swapRequest.responderAgreedAt = null;
+      swapRequest.agreedResponderShiftId = null;
     }
 
     // If the swap was completed, change it back to accepted status

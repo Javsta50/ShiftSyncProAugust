@@ -1,21 +1,22 @@
 import { useState } from "react";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LoginForm from "@/components/auth/login-form";
 import SignupForm from "@/components/auth/signup-form";
 import ForgotPassword from "@/components/auth/forgot-password";
-import AppPreview from "@/components/app-preview";
 import TermsOfService from "@/components/legal/terms-of-service";
 import PrivacyPolicy from "@/components/legal/privacy-policy";
 
 export default function AuthTabs() {
-  const [activeTab, setActiveTab] = useState<string>("signin");
+  const [location, navigate] = useLocation();
+  const activeTab = location === "/signup" ? "signup" : "signin";
   const [showForgotPassword, setShowForgotPassword] = useState<boolean>(false);
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showPrivacy, setShowPrivacy] = useState<boolean>(false);
   
   const handleTabChange = (value: string) => {
-    setActiveTab(value);
+    navigate(value === "signup" ? "/signup" : "/login", { replace: true });
     setShowForgotPassword(false);
   };
   
@@ -38,7 +39,9 @@ export default function AuthTabs() {
             </svg>
           </div>
         </div>
-        <h2 className="text-3xl font-extrabold text-gray-900">ShiftSyncpro</h2>
+        <h2 className="text-3xl font-extrabold text-gray-900">
+          <Link href="/">ShiftSyncpro</Link>
+        </h2>
         <p className="mt-2 text-gray-600">Paramedic shift swaps made simple.</p>
         <p className="text-gray-600">Find and request shift swaps quickly and easily</p>
       </div>
@@ -48,7 +51,7 @@ export default function AuthTabs() {
           {showForgotPassword ? (
             <ForgotPassword onBackToLogin={handleBackToLogin} />
           ) : (
-            <Tabs defaultValue={activeTab} onValueChange={handleTabChange} className="w-full">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">
                 <TabsTrigger value="signin" className="py-3">Sign In</TabsTrigger>
                 <TabsTrigger value="signup" className="py-3">Sign Up</TabsTrigger>
@@ -86,11 +89,6 @@ export default function AuthTabs() {
         </div>
       </div>
       
-      {/* App Preview - visible on large screens and up only */}
-      <div className="fixed bottom-6 right-6 z-10 lg:block hidden">
-        <AppPreview />
-      </div>
-
       {/* Legal Documents Modals */}
       <TermsOfService open={showTerms} onOpenChange={setShowTerms} />
       <PrivacyPolicy open={showPrivacy} onOpenChange={setShowPrivacy} />

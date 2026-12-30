@@ -24,6 +24,8 @@ import { format } from "date-fns";
 import Chat from "@/components/messages/chat";
 import { Helmet } from "react-helmet-async";
 import { ChevronLeft, MessageSquare, Calendar, User, Clock, Info } from "lucide-react";
+import { AgreeSwapDialog } from "@/components/swaps/agree-swap-dialog";
+import { SwapTerms } from "@/components/swaps/swap-terms";
 import { DeleteSwapRequestDialog } from "@/components/swaps/delete-swap-request-dialog";
 
 export default function Messages() {
@@ -42,17 +44,19 @@ function MessagesContent() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isAgreeing, setIsAgreeing] = useState(false);
+  const [showAgreeDialog, setShowAgreeDialog] = useState(false);
   const [isUnagreeing, setIsUnagreeing] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUndoingDecline, setIsUndoingDecline] = useState(false);
 
-  const handleDealAgreed = async () => {
+  const handleDealAgreed = async (agreedResponderShiftId?: number) => {
     if (!selectedSwapRequest) return;
     
     setIsAgreeing(true);
     try {
-      await markSwapAgreed(selectedSwapRequest.id);
+      await markSwapAgreed(selectedSwapRequest.id, agreedResponderShiftId);
+      setShowAgreeDialog(false);
       toast({
         title: "Deal agreed",
         description: "You have agreed to this swap deal.",
@@ -275,9 +279,20 @@ function MessagesContent() {
               </div>
             </div>
 
+            {selectedSwapRequest.responderId === user?.id && (
+              <AgreeSwapDialog
+                key={selectedSwapRequest.id}
+                isOpen={showAgreeDialog}
+                onClose={() => setShowAgreeDialog(false)}
+                swapRequest={selectedSwapRequest}
+                isAgreeing={isAgreeing}
+                onAgree={handleDealAgreed}
+              />
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
               <div className="lg:col-span-2 order-1 lg:order-1">
-                <Card className="min-h-[400px] h-[calc(100vh-280px)] sm:h-[calc(100vh-300px)] md:h-[calc(100vh-320px)] lg:h-[calc(80vh-180px)] flex flex-col">
+                <Card className="min-h-[340px] h-[calc(100vh-328px)] sm:h-[calc(100vh-348px)] md:min-h-[400px] md:h-[calc(100vh-320px)] lg:h-[calc(80vh-180px)] flex flex-col">
                   <CardHeader className="pb-2 px-3 pt-3 md:pb-3 md:px-6 md:pt-6 flex-shrink-0">
                     <CardTitle className="text-base md:text-xl">Chat</CardTitle>
                   </CardHeader>
@@ -343,24 +358,8 @@ function MessagesContent() {
                     <Separator />
                     
                     <div>
-                      <h3 className="text-sm font-medium text-gray-500">Shift Details</h3>
-                      <div className="mt-1 space-y-1">
-                        {(selectedSwapRequest as any).requesterShift && (
-                          <>
-                            <p className="flex items-center text-sm">
-                              <Calendar className="h-4 w-4 mr-1 text-gray-400" />
-                              {format(new Date((selectedSwapRequest as any).requesterShift.date), 'EEEE, MMM d, yyyy')}
-                            </p>
-                            <p className="flex items-center text-sm">
-                              <Clock className="h-4 w-4 mr-1 text-gray-400" />
-                              {(selectedSwapRequest as any).requesterShift.startTime} - {(selectedSwapRequest as any).requesterShift.endTime}
-                            </p>
-                            <p className="text-sm text-gray-600 capitalize">
-                              {(selectedSwapRequest as any).requesterShift.shiftType?.replace('_', ' ')}
-                            </p>
-                          </>
-                        )}
-                      </div>
+                      <h3 className="text-sm font-medium text-gray-500 mb-2">The Swap</h3>
+                      <SwapTerms swapRequest={selectedSwapRequest} userId={user?.id} />
                     </div>
                     
                     <Separator />
@@ -430,7 +429,7 @@ function MessagesContent() {
                           ) : selectedSwapRequest.requesterId === user?.id ? (
                             <Button
                               size="sm"
-                              onClick={handleDealAgreed}
+                              onClick={() => handleDealAgreed()}
                               disabled={isAgreeing || selectedSwapRequest.status === 'completed'}
                               className="bg-green-600 hover:bg-green-700 text-white h-8 px-3"
                             >
@@ -484,7 +483,7 @@ function MessagesContent() {
                           ) : selectedSwapRequest.responderId === user?.id ? (
                             <Button
                               size="sm"
-                              onClick={handleDealAgreed}
+                              onClick={() => setShowAgreeDialog(true)}
                               disabled={isAgreeing || selectedSwapRequest.status === 'completed'}
                               className="bg-green-600 hover:bg-green-700 text-white h-8 px-3"
                             >

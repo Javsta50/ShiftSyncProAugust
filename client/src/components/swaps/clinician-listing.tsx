@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, CheckCircle, Eye } from "lucide-react";
+import { Loader2, UserCheck, Search, Calendar, UserX, Filter, CalendarRange, Users, ChevronDown, ChevronUp, CheckCircle, Eye, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -17,7 +17,8 @@ import { format, isSameDay, isWithinInterval, parseISO, addDays } from "date-fns
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
 import { Label } from "@/components/ui/label";
-import { useCalendar } from "@/hooks/use-calendar";
+import { useSwapMatching } from "@/hooks/use-swap-matching";
+import { formatDay } from "./swap-sections";
 import { useAuth } from "@/hooks/use-auth";
 
 // Interface for agreed swap data from API
@@ -58,7 +59,6 @@ export default function ClinicianListing({
   const { user: currentUser } = useAuth();
 
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
-  const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [selectedClinician, setSelectedClinician] = useState<User | null>(null);
   const [restDayAvailability, setRestDayAvailability] = useState<Availability | null>(null);
   const [cliniciansWithRestDays, setClinicianWithRestDays] = useState<ClinicianWithRestDays[]>([]);
@@ -71,7 +71,8 @@ export default function ClinicianListing({
   const [collapsedSeekingCoverage, setCollapsedSeekingCoverage] = useState<Set<number>>(new Set());
   const [collapsedOffDays, setCollapsedOffDays] = useState<Set<number>>(new Set());
   const [showNotAvailableUsers, setShowNotAvailableUsers] = useState(false);
-  const { shifts: myShifts } = useCalendar();
+  const { getMyDay, getClash } = useSwapMatching();
+  const [shownOtherDays, setShownOtherDays] = useState<Set<number>>(new Set());
   
   // Fetch agreed swaps to filter out shifts that are already part of completed deals
   const { data: agreedSwaps = [] } = useQuery<AgreedSwap[]>({
@@ -495,11 +496,6 @@ export default function ClinicianListing({
     };
     setRestDayAvailability(availability);
     
-    toast({
-      title: "Rest day selected",
-      description: `Selected ${format(new Date(restDay.date), 'EEEE, MMMM do, yyyy')}`,
-    });
-    
     // Show confirmation dialog
     setShowConfirmationDialog(true);
   };
@@ -818,6 +814,15 @@ export default function ClinicianListing({
                 {filteredClinicianList.map(({ clinician, restDays, seekingCoverageShifts }) => {
                   const statusInfo = getStatusInfo(clinician);
                   const isExpanded = expandedCards.has(clinician.id);
+                  // Leave out off days already used in an agreed swap, either to cover someone or in return for cover
+                  const availableRestDays = restDays.filter(restDay => {
+                    const dateKey = `${clinician.id}-${new Date(restDay.date).toISOString().split('T')[0]}`;
+                    return !agreedResponderDates.has(dateKey) && !agreedRequesterRestDates.has(dateKey);
+                  });
+                  // Only days when the current user has a shift to give away can lead to a swap
+                  const days = availableRestDays.map(restDay => ({ restDay, myShifts: getMyDay(restDay.date).offerable }));
+                  const matchingDays = days.filter(day => day.myShifts.length > 0);
+                  const otherDays = days.filter(day => day.myShifts.length === 0);
                   
                   return (
                     <div 
@@ -848,6 +853,12 @@ export default function ClinicianListing({
                               <span>•</span>
                               <span className="truncate">{clinician.hub}</span>
                             </div>
+                            {matchingDays.length > 0 && (
+                              <p className="mt-1 flex items-center text-xs font-medium text-green-700">
+                                <Check className="h-3 w-3 mr-1" aria-hidden="true" />
+                                Can cover you on {matchingDays.length} {matchingDays.length === 1 ? "day" : "days"}
+                              </p>
+                            )}
                           </div>
                         </div>
                         {/* Expand/collapse icon */}
@@ -899,7 +910,7 @@ export default function ClinicianListing({
                                     }}
                                   >
                                     <div className="flex items-center">
-                                      <span className="text-orange-600 font-semibold">Seeking Coverage:</span>
+                                      <span className="text-orange-700 font-semibold">Shifts {clinician.firstName} needs covered</span>
                                       <span className="ml-1 text-gray-500">({availableSeekingCoverageShifts.length})</span>
                                     </div>
                                     {isSeekingCoverageCollapsed ? (
@@ -910,15 +921,17 @@ export default function ClinicianListing({
                                   </button>
                                   {!isSeekingCoverageCollapsed && (
                                     availableSeekingCoverageShifts.length > 0 ? (
-                                      <div className="max-h-20 overflow-y-auto mb-1">
-                                        <div className="grid grid-cols-2 gap-1">
-                                          {availableSeekingCoverageShifts.map((shift: any) => (
+                                      <div className="mb-1">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                                          {availableSeekingCoverageShifts.map((shift: any) => {
+                                            const clash = getClash(shift.date);
+                                            return (
                                             <div 
                                               key={shift.id}
                                               className="border rounded px-2 py-1 text-xs border-orange-200 bg-orange-50"
                                             >
                                               <div className="font-medium text-orange-700">
-                                                {format(new Date(shift.date), 'EEE, MMM d, yyyy')}
+                                                {formatDay(shift.date)}
                                               </div>
                                               <div className="text-orange-600">
                                                 {shift.startTime && shift.endTime 
@@ -926,8 +939,17 @@ export default function ClinicianListing({
                                                   : "Time TBD"
                                                 }
                                               </div>
+                                              {clash ? (
+                                                <div className="mt-0.5 text-gray-600">{clash}</div>
+                                              ) : (
+                                                <div className="mt-0.5 flex items-center font-medium text-green-700">
+                                                  <Check className="h-3 w-3 mr-1" aria-hidden="true" />
+                                                  You're free this day
+                                                </div>
+                                              )}
                                             </div>
-                                          ))}
+                                            );
+                                          })}
                                         </div>
                                       </div>
                                     ) : (
@@ -946,17 +968,7 @@ export default function ClinicianListing({
                           {/* Available Rest Days Section */}
                           <div className="mt-2">
                             {(() => {
-                              // Filter out rest days that have been used in agreed swaps (by user + date)
-                              // Check both: as responder (their rest day for requester's shift) AND as requester (their rest day for responder's coverage)
-                              const availableRestDays = restDays.filter(restDay => {
-                                const restDate = new Date(restDay.date).toISOString().split('T')[0];
-                                const dateKey = `${clinician.id}-${restDate}`;
-                                const isAgreedAsResponder = agreedResponderDates.has(dateKey);
-                                const isAgreedAsRequester = agreedRequesterRestDates.has(dateKey);
-                                const isAgreed = isAgreedAsResponder || isAgreedAsRequester;
-                                console.log(`Rest day ${restDay.id} for user ${clinician.id} on ${restDate}: asResponder=${isAgreedAsResponder}, asRequester=${isAgreedAsRequester}`);
-                                return !isAgreed;
-                              });
+                              const showOtherDays = shownOtherDays.has(clinician.id);
                               
                               const isOffDaysCollapsed = collapsedOffDays.has(clinician.id);
                               return (
@@ -977,8 +989,8 @@ export default function ClinicianListing({
                                   >
                                     <div className="flex items-center">
                                       <Calendar className="h-3.5 w-3.5 mr-1 text-green-600" />
-                                      <span>{clinician.firstName}'s Off Days</span> 
-                                      <span className="ml-1 text-gray-500">({availableRestDays.length})</span>
+                                      <span className="text-green-800 font-semibold">Days {clinician.firstName} can work for you</span>
+                                      <span className="ml-1 text-gray-500">({matchingDays.length})</span>
                                     </div>
                                     {isOffDaysCollapsed ? (
                                       <ChevronDown className="h-4 w-4 text-gray-500" />
@@ -988,24 +1000,56 @@ export default function ClinicianListing({
                                   </button>
                                   {!isOffDaysCollapsed && (
                                     availableRestDays.length > 0 ? (
-                                      <div className="max-h-20 overflow-y-auto">
-                                        <div className="grid grid-cols-3 gap-1">
-                                          {availableRestDays.map(restDay => (
-                                            <Button 
-                                              key={restDay.id}
-                                              variant="outline" 
-                                              className="text-left justify-start px-2 py-1 h-auto text-xs"
-                                              size="sm"
-                                              onClick={() => handleRequestSwap(clinician, restDay)}
-                                            >
-                                              <div>
-                                                <div className="font-medium text-green-700">
-                                                  {format(new Date(restDay.date), 'MMM d, yyyy')}
+                                      <div className="space-y-2">
+                                        {matchingDays.length > 0 ? (
+                                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1">
+                                            {matchingDays.map(({ restDay, myShifts }) => (
+                                              <Button
+                                                key={restDay.id}
+                                                variant="outline"
+                                                className="justify-start whitespace-normal px-2 py-1 h-auto text-left text-xs border-green-300 bg-green-50 hover:bg-green-100"
+                                                size="sm"
+                                                onClick={() => handleRequestSwap(clinician, restDay)}
+                                              >
+                                                <div>
+                                                  <div className="font-medium text-green-800">{formatDay(restDay.date)}</div>
+                                                  <div className="font-normal text-green-700">
+                                                    {myShifts.length > 1
+                                                      ? `Can cover one of your ${myShifts.length} shifts`
+                                                      : myShifts[0].startTime && myShifts[0].endTime
+                                                        ? `Can cover your ${myShifts[0].startTime} – ${myShifts[0].endTime}`
+                                                        : "Can cover your shift"}
+                                                  </div>
                                                 </div>
-                                              </div>
-                                            </Button>
-                                          ))}
-                                        </div>
+                                              </Button>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <p className="rounded border border-gray-200 bg-gray-50 p-2 text-xs text-gray-600">
+                                            None of {clinician.firstName}'s off days fall on a shift you can swap.
+                                          </p>
+                                        )}
+                                        {otherDays.length > 0 && (
+                                          <div>
+                                            <button
+                                              type="button"
+                                              className="text-xs text-gray-600 underline hover:text-gray-900"
+                                              aria-expanded={showOtherDays}
+                                              onClick={() => setShownOtherDays(prev => {
+                                                const next = new Set(prev);
+                                                if (!next.delete(clinician.id)) next.add(clinician.id);
+                                                return next;
+                                              })}
+                                            >
+                                              {showOtherDays ? "Hide" : "Show"} {otherDays.length} off {otherDays.length === 1 ? "day" : "days"} when you have no shift to swap
+                                            </button>
+                                            {showOtherDays && (
+                                              <p className="mt-1 text-xs text-gray-600">
+                                                {otherDays.map(({ restDay }) => formatDay(restDay.date)).join(", ")}
+                                              </p>
+                                            )}
+                                          </div>
+                                        )}
                                       </div>
                                     ) : (
                                       <div className="p-2 bg-gray-50 border border-gray-200 rounded">
@@ -1061,7 +1105,6 @@ export default function ClinicianListing({
         selectedUser={selectedClinician}
         restDayAvailability={restDayAvailability}
         selectedRestDay={selectedRestDay}
-        shiftId={selectedShiftId || (selectedRestDay?.id ?? undefined)}
         seekingCoverageShifts={selectedClinicianData?.seekingCoverageShifts || []}
       />
     </>

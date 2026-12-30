@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import BetaBanner from "@/components/ui/beta-banner";
 import NotFound from "@/pages/not-found";
+import Landing from "@/pages/landing";
 import Auth from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
@@ -14,7 +15,8 @@ import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
 import MobileNavigation from "@/components/layout/mobile-navigation";
-import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import SwapStatusToggle from "@/components/layout/swap-status-toggle";
+import { AuthProvider, SIGNED_OUT_PATHS, useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -48,7 +50,9 @@ function Router() {
   
   return (
     <Switch>
-      <Route path="/" component={Auth} />
+      <Route path="/" component={Landing} />
+      <Route path="/login" component={Auth} />
+      <Route path="/signup" component={Auth} />
       <Route path="/calendar-demo" component={CalendarDemo} />
       <ProtectedRoute path="/dashboard" component={Dashboard} />
       <ProtectedRoute path="/calendar" component={Calendar} />
@@ -65,8 +69,8 @@ function App() {
   const [location] = useLocation();
   const isMobile = useIsMobile();
   
-  // Check if current location is auth page or our special demo page
-  const isAuthPage = location === "/" || location === "/forgot-password" || location === "/calendar-demo";
+  // Check if current location is a signed-out page or our special demo page
+  const isAuthPage = SIGNED_OUT_PATHS.includes(location) || location === "/forgot-password" || location === "/calendar-demo";
   
   return (
     <QueryClientProvider client={queryClient}>
@@ -74,10 +78,11 @@ function App() {
         <TooltipProvider>
           <div className="min-h-screen flex flex-col">
             {!isAuthPage && <Header />}
-            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
+            <main className={`flex-1 ${!isAuthPage ? 'pt-16 pb-36 md:pb-16' : ''}`}>
               <Router />
             </main>
             {!isAuthPage && isMobile && <MobileNavigation />}
+            {!isAuthPage && <SwapStatusToggle />}
             <Toaster />
             <BetaBanner />
           </div>
