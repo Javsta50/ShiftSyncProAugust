@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Shift, User, Availability } from "@shared/schema";
+import { Shift, PublicUser, SwapMatch } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
@@ -11,12 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-interface SwapMatch {
-  user: User;
-  availability: Availability;
-  shift?: Shift;
-}
 
 interface SwapFinderProps {
   shift: Shift;
@@ -68,7 +62,6 @@ export function SwapFinder({ shift }: SwapFinderProps) {
     try {
       await createSwapRequest({
         requesterShiftId: shift.id,
-        responderAvailabilityId: selectedMatch.availability.id,
         responderId: selectedMatch.user.id
       });
       
@@ -98,7 +91,7 @@ export function SwapFinder({ shift }: SwapFinderProps) {
   };
   
   // Get initials for avatar
-  const getInitials = (user: User) => {
+  const getInitials = (user: PublicUser) => {
     return (user.firstName[0] + user.lastName[0]).toUpperCase();
   };
   
@@ -226,7 +219,7 @@ export function SwapFinder({ shift }: SwapFinderProps) {
                 <div className="text-center">↔️</div>
                 <div className="flex-1 p-3 border rounded-md">
                   <p className="text-sm font-semibold">Their Availability</p>
-                  <p>{format(new Date(selectedMatch.availability.date), 'EEEE, MMM d')}</p>
+                  <p>{format(new Date(selectedMatch.restDay.date), 'EEEE, MMM d')}</p>
                   <Badge variant="secondary">
                     Available for Swap
                   </Badge>

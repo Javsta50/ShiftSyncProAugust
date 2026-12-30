@@ -55,7 +55,7 @@ export default function PrivacyPolicy({ open, onOpenChange }: PrivacyPolicyProps
               <p className="mb-2">We do not sell or rent your data.</p>
               <p className="mb-2">We may share data only with:</p>
               <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>Trusted third-party services (e.g., Replit) for hosting, or analytics — only to the extent required.</li>
+                <li>Trusted third-party services for hosting, or analytics — only to the extent required.</li>
                 <li>Law enforcement or regulatory authorities if legally required.</li>
               </ul>
               <p className="mt-2 text-sm">All providers are under strict confidentiality and data protection obligations.</p>

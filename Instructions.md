@@ -15,7 +15,7 @@ After deep analysis of the codebase, I've identified multiple critical authentic
 - **Impact:** Cookies not being sent with requests in production, causing authentication failures
 
 **Evidence:**
-- Environment check shows `NODE_ENV` is empty/undefined in Replit deployment
+- Environment check shows `NODE_ENV` is empty/undefined in deployment
 - Session cookies require `secure: true` in production but browser can't send them over HTTPS
 - Upload endpoint at `/api/shifts/import` requires authentication via `requireAuth` middleware
 - Console logs show "User not authenticated, no session or userId"
@@ -24,12 +24,12 @@ After deep analysis of the codebase, I've identified multiple critical authentic
 
 **Current Implementation:**
 ```javascript
-const isProduction = !!(process.env.REPLIT_DEPLOYMENT || process.env.NODE_ENV === 'production');
+const isProduction = process.env.NODE_ENV === 'production';
 ```
 
-**Problem:** While the code attempts to detect Replit deployment, the session configuration still relies on `NODE_ENV`:
+**Problem:** While the code attempts to detect deployment, the session configuration still relies on `NODE_ENV`:
 ```javascript
-secure: process.env.NODE_ENV === 'production'  // ❌ Always false in Replit
+secure: process.env.NODE_ENV === 'production'  // ❌ Always false when NODE_ENV is unset
 ```
 
 ### 3. Session Management Issues

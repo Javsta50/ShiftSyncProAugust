@@ -1,5 +1,5 @@
 import { 
-  users, type User, type InsertUser, 
+  users, type User, type SwapMatch, type InsertUser, 
   shifts, type Shift, type InsertShift,
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
@@ -7,11 +7,18 @@ import {
   favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, between, or, sql, inArray, ne, isNull, not } from "drizzle-orm";
+import { eq, and, between, or, sql, inArray, ne, isNull, not, type SQL } from "drizzle-orm";
 import { IStorage } from "./storage";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
+
+// Dates are stored in UTC, some as UK midnight and some as UTC midnight. In
+// summer those fall on different UTC days, so compare them as UK calendar days.
+const ukDay = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(date);
+const ukDaySql = (column: SQL) =>
+  sql`(${column} AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/London')::date`;
 
 export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
@@ -20,8 +27,8 @@ export class DatabaseStorage implements IStorage {
     const PostgresSessionStore = connectPg(session);
     this.sessionStore = new PostgresSessionStore({ 
       pool,
-      tableName: 'session', // Match the existing session table
-      createTableIfMissing: false, // Table already exists
+      tableName: 'session', // Defined in shared/schema.ts
+      createTableIfMissing: false, // Created by `npm run db:push`
       pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
       schemaName: 'public'
     });
@@ -627,74 +634,57 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Special methods for finding potential swaps
-  async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability, shift?: Shift }[]> {
-    // Get the shift
+  // Find people who could cover a shift: they marked that day as an
+  // "Available Off Day", are looking for swaps, didn't work the night before,
+  // and haven't already agreed to cover someone else that day.
+  async findPotentialSwaps(userId: number, shiftId: number): Promise<SwapMatch[]> {
     const shift = await this.getShift(shiftId);
     if (!shift) {
       return [];
     }
-    
-    // Get the user
-    const user = await this.getUser(userId);
-    if (!user) {
-      return [];
-    }
-    
-    // Get the shift date
-    const shiftDate = new Date(shift.date);
-    
-    // Get all users who have rest days on the requested date
-    const allPotentialMatches = await db
-      .select({
-        user: users,
-        availability: availability
+
+    const day = ukDay(shift.date);
+
+    return db
+      // One match per person, even if the day was entered twice
+      .selectDistinctOn([users.id], {
+        // These rows are sent to other users, so never select the whole users table
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          clinicalGrade: users.clinicalGrade,
+          paramedicBase: users.paramedicBase,
+          hub: users.hub,
+          swapUrgency: users.swapUrgency
+        },
+        restDay: { id: shifts.id, date: shifts.date }
       })
-      .from(availability)
-      .innerJoin(users, eq(availability.userId, users.id))
+      .from(shifts)
+      .innerJoin(users, eq(shifts.userId, users.id))
       .where(
         and(
-          // User has a rest day on requested day
-          eq(availability.status, "rest"),
-          // Match the day (ignoring time)
-          sql`DATE(${availability.date}) = DATE(${sql.param(shiftDate)})`,
-          // Not the same user
-          ne(users.id, userId)
+          eq(shifts.shiftType, "rest_day"),
+          eq(shifts.restDayShiftInterest, true),
+          sql`${ukDaySql(sql`${shifts.date}`)} = ${day}::date`,
+          ne(users.id, userId),
+          eq(users.swapUrgency, "urgent"),
+          sql`NOT EXISTS (
+            SELECT 1 FROM shifts night
+            WHERE night.user_id = ${users.id}
+              AND night.shift_type = 'night'
+              AND ${ukDaySql(sql`night.date`)} = ${day}::date - 1
+          )`,
+          sql`NOT EXISTS (
+            SELECT 1 FROM swap_requests sr
+            INNER JOIN shifts covered ON covered.id = sr.requester_shift_id
+            WHERE sr.responder_id = ${users.id}
+              AND (sr.status = 'completed' OR (sr.requester_agreed AND sr.responder_agreed))
+              AND ${ukDaySql(sql`covered.date`)} = ${day}::date
+          )`
         )
-      );
-    
-    // Now apply our matching rules (removed clinical grade restrictions)
-    const results = [];
-    
-    for (const match of allPotentialMatches) {
-      // 1. Filter out users who are not seeking swaps (red status)
-      // Only include users with urgent swap status (green status)
-      const isSeekingSwaps = match.user.swapUrgency === 'urgent';
-      
-      if (!isSeekingSwaps) continue;
-      
-      // 2. Check if the user had a night shift the day before the requested swap day
-      const previousDay = new Date(shiftDate);
-      previousDay.setDate(previousDay.getDate() - 1);
-      
-      const nightShifts = await db
-        .select()
-        .from(shifts)
-        .where(
-          and(
-            eq(shifts.userId, match.user.id),
-            eq(shifts.shiftType, "night"),
-            sql`DATE(${shifts.date}) = DATE(${sql.param(previousDay)})`
-          )
-        );
-      
-      // If user was NOT on a night shift the day before, they're eligible
-      if (nightShifts.length === 0) {
-        results.push(match);
-      }
-    }
-    
-    return results;
+      )
+      .orderBy(users.id, shifts.id);
   }
 
   // Favorite clinicians methods

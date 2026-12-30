@@ -47,7 +47,6 @@ function SwapRequestsContent() {
   // State variables for managing swap request details and UI
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const [showMessageDialog, setShowMessageDialog] = useState(false);
-  const [selectedShift, setSelectedShift] = useState<any>(null);
   const [showSwapFinderDialog, setShowSwapFinderDialog] = useState(false);
 
   const [isCreatingSwap, setIsCreatingSwap] = useState(false);
@@ -113,12 +112,6 @@ function SwapRequestsContent() {
     ? messages.filter(m => m.swapRequestId === selectedRequest.id) 
     : [];
   
-  // Open swap finder dialog with the selected shift
-  const handleOpenSwapFinder = (shift: any) => {
-    setSelectedShift(shift);
-    setShowSwapFinderDialog(true);
-  };
-  
   // Open message dialog for a specific swap request
   const handleOpenMessages = (requestId: number) => {
     setSelectedRequestId(requestId);
@@ -164,6 +157,25 @@ function SwapRequestsContent() {
             <p className="text-gray-600">Create and manage your swap requests</p>
           </div>
         </div>
+
+        {/* Find Matches Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Search className="mr-2 h-5 w-5" />
+              Find Matches
+            </CardTitle>
+            <CardDescription>
+              Pick one of your shifts to see who is available to cover it
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={() => setShowSwapFinderDialog(true)} className="w-full sm:w-auto">
+              <Search className="mr-2 h-4 w-4" />
+              Find Matches
+            </Button>
+          </CardContent>
+        </Card>
 
         {/* Browse by Hub Section */}
         <Card className="mb-6">
@@ -311,7 +323,6 @@ function SwapRequestsContent() {
       <SwapRequestModal
         isOpen={showSwapFinderDialog}
         onClose={() => setShowSwapFinderDialog(false)}
-        selectedShiftId={selectedShift?.id || null}
         onSwapCreated={refreshSwapRequests}
       />
 

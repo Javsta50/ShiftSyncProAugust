@@ -1,5 +1,5 @@
 import { 
-  users, type User, type InsertUser, 
+  users, type User, type SwapMatch, type InsertUser, 
   shifts, type Shift, type InsertShift,
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
@@ -55,7 +55,7 @@ export interface IStorage {
   getUnreadMessageCount(userId: number): Promise<number>;
   
   // Special methods
-  findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]>;
+  findPotentialSwaps(userId: number, shiftId: number): Promise<SwapMatch[]>;
   
   // Favorite clinicians methods
   getFavoritesByUserId(userId: number): Promise<FavoriteClinician[]>;
@@ -460,40 +460,27 @@ export class MemStorage implements IStorage {
   }
 
   // Special methods for finding potential swaps
-  async findPotentialSwaps(userId: number, shiftId: number): Promise<{ user: User, availability: Availability }[]> {
+  async findPotentialSwaps(userId: number, shiftId: number): Promise<SwapMatch[]> {
     const userShift = this.shifts.get(shiftId);
-    if (!userShift || userShift.userId !== userId) return [];
-    
-    const userRequesting = this.users.get(userId);
-    if (!userRequesting) return [];
-    
-    // Find all users (removed clinical grade restriction)
-    const allUsers = Array.from(this.users.values())
-      .filter(user => user.id !== userId);
-    
-    const shiftDate = new Date(userShift.date);
-    const potentialMatches: { user: User, availability: Availability }[] = [];
-    
-    // Find availabilities that match the shift date
-    for (const user of allUsers) {
-      const userAvailabilities = Array.from(this.availabilities.values())
-        .filter(availability => {
-          const availDate = new Date(availability.date);
-          return (
-            availability.userId === user.id && 
-            availability.status === "rest" &&
-            availDate.getFullYear() === shiftDate.getFullYear() &&
-            availDate.getMonth() === shiftDate.getMonth() &&
-            availDate.getDate() === shiftDate.getDate()
-          );
+    if (!userShift) return [];
+
+    const day = new Date(userShift.date).toDateString();
+    const matches: SwapMatch[] = [];
+    for (const restDay of Array.from(this.shifts.values())) {
+      const user = this.users.get(restDay.userId);
+      if (
+        user && user.id !== userId && user.swapUrgency === "urgent" &&
+        restDay.shiftType === "rest_day" && restDay.restDayShiftInterest &&
+        new Date(restDay.date).toDateString() === day
+      ) {
+        const { id, firstName, lastName, clinicalGrade, paramedicBase, hub, swapUrgency } = user;
+        matches.push({
+          user: { id, firstName, lastName, clinicalGrade, paramedicBase, hub, swapUrgency },
+          restDay: { id: restDay.id, date: restDay.date },
         });
-      
-      for (const availability of userAvailabilities) {
-        potentialMatches.push({ user, availability });
       }
     }
-    
-    return potentialMatches;
+    return matches;
   }
 }
 

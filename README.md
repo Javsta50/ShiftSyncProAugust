@@ -26,4 +26,19 @@ The architecture emphasizes data integrity through both frontend and backend val
 - **Firebase**: Formerly used for email verification, now removed from core signup flow.
 - **Multer**: Used for handling file uploads, specifically Excel/XLS for shift imports.
 - **YouTube**: Embedded for tutorials within the profile page.
-- **Replit**: Hosting platform for deployment, with specific environment and session cookie configurations.
+
+## Running the App
+Requires Node 20 or later.
+
+1. `npm install`
+2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `SESSION_SECRET` and `PORT`.
+3. `npm run db:push` creates or updates the database tables.
+4. `npm run dev` starts the app.
+
+## Deployment
+Works on any Node host that runs a long-lived server (WebSockets are used).
+
+- Build: `npm ci && npm run build` (keep dev dependencies installed; the built server imports `vite`)
+- Start: `npm run start`
+- Set `DATABASE_URL` and a unique `SESSION_SECRET`. `PORT` defaults to 5000.
+- Serve over HTTPS behind one proxy that sends `X-Forwarded-Proto`. Session cookies are HTTPS-only in production, so login won't work over plain HTTP.
