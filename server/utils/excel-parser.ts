@@ -2,6 +2,24 @@ import * as XLSX from 'xlsx';
 import { InsertShift } from '@shared/schema';
 
 /**
+ * Parses a date stored as text. Rotas use UK dates, but `new Date()` reads
+ * 05/07/2027 as 7 May, so handle day/month/year explicitly.
+ */
+function parseTextDate(text: string): Date {
+  const uk = text.trim().match(/^(?:[a-z]+,?\s+)?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/i);
+  if (!uk) {
+    return new Date(text);
+  }
+
+  const day = Number(uk[1]);
+  const month = Number(uk[2]);
+  const year = uk[3].length === 2 ? 2000 + Number(uk[3]) : Number(uk[3]);
+  const date = new Date(year, month - 1, day);
+  // Reject dates like 31/02, which would otherwise roll over to the next month
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : new Date(NaN);
+}
+
+/**
  * Simplified Excel parser that specifically targets the "IndividualDuties.xls" format
  * and extracts shifts based on the "Shift Date" and "Shift" columns.
  * 
@@ -70,9 +88,6 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
     
     console.log(`Using columns - Date: "${dateColumn}", Shift: "${shiftColumn}"`);
     
-    // Skip the header row
-    const dataRows = data.slice(1);
-    
     if (!dateColumn || !shiftColumn) {
       console.error("Could not find required 'Shift Date' and 'Shift' columns");
       
@@ -86,8 +101,9 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
       }
     }
     
-    // Process each row, skipping the header
-    for (const row of dataRows) {
+    // Some exports have a second heading row. It has no valid date, so the date
+    // checks below skip it.
+    for (const row of data) {
       const rowData = row as Record<string, any>;
       
       // Skip rows without date
@@ -102,8 +118,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
       if (rawDate instanceof Date) {
         date = rawDate;
       } else if (typeof rawDate === 'string') {
-        // Try to parse the date string
-        date = new Date(rawDate);
+        date = parseTextDate(rawDate);
       } else if (typeof rawDate === 'number') {
         // Excel date (number of days since 1/1/1900)
         const dateInfo = XLSX.SSF.parse_date_code(rawDate);
@@ -137,8 +152,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType: 'rest_day',
           startTime: null,
-          endTime: null,
-          isProtected: false
+          endTime: null
         });
         continue;
       }
@@ -152,37 +166,25 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType: 'annual_leave',
           startTime: null,
-          endTime: null,
-          isProtected: true
+          endTime: null
         });
         continue;
       }
       
-      // Check for Holiday
+      // Holidays and study leave have no shift type of their own. Both mean the
+      // person can't work or swap, so store them as leave and keep the original text.
       if (shiftValue.toUpperCase().includes("HOLIDAY") || 
-          shiftValue.toUpperCase() === "HOL") {
-        shifts.push({
-          userId: 0,
-          date: date,
-          shiftType: 'holiday',
-          startTime: null,
-          endTime: null,
-          isProtected: true
-        });
-        continue;
-      }
-      
-      // Check for Study Leave
-      if (shiftValue.toUpperCase().includes("STUDY") || 
+          shiftValue.toUpperCase() === "HOL" ||
+          shiftValue.toUpperCase().includes("STUDY") || 
           shiftValue.toUpperCase().includes("TRAIN") ||
           shiftValue.toUpperCase() === "SL") {
         shifts.push({
           userId: 0,
           date: date,
-          shiftType: 'study_leave',
+          shiftType: 'annual_leave',
           startTime: null,
           endTime: null,
-          isProtected: false
+          notes: shiftValue
         });
         continue;
       }
@@ -232,8 +234,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType,
           startTime,
-          endTime,
-          isProtected: false
+          endTime
         });
         continue;
       }
@@ -275,8 +276,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType,
           startTime,
-          endTime,
-          isProtected: false
+          endTime
         });
         continue;
       }
@@ -291,8 +291,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType: 'day',
           startTime: '07:30',
-          endTime: '19:30',
-          isProtected: false
+          endTime: '19:30'
         });
       } else if (shiftValue.toUpperCase().includes("NIGHT") || 
                 shiftValue.toUpperCase() === "N" ||
@@ -303,8 +302,7 @@ export function parseExcelShifts(buffer: Buffer): InsertShift[] {
           date: date,
           shiftType: 'night',
           startTime: '19:30',
-          endTime: '07:30',
-          isProtected: false
+          endTime: '07:30'
         });
       }
     }

@@ -48,12 +48,8 @@ export async function importShifts(req: Request, res: Response) {
       userId: req.session.userId!
     }));
     
-    // Insert shifts into the database
-    const createdShifts = [];
-    for (const shift of shiftsWithUserId) {
-      const createdShift = await storage.createShift(shift);
-      createdShifts.push(createdShift);
-    }
+    // Insert everything together, so a failure can't leave a partial import
+    const createdShifts = await storage.createShifts(shiftsWithUserId);
     
     res.status(201).json({ 
       message: `Successfully imported ${createdShifts.length} shifts`,

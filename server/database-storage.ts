@@ -4,7 +4,8 @@ import {
   availability, type Availability, type InsertAvailability,
   swapRequests, type SwapRequest, type InsertSwapRequest,
   messages, type Message, type InsertMessage,
-  favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician
+  favoriteClinicians, type FavoriteClinician, type InsertFavoriteClinician,
+  sessions, emailCodes, hubEnum
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, between, or, sql, inArray, ne, isNull, not, type SQL } from "drizzle-orm";
@@ -41,7 +42,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.email, email));
+    const result = await db.select().from(users).where(eq(sql`lower(${users.email})`, email.toLowerCase()));
     return result[0];
   }
   
@@ -111,10 +112,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    // Automatically set hub to match paramedicBase if provided
+    // The hub matches the base, unless the base isn't a hub itself (e.g. Worcester)
+    const baseHub = hubEnum.enumValues.find((hub) => hub === insertUser.paramedicBase);
     const userData = {
       ...insertUser,
-      hub: insertUser.paramedicBase ? insertUser.paramedicBase as any : insertUser.hub
+      hub: baseHub ?? insertUser.hub
     };
     
     const result = await db.insert(users).values(userData).returning();
@@ -180,33 +182,45 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  // Also signs the user out everywhere, in case someone else had their password
+  async resetPassword(email: string, hashedPassword: string): Promise<User | undefined> {
+    return db.transaction(async (tx) => {
+      const [user] = await tx.update(users)
+        .set({ password: hashedPassword })
+        .where(eq(sql`lower(${users.email})`, email.toLowerCase()))
+        .returning();
+      if (!user) return undefined;
+
+      await tx.delete(sessions).where(sql`${sessions.sess}->>'userId' = ${String(user.id)}`);
+      await tx.delete(emailCodes).where(and(eq(emailCodes.email, email), eq(emailCodes.purpose, "reset")));
+      return user;
+    });
+  }
+
   async deleteUser(id: number): Promise<boolean> {
     try {
-      // Delete all user-related data in the correct order (to respect foreign key constraints)
-      
-      // First, delete all messages in swap requests involving this user
-      await db.execute(sql`
-        DELETE FROM messages 
-        WHERE swap_request_id IN (
-          SELECT id FROM swap_requests 
-          WHERE requester_id = ${id} OR responder_id = ${id}
-        )
-      `);
-      
-      // Delete all swap requests where user is requester or responder
-      await db.delete(swapRequests)
-        .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
-      
-      // Delete all availability records for this user
-      await db.delete(availability).where(eq(availability.userId, id));
-      
-      // Delete all shifts for this user
-      await db.delete(shifts).where(eq(shifts.userId, id));
-      
-      // Finally, delete the user
-      const result = await db.delete(users).where(eq(users.id, id));
-      
-      return (result.rowCount ?? 0) > 0;
+      // All or nothing, so a failure can't leave an account half deleted.
+      // Children go first to respect foreign keys.
+      return await db.transaction(async (tx) => {
+        const userSwaps = tx
+          .select({ id: swapRequests.id })
+          .from(swapRequests)
+          .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
+
+        await tx.delete(messages).where(inArray(messages.swapRequestId, userSwaps));
+        await tx.delete(swapRequests)
+          .where(or(eq(swapRequests.requesterId, id), eq(swapRequests.responderId, id)));
+
+        // Both the user's own favourites and other people's favourites of them
+        await tx.delete(favoriteClinicians)
+          .where(or(eq(favoriteClinicians.userId, id), eq(favoriteClinicians.favoriteClinician, id)));
+
+        await tx.delete(availability).where(eq(availability.userId, id));
+        await tx.delete(shifts).where(eq(shifts.userId, id));
+
+        const result = await tx.delete(users).where(eq(users.id, id));
+        return (result.rowCount ?? 0) > 0;
+      });
     } catch (error) {
       console.error("Error deleting user:", error);
       return false;
@@ -257,6 +271,11 @@ export class DatabaseStorage implements IStorage {
   async createShift(insertShift: InsertShift): Promise<Shift> {
     const result = await db.insert(shifts).values(insertShift).returning();
     return result[0];
+  }
+
+  // Saves all the shifts or, if any is invalid, none of them
+  async createShifts(insertShifts: InsertShift[]): Promise<Shift[]> {
+    return db.insert(shifts).values(insertShifts).returning();
   }
 
   async updateShift(id: number, shiftUpdate: Partial<InsertShift>): Promise<Shift | undefined> {

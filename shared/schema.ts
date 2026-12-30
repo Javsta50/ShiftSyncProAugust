@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, json, serial, integer, boolean, timestamp, pgEnum, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, json, serial, integer, boolean, timestamp, pgEnum, index, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -102,6 +102,22 @@ export const sessions = pgTable("session", {
   index("IDX_session_expire").on(table.expire),
 ]);
 
+// Pending sign-ups and password resets, each waiting for an emailed code
+export const emailCodePurposeEnum = pgEnum("email_code_purpose", ["signup", "reset"]);
+export const emailCodes = pgTable("email_codes", {
+  id: uuid("id").primaryKey(),
+  email: text("email").notNull(),
+  purpose: emailCodePurposeEnum("purpose").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  // The account to create once the email is confirmed (password already hashed)
+  signup: json("signup").$type<InsertUser>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+}, (table) => [
+  index("email_codes_email_idx").on(table.email),
+]);
+
 // Favorite clinicians table
 export const favoriteClinicians = pgTable("favorite_clinicians", {
   id: serial("id").primaryKey(),
@@ -110,11 +126,20 @@ export const favoriteClinicians = pgTable("favorite_clinicians", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const passwordSchema = z.string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password must be at most 72 characters")
+  .regex(/\d/, "Password must include a number")
+  .regex(/[^A-Za-z0-9\s]/, "Password must include a symbol");
+
 // Create insert schemas with custom validation
 export const insertUserSchema = createInsertSchema(users)
   .omit({ id: true, createdAt: true })
   .extend({
+    password: passwordSchema,
     email: z.string()
+      .trim()
+      .toLowerCase()
       .email("Invalid email address")
       .refine((email) => email.endsWith("@wmas.nhs.uk"), {
         message: "Please sign up with your NHS email"
@@ -152,9 +177,16 @@ export const insertFavoriteClinicianSchema = createInsertSchema(favoriteClinicia
 
 // Create login schema
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
 });
+
+const codeSchema = z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code");
+export const verifySignupSchema = z.object({ id: z.string().uuid(), code: codeSchema });
+export const requestResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+});
+export const resetPasswordSchema = z.object({ id: z.string().uuid(), code: codeSchema, password: passwordSchema });
 
 // Hub selection schema
 export const hubSelectionSchema = z.object({
@@ -193,5 +225,6 @@ export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type FavoriteClinician = typeof favoriteClinicians.$inferSelect;
 export type InsertFavoriteClinician = z.infer<typeof insertFavoriteClinicianSchema>;
+export type EmailCode = typeof emailCodes.$inferSelect;
 export type Login = z.infer<typeof loginSchema>;
 export type HubSelection = z.infer<typeof hubSelectionSchema>;

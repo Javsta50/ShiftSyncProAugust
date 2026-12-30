@@ -8,19 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { insertUserSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
-import AccountSetup from "./account-setup";
-import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import CodeEntry from "./code-entry";
 
 export default function SignupForm() {
-  const { register, isLoading } = useAuth();
-  const { toast } = useToast();
+  const { startSignup, confirmSignup } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showAccountSetup, setShowAccountSetup] = useState(false);
+  const [signupId, setSignupId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   
   // Extended schema with password confirmation and required fields
-  const formSchema = insertUserSchema.extend({
+  const formSchema = insertUserSchema.omit({ username: true }).extend({
     confirmPassword: z.string().min(1, "Confirm password is required"),
     paramedicBase: z.string().min(1, "Paramedic base is required"),
   }).refine((data) => data.password === data.confirmPassword, {
@@ -37,7 +38,6 @@ export default function SignupForm() {
       email: "",
       clinicalGrade: undefined,
       paramedicBase: "",
-      username: "",
       password: "",
       confirmPassword: "",
     },
@@ -64,72 +64,58 @@ export default function SignupForm() {
     return hubMapping[paramedicBase] || "Coventry Hub";
   };
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      // Clear any previous server errors
-      form.clearErrors();
-      
-      // Show account setup screen first
-      setShowAccountSetup(true);
-      
-      // Start the registration process in the background
-      console.log("BETA MODE: Account setup completing after 2 seconds");
-      setTimeout(() => {
-        handleSetupComplete();
-      }, 2000);
-    } catch (error: any) {
-      // Handle field-specific errors from server
-      if (error.field) {
-        form.setError(error.field as keyof typeof values, {
-          type: "server",
-          message: error.message
-        });
-      }
-      // Error toast is handled by the mutation's onError callback
-    }
+  const sendCode = async () => {
+    const { confirmPassword, ...details } = form.getValues();
+    setSignupId(await startSignup({ ...details, hub: mapParamedicBaseToHub(details.paramedicBase) }));
   };
-  
-  const handleSetupComplete = async () => {
+
+  const run = async (action: () => Promise<void>) => {
+    setIsSubmitting(true);
+    setError(null);
     try {
-      // Complete the database registration after setup screen
-      const values = form.getValues();
-      const { confirmPassword, ...userData } = values;
-      const hubAssignment = mapParamedicBaseToHub(userData.paramedicBase);
-      
-      const completeUserData = {
-        ...userData,
-        hub: hubAssignment as any,
-        activelySeekingSwaps: false,
-        swapUrgency: "none" as const,
-      };
-      
-      console.log("BETA MODE: Allowing user to proceed despite registration error");
-      await register(completeUserData);
-      setShowAccountSetup(false);
-    } catch (error: any) {
-      console.error("Database registration error:", error);
-      // In beta mode, allow users to proceed even if registration has issues
-      console.log("BETA MODE: Allowing user to proceed despite registration error");
-      
-      toast({
-        title: "Account created",
-        description: "Welcome to ShiftSync! Please complete your profile setup.",
-      });
-      
-      // Force authentication state to true to allow dashboard access
-      setShowAccountSetup(false);
-      // Navigate to dashboard manually
-      window.location.href = '/dashboard';
+      await action();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+      setCode(""); // Ready for another try
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  if (showAccountSetup) {
-    return <AccountSetup onSetupComplete={handleSetupComplete} />;
+  if (signupId) {
+    return (
+      <form
+        className="space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => confirmSignup(signupId, code));
+        }}
+      >
+        <div className="flex items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="p-0 mr-2"
+            aria-label="Back to sign up"
+            onClick={() => { setSignupId(null); setCode(""); setError(null); }}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <h2 className="text-lg font-medium">Confirm your email</h2>
+        </div>
+        <CodeEntry email={form.getValues("email")} code={code} onCodeChange={setCode} onResend={sendCode} disabled={isSubmitting} />
+        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+        <Button type="submit" className="w-full" disabled={isSubmitting || code.length !== 6}>
+          {isSubmitting ? "Creating account..." : "Confirm and create account"}
+        </Button>
+      </form>
+    );
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(() => run(sendCode))} className="space-y-6">
         <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2">
           <FormField
             control={form.control}
@@ -177,19 +163,14 @@ export default function SignupForm() {
                     type="email"
                     autoComplete="email"
                     {...field} 
-                    onChange={(e) => {
-                      field.onChange(e);
-                      // Auto-set username to match email
-                      form.setValue("username", e.target.value);
-                    }}
                   />
                 </div>
               </FormControl>
               <FormMessage />
               {/* Show helper text for email requirement */}
-              {field.value && !field.value.endsWith("@wmas.nhs.uk") && (
+              {field.value && !field.value.trim().toLowerCase().endsWith("@wmas.nhs.uk") && (
                 <p className="text-sm text-red-600 mt-1">
-                  Please sign up with your NHS email (no emails will be sent there)
+                  Please sign up with your @wmas.nhs.uk email. We'll send a code there to confirm it's yours.
                 </p>
               )}
             </FormItem>
@@ -336,8 +317,10 @@ export default function SignupForm() {
           )}
         />
         
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? "Creating account..." : "Create account"}
+        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Sending code..." : "Continue"}
         </Button>
       </form>
     </Form>

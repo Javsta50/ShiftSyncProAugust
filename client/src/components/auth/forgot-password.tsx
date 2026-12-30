@@ -1,64 +1,60 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { passwordSchema, requestResetSchema } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useState } from "react";
-import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Mail, ArrowLeft } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import CodeEntry from "./code-entry";
 
 interface ForgotPasswordProps {
   onBackToLogin: () => void;
 }
 
-const formSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+const newPasswordSchema = z.object({
+  password: passwordSchema,
+  confirmPassword: z.string().min(1, "Confirm password is required"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
+  const { startPasswordReset, confirmPasswordReset } = useAuth();
+  const [resetId, setResetId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const { toast } = useToast();
-  
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-    },
+  const [error, setError] = useState<string | null>(null);
+
+  const emailForm = useForm<z.infer<typeof requestResetSchema>>({
+    resolver: zodResolver(requestResetSchema),
+    defaultValues: { email: "" },
   });
-  
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    setIsSubmitting(true);
-    
-    // Simulate API request
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      toast({
-        title: "Password reset email sent",
-        description: "Check your inbox for further instructions.",
-      });
-    }, 1500);
+  const passwordForm = useForm<z.infer<typeof newPasswordSchema>>({
+    resolver: zodResolver(newPasswordSchema),
+    defaultValues: { password: "", confirmPassword: "" },
+  });
+
+  const sendCode = async () => {
+    setResetId(await startPasswordReset(emailForm.getValues("email")));
   };
-  
-  if (isSuccess) {
-    return (
-      <div className="text-center py-4">
-        <div className="flex justify-center mb-4">
-          <CheckCircle className="h-12 w-12 text-primary-500" />
-        </div>
-        <h2 className="text-xl font-bold mb-2">Check your email</h2>
-        <p className="text-gray-600 mb-6">
-          We've sent password reset instructions to your email address.
-        </p>
-        <Button onClick={onBackToLogin} className="w-full">
-          Back to Sign In
-        </Button>
-      </div>
-    );
-  }
-  
+
+  const run = async (action: () => Promise<void>) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await action();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
+      setCode(""); // Ready for another try
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div>
       <div className="flex items-center mb-6">
@@ -67,48 +63,93 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
           size="sm"
           onClick={onBackToLogin}
           className="p-0 mr-2"
+          aria-label="Back to sign in"
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-lg font-medium">Reset Password</h2>
       </div>
-      
-      <p className="text-sm text-gray-600 mb-6">
-        Enter your email address and we'll send you a link to reset your password.
-      </p>
-      
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email address</FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Mail className="h-4 w-4 text-gray-400" />
+
+      {resetId ? (
+        <Form {...passwordForm}>
+          <form
+            onSubmit={passwordForm.handleSubmit(({ password }) => run(() => confirmPasswordReset(resetId, code, password)))}
+            className="space-y-6"
+          >
+            <CodeEntry email={emailForm.getValues("email")} code={code} onCodeChange={setCode} onResend={sendCode} disabled={isSubmitting} />
+            <p className="text-sm text-gray-600">No email? Check that this is the address you signed up with.</p>
+            <FormField
+              control={passwordForm.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>New password</FormLabel>
+                  <FormControl>
+                    <Input type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormDescription className="text-xs text-gray-500">
+                    Password must be at least 8 characters and include a number and symbol
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={passwordForm.control}
+              name="confirmPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirm new password</FormLabel>
+                  <FormControl>
+                    <Input type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+            <Button type="submit" className="w-full" disabled={isSubmitting || code.length !== 6}>
+              {isSubmitting ? "Saving..." : "Set new password"}
+            </Button>
+          </form>
+        </Form>
+      ) : (
+        <Form {...emailForm}>
+          <form onSubmit={emailForm.handleSubmit(() => run(sendCode))} className="space-y-6">
+            <p className="text-sm text-gray-600">
+              Enter your email address and we'll send you a code to reset your password.
+            </p>
+            <FormField
+              control={emailForm.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email address</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Mail className="h-4 w-4 text-gray-400" />
+                      </div>
+                      <Input
+                        placeholder="you@wmas.nhs.uk"
+                        className="pl-10"
+                        type="email"
+                        autoComplete="email"
+                        {...field}
+                      />
                     </div>
-                    <Input
-                      placeholder="you@wmas.nhs.uk"
-                      className="pl-10"
-                      type="email"
-                      autoComplete="email"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Sending..." : "Send Reset Link"}
-          </Button>
-        </form>
-      </Form>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Sending..." : "Send code"}
+            </Button>
+          </form>
+        </Form>
+      )}
     </div>
   );
 }
