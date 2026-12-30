@@ -1,0 +1,33 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: shiftsyncpro
+    runtime: node
+    # Free apps sleep when idle and can't send email on ports 465 or 587.
+    # Change to 0.5c-512mb (paid) for real users.
+    plan: free
+    region: frankfurt # Closest to the Neon database in London. Can't be changed later.
+    branch: main
+    # The build tools are dev dependencies, and the built server imports vite
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true
+      # Render asks for each "sync: false" value during setup. Never put them here.
+      - key: DATABASE_URL
+        sync: false
+      # Email is needed for sign-up and password reset codes
+      - key: SMTP_HOST
+        value: smtp-pulse.com
+      - key: SMTP_PORT
+        value: "2525" # Render's free plan blocks 465 and 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
