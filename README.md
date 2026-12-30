@@ -33,7 +33,8 @@ Requires Node 20 or later.
 1. `npm install`
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `SESSION_SECRET` and `PORT`.
 3. `npm run db:push` creates or updates the database tables.
-4. `npm run dev` starts the app.
+4. Optional: `npm run db:seed` adds 10 sample users with shifts and swap requests. It needs `NEON_BRANCH` set to a development branch and refuses to run against production. Rerunning it replaces the sample data.
+5. `npm run dev` starts the app.
 
 ## Deployment
 Works on any Node host that runs a long-lived server (WebSockets are used).
