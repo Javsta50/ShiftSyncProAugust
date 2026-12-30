@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -142,10 +142,20 @@ export default function ProfilePage() {
     defaultValues,
   });
 
+  // The status can also be changed with the global toggle while this page is
+  // open, so keep the form in step or saving it would undo that change
+  const savedSwapUrgency = user?.swapUrgency;
+  useEffect(() => {
+    if (savedSwapUrgency) form.setValue("swapUrgency", savedSwapUrgency);
+  }, [savedSwapUrgency, form]);
+
   const onSubmit = async (data: ProfileFormValues) => {
     try {
       // Update the user profile via API
-      await apiRequest("PATCH", "/api/profile", data);
+      await apiRequest("PATCH", "/api/profile", {
+        ...data,
+        activelySeekingSwaps: data.swapUrgency === "urgent",
+      });
       
       toast({
         title: "Profile updated",
@@ -176,7 +186,8 @@ export default function ProfilePage() {
         description: "Your account and all data have been permanently deleted",
       });
       
-      // Navigate to login page
+      // Forget the cached user, or "/" would treat them as still signed in
+      queryClient.setQueryData(["/api/auth/user"], null);
       navigate("/");
     } catch (error: any) {
       toast({
@@ -421,7 +432,7 @@ export default function ProfilePage() {
                         <FormControl>
                           <RadioGroup
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                             className="grid grid-cols-1 gap-3 pt-2"
                             disabled={!isEditingPersonal}
                           >
@@ -535,10 +546,10 @@ export default function ProfilePage() {
                         <li>Has a "Seeking Coverage" shift you can work.</li>
                         <li>Has a "Available Off Day" available to match your needs.</li>
                       </ul>
-                      <p>Choose the shift date and submit a request with "Yes, correct."</p>
+                      <p>Choose a highlighted day they can cover for you, tick the shifts you could work in return, then send the request.</p>
                       <p>The clinician will receive an automatic message to inbox.</p>
                       <p>Chat with the clinician to confirm details, then either party can submit the request on GRS.</p>
-                      <p>Both parties must click "Agree" below the chat to finalize the swap on ShiftSyncpro.</p>
+                      <p>Both parties must click "Agree" below the chat to finalize the swap on ShiftSyncpro. The clinician who received the request picks which shift they want covered in return.</p>
                       
                       <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
                         <div className="flex items-center mb-2">

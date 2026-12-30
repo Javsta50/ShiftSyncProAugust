@@ -53,7 +53,7 @@ export default function WelcomePopup() {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
       <Card className="w-full max-w-2xl mx-auto shadow-2xl border-2 border-red-200">
         <CardHeader className="pb-4 bg-red-50 rounded-t-lg">
           <div className="flex items-center justify-between">
@@ -88,7 +88,7 @@ export default function WelcomePopup() {
               <p className="font-semibold text-amber-700 mb-2">⚠️ Before searching for swaps:</p>
               <ol className="list-none space-y-3 ml-1">
                 <li>
-                  <span className="font-semibold">1️⃣ Set your status in Profile to "Urgent – Actively Seeking Swaps"</span>
+                  <span className="font-semibold">1️⃣ Turn on the "Seeking swaps" switch at the bottom left of any page</span>
                   <span className="text-gray-600"> so other clinicians can see you.</span>
                 </li>
                 <li>

@@ -19,7 +19,7 @@ interface SwapContextType {
   isLoadingMessages: boolean;
   sendMessage: (swapRequestId: number, content: string) => Promise<void>;
   markMessageAsRead: (messageId: number) => Promise<void>;
-  markSwapAgreed: (swapRequestId: number) => Promise<void>;
+  markSwapAgreed: (swapRequestId: number, agreedResponderShiftId?: number) => Promise<void>;
   markSwapUnAgreed: (swapRequestId: number) => Promise<void>;
   refreshSwapRequests: () => void;
   refreshMessages: () => void;
@@ -158,12 +158,13 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
 
   // Mark swap as agreed mutation
   const markSwapAgreedMutation = useMutation({
-    mutationFn: async (swapRequestId: number) => {
-      const res = await apiRequest('POST', `/api/swap-requests/${swapRequestId}/agree`, {});
+    mutationFn: async ({ swapRequestId, agreedResponderShiftId }: { swapRequestId: number, agreedResponderShiftId?: number }) => {
+      const res = await apiRequest('POST', `/api/swap-requests/${swapRequestId}/agree`, { agreedResponderShiftId });
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests/agreed'] });
       toast({
         title: "Deal agreed",
         description: "You have agreed to this swap deal.",
@@ -186,6 +187,7 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/swap-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/swap-requests/agreed'] });
       toast({
         title: "Agreement withdrawn",
         description: "You have withdrawn your agreement to this swap.",
@@ -272,8 +274,8 @@ export const SwapProvider = ({ children }: { children: ReactNode }) => {
   };
 
   // Mark swap as agreed
-  const markSwapAgreed = async (swapRequestId: number) => {
-    await markSwapAgreedMutation.mutateAsync(swapRequestId);
+  const markSwapAgreed = async (swapRequestId: number, agreedResponderShiftId?: number) => {
+    await markSwapAgreedMutation.mutateAsync({ swapRequestId, agreedResponderShiftId });
   };
 
   // Mark swap as un-agreed

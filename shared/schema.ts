@@ -70,7 +70,10 @@ export const swapRequests = pgTable("swap_requests", {
   responderId: integer("responder_id").references(() => users.id),
   requesterShiftId: integer("requester_shift_id").notNull().references(() => shifts.id),
   responderAvailabilityId: integer("responder_availability_id").references(() => availability.id),
+  // The responder's shifts that the requester has offered to work
   selectedResponderShiftIds: integer("selected_responder_shift_ids").array(),
+  // The one the responder picked when they agreed. Not a foreign key, so they can still delete the shift
+  agreedResponderShiftId: integer("agreed_responder_shift_id"),
   status: swapStatusEnum("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -171,7 +174,7 @@ export const updateAvailabilitySchema = insertAvailabilitySchema
     message: "Provide a date or status to update",
   });
 
-export const insertSwapRequestSchema = createInsertSchema(swapRequests).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSwapRequestSchema = createInsertSchema(swapRequests).omit({ id: true, createdAt: true, updatedAt: true, agreedResponderShiftId: true });
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
 export const insertFavoriteClinicianSchema = createInsertSchema(favoriteClinicians).omit({ id: true, createdAt: true });
 

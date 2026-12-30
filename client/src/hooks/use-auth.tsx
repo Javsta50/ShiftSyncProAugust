@@ -1,9 +1,12 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { User, Login, InsertUser } from "@shared/schema";
+
+/** Pages that signed-out visitors can open directly; anywhere else sends them to "/" */
+export const SIGNED_OUT_PATHS = ["/", "/login", "/signup"];
 
 // Posts to an auth endpoint, throwing the server's message if it fails
 async function postAuth<T>(path: string, body: unknown): Promise<T> {
@@ -160,6 +163,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     },
     onSuccess: () => {
       setIsAuthenticated(false);
+      // Forget the cached user, or "/" would treat them as still signed in
+      queryClient.setQueryData(['/api/auth/user'], null);
       navigate('/');
       toast({
         title: "Logged out successfully",
@@ -179,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Check authentication on route change
   useEffect(() => {
     const checkAuth = async () => {
-      if (!isAuthenticated && window.location.pathname !== '/') {
+      if (!isAuthenticated && !SIGNED_OUT_PATHS.includes(window.location.pathname)) {
         navigate('/');
       }
     };
