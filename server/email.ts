@@ -1,20 +1,28 @@
-import nodemailer, { type Transporter, type TransportOptions } from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
-// Any provider that offers SMTP works, e.g. Resend, Postmark or Amazon SES
-const { SMTP_URL, EMAIL_FROM } = process.env;
+// Any provider that offers SMTP works, e.g. SendPulse, Resend or Postmark
+const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM } = process.env;
+const port = Number(process.env.SMTP_PORT || 465);
 const isDevelopment = process.env.NODE_ENV === "development";
 
-const transport: Transporter | null = SMTP_URL && EMAIL_FROM
+export const isEmailConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASSWORD && EMAIL_FROM);
+
+const transport: Transporter | null = isEmailConfigured
   ? nodemailer.createTransport({
-      url: SMTP_URL,
+      host: SMTP_HOST,
+      port,
+      // Always encrypt: 465 starts encrypted, other ports must upgrade before logging in
+      secure: port === 465,
+      requireTLS: true,
+      auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
-    } as TransportOptions)
+    })
   : null;
 
 if (!transport && !isDevelopment) {
-  console.error("SMTP_URL and EMAIL_FROM are not set: sign-up and password reset will not work.");
+  console.error("SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM must all be set: sign-up and password reset will not work.");
 }
 
 export async function sendEmail(message: { to: string; subject: string; text: string }): Promise<void> {
@@ -27,5 +35,5 @@ export async function sendEmail(message: { to: string; subject: string; text: st
   if (!isDevelopment) {
     throw new Error("Email is not configured");
   }
-  console.log(`\n--- Email (not sent, no SMTP_URL) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`);
+  console.log(`\n--- Email (not sent, email is not configured) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`);
 }
