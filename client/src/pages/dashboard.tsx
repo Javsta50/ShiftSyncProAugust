@@ -332,7 +332,7 @@ function DashboardContent() {
 
       {/* Conditional rendering based on hub selection */}
       {selectedHub && (
-        <div className="fixed inset-0 bg-white z-50 p-4 overflow-auto">
+        <div className="fixed inset-0 bg-white z-50 p-4 pb-36 md:pb-20 overflow-auto">
           <ClinicianListing
             hub={selectedHub}
             onSelectClinician={handleSelectClinician}

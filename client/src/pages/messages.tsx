@@ -277,7 +277,7 @@ function MessagesContent() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-6">
               <div className="lg:col-span-2 order-1 lg:order-1">
-                <Card className="min-h-[400px] h-[calc(100vh-280px)] sm:h-[calc(100vh-300px)] md:h-[calc(100vh-320px)] lg:h-[calc(80vh-180px)] flex flex-col">
+                <Card className="min-h-[340px] h-[calc(100vh-328px)] sm:h-[calc(100vh-348px)] md:min-h-[400px] md:h-[calc(100vh-320px)] lg:h-[calc(80vh-180px)] flex flex-col">
                   <CardHeader className="pb-2 px-3 pt-3 md:pb-3 md:px-6 md:pt-6 flex-shrink-0">
                     <CardTitle className="text-base md:text-xl">Chat</CardTitle>
                   </CardHeader>

@@ -14,6 +14,7 @@ import Messages from "@/pages/messages";
 import ProfilePage from "@/pages/profile";
 import Header from "@/components/layout/header";
 import MobileNavigation from "@/components/layout/mobile-navigation";
+import SwapStatusToggle from "@/components/layout/swap-status-toggle";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -74,10 +75,11 @@ function App() {
         <TooltipProvider>
           <div className="min-h-screen flex flex-col">
             {!isAuthPage && <Header />}
-            <main className={`flex-1 ${!isAuthPage ? 'pt-16' : ''} ${isMobile && !isAuthPage ? 'pb-16' : ''}`}>
+            <main className={`flex-1 ${!isAuthPage ? 'pt-16 pb-36 md:pb-16' : ''}`}>
               <Router />
             </main>
             {!isAuthPage && isMobile && <MobileNavigation />}
+            {!isAuthPage && <SwapStatusToggle />}
             <Toaster />
             <BetaBanner />
           </div>
