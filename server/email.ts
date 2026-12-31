@@ -1,39 +1,86 @@
-import nodemailer, { type Transporter } from "nodemailer";
+const {
+  SENDPULSE_API_KEY,
+  SENDPULSE_CLIENT_ID,
+  SENDPULSE_CLIENT_SECRET,
+  EMAIL_FROM,
+} = process.env;
 
-// Any provider that offers SMTP works, e.g. SendPulse, Resend or Postmark
-const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM } = process.env;
-const port = Number(process.env.SMTP_PORT || 465);
 const isDevelopment = process.env.NODE_ENV === "development";
 
-export const isEmailConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASSWORD && EMAIL_FROM);
+export const isEmailConfigured = Boolean(
+  EMAIL_FROM && (SENDPULSE_API_KEY || (SENDPULSE_CLIENT_ID && SENDPULSE_CLIENT_SECRET))
+);
 
-const transport: Transporter | null = isEmailConfigured
-  ? nodemailer.createTransport({
-      host: SMTP_HOST,
-      port,
-      // Always encrypt: 465 starts encrypted, other ports must upgrade before logging in
-      secure: port === 465,
-      requireTLS: true,
-      auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-    })
-  : null;
-
-if (!transport && !isDevelopment) {
-  console.error("SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM must all be set: sign-up and password reset will not work.");
+if (!isEmailConfigured && !isDevelopment) {
+  console.error(
+    "EMAIL_FROM and SENDPULSE_API_KEY (or SENDPULSE_CLIENT_ID + SENDPULSE_CLIENT_SECRET) must be set: sign-up and password reset will not work."
+  );
 }
 
-export async function sendEmail(message: { to: string; subject: string; text: string }): Promise<void> {
-  if (transport) {
-    await transport.sendMail({ from: EMAIL_FROM, ...message });
+async function getAccessToken(): Promise<string> {
+  if (SENDPULSE_API_KEY) {
+    return SENDPULSE_API_KEY;
+  }
+
+  const res = await fetch("https://sendpulse.com", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      grant_type: "client_credentials",
+      client_id: SENDPULSE_CLIENT_ID,
+      client_secret: SENDPULSE_CLIENT_SECRET,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`SendPulse auth failed (${res.status}): ${await res.text()}`);
+  }
+
+  const data = (await res.json()) as { access_token: string };
+  return data.access_token;
+}
+
+export async function sendEmail(message: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<void> {
+  if (!isEmailConfigured) {
+    if (!isDevelopment) {
+      throw new Error("Email is not configured");
+    }
+    console.log(
+      `\n--- Email (not sent, email is not configured) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`
+    );
     return;
   }
 
-  // Emails contain sign-in codes, so only ever print them in development
-  if (!isDevelopment) {
-    throw new Error("Email is not configured");
+  const token = await getAccessToken();
+
+  const res = await fetch("https://sendpulse.com", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      email: {
+        subject: message.subject,
+        text: message.text,
+        from: {
+          name: "Shift Sync Pro",
+          email: EMAIL_FROM,
+        },
+        to: [
+          {
+            email: message.to,
+          },
+        ],
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`SendPulse send failed (${res.status}): ${await res.text()}`);
   }
-  console.log(`\n--- Email (not sent, email is not configured) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`);
 }
