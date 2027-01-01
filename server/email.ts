@@ -13,7 +13,7 @@ export const isEmailConfigured = Boolean(
 
 if (!isEmailConfigured && !isDevelopment) {
   console.error(
-    "EMAIL_FROM and SENDPULSE_API_KEY (or SENDPULSE_CLIENT_ID + SENDPULSE_CLIENT_SECRET) must be set: sign-up and password reset will not work."
+    "EMAIL_FROM and SENDPULSE_API_KEY (or SENDPULSE_CLIENT_ID + SENDPULSE_CLIENT_SECRET) must be set."
   );
 }
 
@@ -32,11 +32,13 @@ async function getAccessToken(): Promise<string> {
     }),
   });
 
+  const text = await res.text();
   if (!res.ok) {
-    throw new Error(`SendPulse auth failed (${res.status}): ${await res.text()}`);
+    console.error("SendPulse auth error:", res.status, text);
+    throw new Error(`SendPulse auth failed (${res.status}): ${text}`);
   }
 
-  const data = (await res.json()) as { access_token: string };
+  const data = JSON.parse(text) as { access_token: string };
   return data.access_token;
 }
 
@@ -45,13 +47,12 @@ export async function sendEmail(message: {
   subject: string;
   text: string;
 }): Promise<void> {
+  console.log("sendEmail called for:", message.to, "configured:", isEmailConfigured);
+
   if (!isEmailConfigured) {
     if (!isDevelopment) {
       throw new Error("Email is not configured");
     }
-    console.log(
-      `\n--- Email (not sent, email is not configured) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`
-    );
     return;
   }
 
@@ -80,7 +81,10 @@ export async function sendEmail(message: {
     }),
   });
 
+  const responseText = await res.text();
+  console.log("SendPulse API response:", res.status, responseText);
+
   if (!res.ok) {
-    throw new Error(`SendPulse send failed (${res.status}): ${await res.text()}`);
+    throw new Error(`SendPulse send failed (${res.status}): ${responseText}`);
   }
 }
