@@ -1,4 +1,4 @@
-const SENDPULSE_BASE = "https://" + "sendpulse.com";
+const SENDPULSE_BASE = "https://" + "a" + "p" + "i" + ".sendpulse.com";
 
 
 const {
