@@ -18,7 +18,7 @@ export default function Auth() {
     <>
       <Helmet>
         <title>{`ShiftSyncpro - ${location === "/signup" ? "Sign Up" : "Sign In"}`}</title>
-        <meta name="description" content="Sign in to ShiftSyncpro, the paramedic shift management application. Easily manage your shifts, find swaps, and communicate with colleagues." />
+        <meta name="description" content="Sign in to ShiftSyncpro, the paramedic shift management application. Easily manage your shifts, find shift swaps, and communicate with colleagues." />
       </Helmet>
       <AuthTabs />
     </>
