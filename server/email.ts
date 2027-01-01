@@ -1,3 +1,5 @@
+const SENDPULSE_BASE = "https://sendpulse.com";
+
 const {
   SENDPULSE_API_KEY,
   SENDPULSE_CLIENT_ID,
@@ -22,7 +24,7 @@ async function getAccessToken(): Promise<string> {
     return SENDPULSE_API_KEY;
   }
 
-  const res = await fetch("https://sendpulse.com", {
+  const res = await fetch(`${SENDPULSE_BASE}/oauth/access_token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -58,7 +60,7 @@ export async function sendEmail(message: {
 
   const token = await getAccessToken();
 
-  const res = await fetch("https://sendpulse.com", {
+  const res = await fetch(`${SENDPULSE_BASE}/smtp/emails`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
