@@ -1,4 +1,5 @@
-const SENDPULSE_BASE = "https://sendpulse.com";
+const SENDPULSE_BASE = "https://" + "sendpulse.com";
+
 
 const {
   SENDPULSE_API_KEY,
